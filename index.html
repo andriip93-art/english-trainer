@@ -453,8 +453,8 @@ input.spk-in.spk-topic{font-family:inherit;font-size:.95rem}
 @keyframes spkRing{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.1);opacity:0}}
 .spk-sum .n{font-size:4rem}.spk-sum .n small{font-size:1.6rem;color:var(--muted);font-weight:500}
 .spk-head{font-family:var(--serif);font-size:1.1rem;line-height:1.4;margin:14px auto 0;max-width:34ch;text-wrap:balance}
-.spk-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-@media (max-width:520px){.spk-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.spk-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+@media (max-width:520px){.spk-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.spk-metrics>:last-child{grid-column:1/-1}}
 .spk-m{border:1px solid var(--line);border-top:3px solid var(--line);border-radius:6px;padding:10px 10px 9px;display:flex;flex-direction:column;gap:1px}
 .spk-m b{font-family:var(--serif);font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
 .spk-m span{font-size:.78rem;font-weight:600}.spk-m small{font-size:.72rem;color:var(--muted)}
@@ -2047,7 +2047,8 @@ function spkAnalysing(){
 const MET = {
   epw:{ l:'Errors / 100 words', good:v=>v<2.5, ok:v=>v<5, d:'C1 < 2.5' },
   fpw:{ l:'Fillers / 100 words', good:v=>v<=4, ok:v=>v<=7, d:'Target ≤ 4' },
-  mlu:{ l:'Words per run', good:v=>v>=10, ok:v=>v>=7, d:'Target ≥ 10' },
+  mlu:{ l:'Words per run', good:v=>v>=7, ok:v=>v>=5, d:'C1 ≈ 7+ (pause ≥ 0.25 s)' },
+  wpm:{ l:'Words / minute', good:v=>v>=120, ok:v=>v>=95, d:'C1 ≈ 120–160' },
   lex:{ l:'Lexical score', good:v=>v>=25, ok:v=>v>=15, d:'C1 25–32 / 40' }
 };
 const mTone = (k,v) => v==null||isNaN(v) ? '' : MET[k].good(v) ? 'ok' : MET[k].ok(v) ? 'warn' : 'bad';
@@ -2065,7 +2066,7 @@ function parseMarks(s){ // [[text|K|Type|Fix|Explanation]] -> html with tappable
 function spkResult(){
   const K=st.K, r=K.result, items=K.items, n=items.length, used=spkUsed(r);
   const m=r.metrics||{}, words=m.words||0;
-  const vals={ epw:words?(m.errors_total||0)/words*100:null, fpw:words&&m.fillers!=null?m.fillers/words*100:null, mlu:m.mlu, lex:m.lexical_score };
+  const vals={ epw:words?(m.errors_total||0)/words*100:null, fpw:words&&m.fillers!=null?m.fillers/words*100:null, mlu:m.mlu_src==='audio'?m.mlu:null, wpm:m.wpm??null, lex:m.lexical_score };
   K.toks=[];
   const st3={ used:['ok','✓','Used well'], error:['warn','!','Used with an error'], avoided:['bad','–','Not used'] };
   const pmax=Math.max(1,...(r.patterns||[]).map(p=>p.count||0));
@@ -2077,7 +2078,8 @@ function spkResult(){
       ${r.summary?.headline?`<p class="spk-head">${esc(r.summary.headline)}</p>`:''}
     </div>
 
-    <div class="spk-metrics">${Object.keys(MET).map(k=>`<div class="spk-m ${mTone(k,vals[k])}"><b>${vals[k]==null||isNaN(vals[k])?'–':(k==='lex'?Math.round(vals[k]):Number(vals[k]).toFixed(1))}</b><span>${MET[k].l}</span><small>${MET[k].d}</small></div>`).join('')}</div>
+    <div class="spk-metrics">${Object.keys(MET).map(k=>`<div class="spk-m ${mTone(k,vals[k])}"><b>${vals[k]==null||isNaN(vals[k])?'–':(k==='lex'||k==='wpm'?Math.round(vals[k]):Number(vals[k]).toFixed(1))}</b><span>${MET[k].l}</span><small>${MET[k].d}</small></div>`).join('')}</div>
+    ${m.mlu_src==='audio'?`<p class="hint" style="margin:-4px 0 0">Measured from the audio: ${m.pauses_pm} pauses/min, average ${m.mean_pause} s, ${m.long_pauses} over 1 s, speaking ${m.ptr}% of the time.</p>`:(K.audio?.src==='file'||r._audio===false?'<p class="hint" style="margin:-4px 0 0">Pause metrics are measured only on takes recorded in the app.</p>':'')}
 
     ${K.free?'':`<section><h3 class="spk-h">Your targets</h3>
     ${(r.targets||[]).map(t=>{ const s=st3[t.status]||st3.avoided; return `<div class="spk-t ${s[0]}"><div class="spk-ti">${s[1]}</div><div class="meta">
@@ -2215,8 +2217,8 @@ actions.spkSave = async () => {
 function spkUpload(f){
   if(!f) return; if(f.size>19e6) return toast('File is over 19 MB. Trim it or export at a lower bitrate.');
   const url=URL.createObjectURL(f), au=new Audio(); au.preload='metadata'; au.src=url;
-  au.onloadedmetadata=()=>{ st.K.audio={ blob:f, type:f.type||'audio/mpeg', sec:Math.round(isFinite(au.duration)?au.duration:0), url }; st.K.phase='review'; spkSaveHist(); go('speak'); };
-  au.onerror=()=>{ st.K.audio={ blob:f, type:f.type||'audio/mpeg', sec:0, url }; st.K.phase='review'; go('speak'); };
+  au.onloadedmetadata=()=>{ st.K.audio={ blob:f, type:f.type||'audio/mpeg', sec:Math.round(isFinite(au.duration)?au.duration:0), url, src:'file' }; st.K.phase='review'; spkSaveHist(); go('speak'); };
+  au.onerror=()=>{ st.K.audio={ blob:f, type:f.type||'audio/mpeg', sec:0, url, src:'file' }; st.K.phase='review'; go('speak'); };
 }
 function spkSaveHist(result, extra={}){
   const K=st.K, h=spkHist(), at=K.histAt||K.at; let s=h.find(x=>x.at===at);
@@ -2295,7 +2297,7 @@ Hard rules
 5. Explain like a coach, not a grammar book: every hook/explanation gives a reason the learner will remember (contrast with Russian structure, etymology, mnemonic, mini-story). Example: «Information — как «вода»: «много воды», но не «две воды». Нужен счётчик: a piece of information».
 6. No inflation: if unsure, leave it out. If the take is clean, say so. Praise is data: real C1/C2 moves only (precise collocations, hedging, discourse markers, register control, domain terms), about one win per three errors, never invented.
 7. ${audio?'Pronunciation and prosody: you can hear the audio. Report only what you actually hear, meaning-changing problems first, max 8 pronunciation items, max 4 prosody items. pron_risk = [].':'No audio: pronunciation = [], prosody = []. Fill pron_risk with up to 6 words from the transcript that are known traps for Russian speakers (labelled as predicted, not observed).'}
-8. Metrics: words = words spoken by the learner; errors_total = confirmed errors only; fillers = count of fillers; mlu = mean words per fluent run between pauses or self-corrections; lexical_score 0-40 (range, collocation, precision, register, 0-10 each, score the ceiling reached); cefr one of B1, B1+, B2, B2+, C1, C1+, C2.
+8. Metrics: words = words spoken by the learner; errors_total = confirmed errors only; fillers = count of fillers; do not estimate pauses or speech rate (the app measures them from the audio); lexical_score 0-40 (range, collocation, precision, register, 0-10 each, score the ceiling reached); cefr one of B1, B1+, B2, B2+, C1, C1+, C2.
 9. native_version: ${free?'the same content as a native speaker would say it in this setting (keep the learner\'s ideas and facts, upgrade wording, linking and rhythm), max 170 words, spoken style.':'the same story as a native executive would say it, using every target naturally, max 170 words, spoken style.'}
 10. next: exactly 3 actions in Russian, each one concrete (what to do, a drill, how often).
 11. Language: summary, comment, why, hook, tip, explanation, next in Russian. transcript, quote, native, fix, examples, native_version in English.
@@ -2304,7 +2306,7 @@ ${SPK_CHECK}
 
 Return exactly this JSON shape (no markdown):
 {"summary":{"headline":"one sentence in Russian: the main takeaway","cefr":"B2+"},
-"metrics":{"words":0,"errors_total":0,"fillers":0,"mlu":0,"lexical_score":0},
+"metrics":{"words":0,"errors_total":0,"fillers":0,"lexical_score":0},
 "targets":[{"id":"phr:12","phrase":"...","status":"used|error|avoided","quote":"...","t":"01:12","comment":"...","native":"..."}],
 "wins":[{"quote":"...","t":"00:40","type":"Hedging","why":"..."}],
 "patterns":[{"code":"ART","title":"...","count":3,"impact":"high","hook":"...","examples":["wrong words as spoken -> corrected words"],"fix":"..."}],
@@ -2377,6 +2379,44 @@ async function viaGemini(key, audio, P){
   }
   throw new Error('Gemini: all Flash models failed ('+lastErr+')');
 }
+// ---- Fluency measured from the audio, not guessed by the model ----
+// Silent pause = 250 ms or more below an adaptive energy threshold (the usual cut-off in L2 fluency research, de Jong & Bosker 2013).
+async function spkAcoustic(blob){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+    const ac=new AC(), buf=await ac.decodeAudioData(await blob.arrayBuffer()); ac.close?.();
+    const x=buf.getChannelData(0), sr=buf.sampleRate, hop=Math.round(sr*0.02), db=[];
+    for(let i=0;i+hop<=x.length;i+=hop){ let e=0; for(let j=i;j<i+hop;j++) e+=x[j]*x[j]; db.push(10*Math.log10(e/hop+1e-10)); }
+    if(db.length<50) return null;
+    const so=[...db].sort((a,b)=>a-b), p=q=>so[Math.floor(q*(so.length-1))], lo=p(.1), hi=p(.95);
+    if(hi-lo<10) return null;   // no clear speech/silence contrast (noisy room, heavy compression)
+    const thr=lo+Math.max(8,(hi-lo)*0.3), sp=db.map(v=>v>thr);
+    // fill speech gaps under 250 ms, drop speech blips under 100 ms
+    const fix=(arr,val,min)=>{ let i=0; while(i<arr.length){ if(arr[i]===val){ let j=i; while(j<arr.length&&arr[j]===val) j++; if(j-i<min && i>0 && j<arr.length) for(let k=i;k<j;k++) arr[k]=!val; i=j; } else i++; } };
+    fix(sp,false,13); fix(sp,true,5);
+    const a=sp.indexOf(true), b=sp.lastIndexOf(true); if(a<0) return null;
+    let runs=0, pauses=[], speech=0, i=a;
+    while(i<=b){ let j=i; while(j<=b&&sp[j]===sp[i]) j++; if(sp[i]){ runs++; speech+=j-i; } else pauses.push((j-i)*0.02); i=j; }
+    const dur=(b-a+1)*0.02;
+    return { dur, speech:speech*0.02, runs, pauses:pauses.length, meanPause:pauses.length?pauses.reduce((s,v)=>s+v,0)/pauses.length:0, long:pauses.filter(v=>v>=1).length };
+  }catch(e){ return null; }
+}
+const FILLER_RE=/\b(u+m+|u+h+|e+r+m*|e+h+m*|a+h+|hmm+|э+м*)\b/gi;
+function spkFluency(r, ac){
+  const m=r.metrics=r.metrics||{}, txt=(r.transcript||[]).map(x=>x.text).join(' ');
+  const f=(txt.match(FILLER_RE)||[]).length; if(f || m.fillers==null) m.fillers=Math.max(f, 0);
+  // errors: never fewer than the app can count itself (E-marks in the log, pattern counts)
+  const eMarks=(r.log||[]).reduce((s,l)=>s+((String(l.original||'').match(/\|\s*E\s*\|/g)||[]).length),0);
+  const pSum=(r.patterns||[]).reduce((s,p)=>s+(+p.count||0),0);
+  m.errors_total=Math.max(+m.errors_total||0, eMarks, pSum);
+  delete m.mlu; delete m.mlu_src;
+  if(ac && m.words){
+    m.mlu=+(m.words/(ac.runs+(m.fillers||0))).toFixed(1); m.mlu_src='audio';   // filled pauses also end a run
+    m.wpm=Math.round(m.words/(ac.dur/60)); m.ptr=Math.round(ac.speech/ac.dur*100);
+    m.pauses_pm=+(ac.pauses/(ac.dur/60)).toFixed(1); m.mean_pause=+ac.meanPause.toFixed(2); m.long_pauses=ac.long;
+  }
+  return r;
+}
 function spkClean(r, items){
   // keep the app in charge of arithmetic and of the target list: the model only judges
   const byId=Object.fromEntries((r.targets||[]).map(t=>[String(t.id),t]));
@@ -2408,7 +2448,7 @@ actions.spkAnalyse = async () => {
         let r=await viaGemini(key,a,P);
         // Nothing is counted yet: card dates, error journal and activity are applied by spkCommitAt() when the result screen is left,
         // unless the user taps "Don't count this session" there.
-        r=spkClean(r, K.items); r._state='pending'; r._ts=Date.now(); K.result=r; K.phase='result';
+        r=spkClean(r, K.items); r=spkFluency(r, a.src==='file' ? null : await spkAcoustic(a.blob)); r._state='pending'; r._ts=Date.now(); K.result=r; K.phase='result';
         spkSaveHist(r,{provider:r._provider}); if(st.view==='speak') go('speak'); return;
       }catch(e){
         if(e instanceof SpkFatal && pass===0 && fromVault()){ await ensureKeys(true); continue; }
