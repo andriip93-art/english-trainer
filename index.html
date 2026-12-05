@@ -1855,63 +1855,112 @@ function wpick(arr, n, w){
   return out;
 }
 // Rule-based, fully offline. SRS state is ignored for picking (this mode is used rarely, so it says little).
-// 1) A conversation frame is drawn at random (frames shown less recently weigh more). Each frame = 4 moves, each move = one phrase category.
-// 2) One phrase per move from Core + Main (Alt and Drop never), 2 chunks from all active chunks go to the "make your case" move.
-// 3) Memory: items used in the last 5 saved sessions are skipped; after that their weight climbs back to 1 over ~20 sessions.
+// 1) A conversation frame is drawn (frames shown less recently weigh more). Each frame = 4 moves; each move lists 2-3 fitting phrase categories.
+// 2) 3 of the 4 moves get one Mode 1 phrase (Core, Main or an Alternative); the category with the most fresh phrases is favoured.
+//    3 Mode 2 chunks (active list) are spread over the moves, one of them on the move without a phrase.
+// 3) Memory: the cooldown scales with the pool size (small categories rest less, large pools rest longer);
+//    a phrase family (main + alternatives) seen recently weighs less, so a synonym can come up instead of the same line.
+// 4) The memory is synced across devices through the Progress tab (key "spk").
 const SPK_SEEN='bet3.spkSeen';
 const SPK_FRAMES=[
   { id:'argue', name:'Push back and land a decision', moves:[
-    { t:'Open', q:'Bring the issue to the table and say why it matters now.', cat:'Steering the Conversation' },
-    { t:'Make your case', q:'State your view with one number or fact and the risk behind it.', cat:'Emphasis & Risk' },
-    { t:'Handle push-back', q:'They disagree. Acknowledge it, then hold your position politely.', cat:'Polite Disagreement' },
-    { t:'Land it', q:'Agree concrete next steps, owners and timing.', cat:'Getting Things Done' } ] },
+    { t:'Open', q:'Bring the issue to the table and say why it matters now.', cats:['Steering the Conversation','Interrupting & Holding the Floor'] },
+    { t:'Make your case', q:'State your view with one number or fact and the risk behind it.', cats:['Emphasis & Risk','Reframing & Structuring'] },
+    { t:'Handle push-back', q:'They disagree. Acknowledge it, then hold your position politely.', cats:['Polite Disagreement','Hedging'] },
+    { t:'Land it', q:'Agree concrete next steps, owners and timing.', cats:['Getting Things Done','Summarizing'] } ] },
   { id:'unclear', name:'Work through an unclear situation', moves:[
-    { t:'Open', q:'Check what exactly they mean or what the numbers show.', cat:'Clarification' },
-    { t:'Make your case', q:'Give a careful view: you are not fully sure yet, say why.', cat:'Hedging' },
-    { t:'Reframe', q:'Look at it from another angle or break it into parts.', cat:'Reframing & Structuring' },
-    { t:'Land it', q:'Sum up where you landed and what is still open.', cat:'Summarizing' } ] },
+    { t:'Open', q:'Check what exactly they mean or what the numbers show.', cats:['Clarification','Steering the Conversation'] },
+    { t:'Make your case', q:'Give a careful view: you are not fully sure yet, say why.', cats:['Hedging','Emphasis & Risk'] },
+    { t:'Reframe', q:'Look at it from another angle or break it into parts.', cats:['Reframing & Structuring','Polite Disagreement'] },
+    { t:'Land it', q:'Sum up where you landed and what is still open.', cats:['Summarizing','Getting Things Done'] } ] },
   { id:'cutin', name:'Cut in and buy time', moves:[
-    { t:'Cut in', q:'Someone is moving on too fast. Step in politely.', cat:'Interrupting & Holding the Floor' },
-    { t:'Make your case', q:'Flag the risk they missed, with one fact.', cat:'Emphasis & Risk' },
-    { t:'Handle pressure', q:'They want an answer now. Buy time without sounding evasive.', cat:'Buying Time' },
-    { t:'Land it', q:'Agree what happens next and by when.', cat:'Getting Things Done' } ] },
+    { t:'Cut in', q:'Someone is moving on too fast. Step in politely.', cats:['Interrupting & Holding the Floor','Clarification'] },
+    { t:'Make your case', q:'Flag the risk they missed, with one fact.', cats:['Emphasis & Risk','Polite Disagreement'] },
+    { t:'Handle pressure', q:'They want an answer now. Buy time without sounding evasive.', cats:['Buying Time','Hedging'] },
+    { t:'Land it', q:'Agree what happens next and by when.', cats:['Getting Things Done','Summarizing'] } ] },
   { id:'negotiate', name:'Negotiate terms', moves:[
-    { t:'Open', q:'Set the agenda: what you want to agree today.', cat:'Steering the Conversation' },
-    { t:'Make your case', q:'Frame your offer so it looks fair to both sides.', cat:'Reframing & Structuring' },
-    { t:'Soften', q:'Keep options open, do not commit too hard.', cat:'Hedging' },
-    { t:'Land it', q:'Recap what was agreed and what is parked.', cat:'Summarizing' } ] },
+    { t:'Open', q:'Set the agenda: what you want to agree today.', cats:['Steering the Conversation','Reframing & Structuring'] },
+    { t:'Make your case', q:'Frame your offer so it looks fair to both sides.', cats:['Reframing & Structuring','Emphasis & Risk'] },
+    { t:'Soften', q:'Keep options open, do not commit too hard.', cats:['Hedging','Buying Time','Polite Disagreement'] },
+    { t:'Land it', q:'Recap what was agreed and what is parked.', cats:['Summarizing','Getting Things Done'] } ] },
   { id:'pressure', name:'Stay calm under pressure', moves:[
-    { t:'Open', q:'They come in hard. Make sure you understand the question.', cat:'Clarification' },
-    { t:'Buy time', q:'You need a moment or more data. Say so calmly.', cat:'Buying Time' },
-    { t:'Make your case', q:'Disagree with their assumption, with a reason.', cat:'Polite Disagreement' },
-    { t:'Land it', q:'Close with a clear summary.', cat:'Summarizing' } ] }
+    { t:'Open', q:'They come in hard. Make sure you understand the question.', cats:['Clarification','Interrupting & Holding the Floor'] },
+    { t:'Buy time', q:'You need a moment or more data. Say so calmly.', cats:['Buying Time','Hedging'] },
+    { t:'Make your case', q:'Disagree with their assumption, with a reason.', cats:['Polite Disagreement','Emphasis & Risk'] },
+    { t:'Land it', q:'Close with a clear summary.', cats:['Summarizing','Steering the Conversation'] } ] },
+  { id:'board', name:'Present results to the board', moves:[
+    { t:'Open', q:'Frame what the board needs to decide today.', cats:['Steering the Conversation','Reframing & Structuring'] },
+    { t:'Make your case', q:'Give the headline number and the one risk that matters.', cats:['Emphasis & Risk','Hedging'] },
+    { t:'Take questions', q:'A director challenges the forecast. Answer carefully, without over-promising.', cats:['Hedging','Clarification','Buying Time'] },
+    { t:'Land it', q:'Ask for the decision and say what happens next.', cats:['Getting Things Done','Summarizing'] } ] },
+  { id:'badnews', name:'Break bad news to a lender', moves:[
+    { t:'Open', q:'Prepare them: there is a problem you want to raise early.', cats:['Steering the Conversation','Emphasis & Risk'] },
+    { t:'Make your case', q:'Put the miss in context and show it is manageable.', cats:['Reframing & Structuring','Hedging'] },
+    { t:'Handle push-back', q:'They are unhappy and ask for guarantees. Stay calm and firm.', cats:['Polite Disagreement','Buying Time'] },
+    { t:'Land it', q:'Agree the plan, the waiver timeline and the next call.', cats:['Getting Things Done','Summarizing'] } ] },
+  { id:'align', name:'Align a team on a plan', moves:[
+    { t:'Open', q:'The discussion is scattered. Bring it back to one question.', cats:['Interrupting & Holding the Floor','Steering the Conversation'] },
+    { t:'Make your case', q:'Break the plan into two or three parts and say which one you back.', cats:['Reframing & Structuring','Emphasis & Risk'] },
+    { t:'Handle doubts', q:'A colleague is not convinced. Check the concern and answer it.', cats:['Clarification','Polite Disagreement','Hedging'] },
+    { t:'Land it', q:'Confirm owners and the deadline.', cats:['Getting Things Done','Summarizing'] } ] }
 ];
-const spkSeen = () => LS.get(SPK_SEEN, { n:0, it:{}, fr:{} });
-function spkFresh(n, last){ if(last==null) return 1; const ago=n-last; return ago<=5 ? 0 : Math.min(1, (ago-5)/15); }
+const spkSeen = () => { const S=LS.get(SPK_SEEN, null)||{}; return { n:S.n||0, it:S.it||{}, fr:S.fr||{}, fam:S.fam||{}, u:S.u||0 }; };
+const famOf = i => i.group || keyOf(i);
+// Cooldown scales with pool size: blocked for about a third of the pool (2 to 8 sessions), back to full weight over 3x that.
+function spkFresh(n, last, size=20){ if(last==null) return 1; const block=Math.max(2, Math.min(8, Math.floor(size/3))), ago=n-last;
+  return ago<=block ? 0 : Math.min(1, (ago-block)/(block*3)); }
+function spkW(i, S, size){
+  let w=spkFresh(S.n, S.it[keyOf(i)], size);
+  const fl=S.fam[famOf(i)]; if(fl!=null && S.n-fl<=3) w*=0.4;   // the family was just practised: prefer another family
+  return w*(i.status==='Alt' ? 0.8 : 1);
+}
 function spkMarkSeen(K){
   if(K.free || K.seenMarked || !K.frame) return;
   const S=spkSeen(); K.seenPrev=JSON.parse(JSON.stringify(S));   // kept so "Don't count this session" can undo the mark
-  S.n++; K.items.forEach(i=>S.it[keyOf(i)]=S.n); S.fr[K.frame]=S.n; LS.set(SPK_SEEN,S); K.seenMarked=true;
+  S.n++; K.items.forEach(i=>{ S.it[keyOf(i)]=S.n; if(i.deck==='phr') S.fam[famOf(i)]=S.n; }); S.fr[K.frame]=S.n; S.u=Date.now();
+  LS.set(SPK_SEEN,S); K.seenMarked=true; queueSync();
 }
 function spkPickOne(arr, S){
   if(!arr.length) return null;
-  let w=arr.map(i=>spkFresh(S.n, S.it[keyOf(i)]));
-  if(!w.some(x=>x>0)) w=arr.map(()=>1);                        // category exhausted: lift the penalty
+  let w=arr.map(i=>spkW(i,S,arr.length));
+  if(!w.some(x=>x>0)) w=arr.map(i=>i.status==='Alt'?0.8:1);     // pool exhausted: lift the penalty
   return wpick(arr.map((x,k)=>({x,k})), 1, o=>w[o.k])[0]?.x || null;
 }
 function buildSet(){
-  const S=spkSeen(), phrOk=i=>isLive(i) && i.status!=='Alt' && !(cfg.hideCaution && i.register==='Caution');
-  const P=(data.phr?.items||[]).filter(phrOk);
-  const V=(data.voc?.items||[]).filter(i=>isLive(i) && i.status!=='Passive' && i.status!=='Alt' && !(cfg.hideCaution && i.register==='Caution'));
-  const frames=SPK_FRAMES.filter(f=>f.moves.every(m=>P.some(i=>i.cat===m.cat)));
+  const S=spkSeen(), ok=i=>isLive(i) && !(cfg.hideCaution && i.register==='Caution');
+  const P=(data.phr?.items||[]).filter(ok);                                 // Core + Main + Alternatives
+  const V=(data.voc?.items||[]).filter(i=>ok(i) && i.status!=='Passive' && i.status!=='Alt');
+  const has=c=>P.some(i=>i.cat===c);
+  const frames=SPK_FRAMES.filter(f=>f.moves.every(m=>m.cats.some(has)));
   const list=frames.length?frames:SPK_FRAMES;
-  const frame=wpick(list, 1, f=>{ const l=S.fr[f.id]; return l==null ? 3 : 0.3+Math.min(2.7,(S.n-l)*0.6); })[0];
-  const items=[], beats=frame.moves.map(m=>({ t:m.t, q:m.q, cat:m.cat, use:[] }));
-  frame.moves.forEach((m,k)=>{ const it=spkPickOne(P.filter(i=>i.cat===m.cat && !items.includes(i)), S); if(it){ beats[k].use.push(items.length); items.push(it); } });
-  const caseK=Math.max(0, frame.moves.findIndex(m=>m.t==='Make your case'));
-  for(let j=0;j<2;j++){ const it=spkPickOne(V.filter(i=>!items.includes(i)), S); if(it){ beats[caseK].use.push(items.length); items.push(it); } }
+  const frame=wpick(list, 1, f=>{ const l=S.fr[f.id]; return l==null ? 3 : 0.3+Math.min(2.7,(S.n-l)*0.4); })[0];
+  const items=[], fams=new Set();
+  // per move: choose the category with the most fresh weight left
+  const usedC=new Set();
+  const plan=frame.moves.map(m=>{
+    const cs=m.cats.filter(has), free=cs.filter(c=>!usedC.has(c));   // one category per move if possible
+    const opts=(free.length?free:cs).map(c=>{ const pool=P.filter(i=>i.cat===c); return { c, pool, w:pool.reduce((s,i)=>s+spkW(i,S,pool.length),0) }; });
+    const pick=opts.some(o=>o.w>0) ? wpick(opts,1,o=>o.w)[0] : opts[0];
+    if(pick) usedC.add(pick.c);
+    return { ...m, cat:pick?.c||m.cats[0], pool:pick?.pool||[], fresh:pick?.w||0 };
+  });
+  // a move with few fresh phrases (more likely the fewer) goes without one (never the opening), it gets a chunk instead
+  const skip=wpick(plan.map((m,k)=>({m,k})).filter(o=>o.k>0), 1, o=>1/(1+o.m.fresh))[0].k;
+  const beats=plan.map(m=>({ t:m.t, q:m.q, cat:m.cat, use:[] }));
+  plan.forEach((m,k)=>{ if(k===skip) return;
+    const it=spkPickOne(m.pool.filter(i=>!items.includes(i) && !fams.has(famOf(i))), S);
+    if(it){ beats[k].use.push(items.length); items.push(it); fams.add(famOf(it)); } });
+  const caseK=Math.max(0, plan.findIndex(m=>m.t==='Make your case'));
+  const others=[0,1,2,3].filter(k=>k!==skip && k!==caseK);
+  [skip, caseK, others[Math.floor(Math.random()*others.length)]].forEach(k=>{
+    const it=spkPickOne(V.filter(i=>!items.includes(i)), S); if(it){ beats[k].use.push(items.length); items.push(it); } });
+  beats[skip].cat='Your own words + chunk';
   return { items, frame:frame.id, scene:{ cat:frame.name, desc:'', dialogue:'', beats } };
 }
+SYNC_EXT.push({
+  out(items, prev){ const S=spkSeen(); if(S.u>prev) items.push({ k:'spk', j:JSON.stringify(S), u:S.u }); },
+  pull(k, v){ if(k!=='spk') return false; const S=spkSeen(); if((v.u||0)<=S.u) return false;
+    LS.set(SPK_SEEN, v); return true; } });
 // ---- 10b. Views ----
 function vSpeak(){
   const K=st.K||(st.K={phase:'start'});
@@ -1926,7 +1975,7 @@ function spkStart(){
     </div>
     <div class="spk-paths">
       <button class="deck spk-path" data-act="spkNew"><div class="ico" style="background:var(--navy-soft);color:var(--navy)">${ICON_MIC}</div>
-        <div class="meta"><h3>With my cards</h3><div class="muted" style="font-size:.88rem">4 to 6 targets from your decks, a business scene, 2 to 3 minutes. Review dates update from how you used them.</div></div></button>
+        <div class="meta"><h3>With my cards</h3><div class="muted" style="font-size:.88rem">6 targets from your decks (3 phrases, 3 chunks), a business scene, 2 to 3 minutes. Review dates update from how you used them.</div></div></button>
       <button class="deck spk-path" data-act="spkFree"><div class="ico" style="background:var(--primary-soft,#fbe3e1);color:var(--primary)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div>
         <div class="meta"><h3>Free talk</h3><div class="muted" style="font-size:.88rem">Any topic, no targets. Talk as long as you like (up to 15 minutes) or upload a call. Same analysis, mistakes go to your error journal.</div></div></button>
     </div>
@@ -2255,7 +2304,7 @@ function spkFlushPending(){
 actions.spkSkip = () => {
   const K=st.K, at=K?.histAt||K?.at; if(K?.result?._state!=='pending') return;
   spkSetState(at,'discarded');
-  if(K.seenMarked){ LS.set(SPK_SEEN, K.seenPrev||{ n:0, it:{}, fr:{} }); K.seenMarked=false; }   // the set no longer counts as recently practised
+  if(K.seenMarked){ LS.set(SPK_SEEN, { ...(K.seenPrev||{ n:0, it:{}, fr:{} }), u:Date.now() }); K.seenMarked=false; queueSync(); }   // the set no longer counts as recently practised
   toast('Not counted'); render();
 };
 actions.spkCount = () => {
