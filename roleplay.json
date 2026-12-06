@@ -109,13 +109,10 @@
           },
           " we still ",
           {
-           "t": "have enough cushion",
+           "t": "have enough of a cushion",
            "id": "v:937",
            "alts": [
-            {
-             "t": "have a cushion of resilience",
-             "id": "v:729"
-            }
+            "have a comfortable cushion"
            ]
           },
           ". ",
@@ -1160,7 +1157,7 @@
         },
         " We will send the first monthly package by 10 July, so you see the discipline from the start. We would then ",
         {
-         "t": "have enough cushion",
+         "t": "have enough of a cushion",
          "id": "v:937",
          "alts": []
         },

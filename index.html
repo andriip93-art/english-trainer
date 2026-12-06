@@ -773,6 +773,16 @@ applyTheme();
   LS.set(K.srs, srs); LS.set('bet.migrated', true);
 })();
 
+// One-time reset (2026-12-06): these Mode 2 chunks were replaced by a different phrase with the same id,
+// so old review dates no longer fit. They come back as due today with a short interval; history is kept.
+// Cards already updated after the cut-off (e.g. synced from a device that ran this first) are left alone.
+(function resetReplacedChunks(){
+  const FLAG='bet3.mig.voc20261206'; if (LS.get(FLAG, false)) return;
+  const CUT=Date.UTC(2026,11,6), now=Date.now(), ids='7,8,13,40,44,45,49,50,52,59,61,78,81,84,87,117,119,138,154,158,162,172,227,246,254,260,270,285,300,314,324,330,336,337,450,458,465,475,494,500,501,507,510,511,544,558,561,566,574,584,606,627,636,659,660,667,670,673,674,697,716,740,755,759,763,779,780,790,792,793,822,831,843,899,904,929,949'.split(',');
+  let n=0; ids.forEach(id => { const c=srs['voc:'+id]; if (c && ((c.u||c.last)||0) < CUT) { c.due=now; c.ivl=Math.min(c.ivl||0,1); c.u=now; n++; } });
+  if (n) LS.set(K.srs, srs); LS.set(FLAG, true);
+})();
+
 // ---------- 2. Helpers ----------
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
