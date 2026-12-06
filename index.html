@@ -783,6 +783,14 @@ applyTheme();
   if (n) LS.set(K.srs, srs); LS.set(FLAG, true);
 })();
 
+// Mode 1: alt cards whose text was replaced on 2026-12-06 start over (same rule as above).
+(function resetReplacedPhraseAlts(){
+  const FLAG='bet3.mig.phr20261206'; if (LS.get(FLAG, false)) return;
+  const CUT=Date.UTC(2026,11,6), now=Date.now(), ids='13.a1,13.a2,13.a3,72.a1,102.a1,136.a2,136.a3'.split(',');
+  let n=0; ids.forEach(id => { const c=srs['phr:'+id]; if (c && ((c.u||c.last)||0) < CUT) { c.due=now; c.ivl=Math.min(c.ivl||0,1); c.u=now; n++; } });
+  if (n) LS.set(K.srs, srs); LS.set(FLAG, true);
+})();
+
 // ---------- 2. Helpers ----------
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
