@@ -2153,7 +2153,7 @@ function spkResult(){
     </div>
 
     <div class="spk-metrics">${Object.keys(MET).map(k=>`<div class="spk-m ${mTone(k,vals[k])}"><b>${vals[k]==null||isNaN(vals[k])?'–':(k==='lex'||k==='wpm'?Math.round(vals[k]):Number(vals[k]).toFixed(1))}</b><span>${MET[k].l}</span><small>${MET[k].d}</small></div>`).join('')}</div>
-    ${m.mlu_src==='audio'?`<p class="hint" style="margin:-4px 0 0">Measured from the audio: ${m.pauses_pm} pauses/min, average ${m.mean_pause} s, ${m.long_pauses} over 1 s, speaking ${m.ptr}% of the time.</p>`:(K.audio?.src==='file'||r._audio===false?'<p class="hint" style="margin:-4px 0 0">Pause metrics are measured only on takes recorded in the app.</p>':'')}
+    ${m.mlu_src==='audio'?`<p class="hint" style="margin:-4px 0 0">Measured from the audio: ${m.pauses_pm} pauses/min, average ${m.mean_pause} s, ${m.long_pauses} over 1 s, speaking ${m.ptr}% of the time${m.turns?`. Dialogue: ${m.turns} turns, ${fmtSec(m.dur_own||0)} of your own talking time (silences of 2 s or more count as the partner's turn)${m.talk_share!=null?`, you spoke ${m.talk_share}% of all words`:''}`:''}.</p>`:(K.audio?.src==='file'||r._audio===false?'<p class="hint" style="margin:-4px 0 0">Pause metrics are measured only on takes recorded in the app.</p>':'')}
 
     ${K.free?'':`<section><h3 class="spk-h">Your targets</h3>
     ${(r.targets||[]).map(t=>{ const s=st3[t.status]||st3.avoided; return `<div class="spk-t ${s[0]}"><div class="spk-ti">${s[1]}</div><div class="meta">
@@ -2456,7 +2456,7 @@ async function viaGemini(key, audio, P){
 }
 // ---- Fluency measured from the audio, not guessed by the model ----
 // Silent pause = 250 ms or more below an adaptive energy threshold (the usual cut-off in L2 fluency research, de Jong & Bosker 2013).
-async function spkAcoustic(blob){
+async function spkAcoustic(blob, opt={}){
   try{
     const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
     const ac=new AC(), buf=await ac.decodeAudioData(await blob.arrayBuffer()); ac.close?.();
@@ -2472,8 +2472,12 @@ async function spkAcoustic(blob){
     const a=sp.indexOf(true), b=sp.lastIndexOf(true); if(a<0) return null;
     let runs=0, pauses=[], speech=0, i=a;
     while(i<=b){ let j=i; while(j<=b&&sp[j]===sp[i]) j++; if(sp[i]){ runs++; speech+=j-i; } else pauses.push((j-i)*0.02); i=j; }
-    const dur=(b-a+1)*0.02;
-    return { dur, speech:speech*0.02, runs, pauses:pauses.length, meanPause:pauses.length?pauses.reduce((s,v)=>s+v,0)/pauses.length:0, long:pauses.filter(v=>v>=1).length };
+    let dur=(b-a+1)*0.02, turns=0;
+    if(opt.turnGap){   // dialogue: a long silence is the partner's turn, not a hesitation; leave it out of time and pause counts
+      const gaps=pauses.filter(v=>v>=opt.turnGap); turns=gaps.length+1;
+      dur-=gaps.reduce((s,v)=>s+v,0); pauses=pauses.filter(v=>v<opt.turnGap);
+    }
+    return { dur, turns, speech:speech*0.02, runs, pauses:pauses.length, meanPause:pauses.length?pauses.reduce((s,v)=>s+v,0)/pauses.length:0, long:pauses.filter(v=>v>=1).length };
   }catch(e){ return null; }
 }
 const FILLER_RE=/\b(u+m+|u+h+|e+r+m*|e+h+m*|a+h+|hmm+|э+м*)\b/gi;
@@ -2489,6 +2493,7 @@ function spkFluency(r, ac){
     m.mlu=+(m.words/(ac.runs+(m.fillers||0))).toFixed(1); m.mlu_src='audio';   // filled pauses also end a run
     m.wpm=Math.round(m.words/(ac.dur/60)); m.ptr=Math.round(ac.speech/ac.dur*100);
     m.pauses_pm=+(ac.pauses/(ac.dur/60)).toFixed(1); m.mean_pause=+ac.meanPause.toFixed(2); m.long_pauses=ac.long;
+    if(ac.turns){ m.turns=ac.turns; m.dur_own=Math.round(ac.dur); }
   }
   return r;
 }
@@ -2523,7 +2528,7 @@ actions.spkAnalyse = async () => {
         let r=await viaGemini(key,a,P);
         // Nothing is counted yet: card dates, error journal and activity are applied by spkCommitAt() when the result screen is left,
         // unless the user taps "Don't count this session" there.
-        r=spkClean(r, K.items); r=spkFluency(r, a.src==='file'||a.src==='dialogue' ? null : await spkAcoustic(a.blob)); r._state='pending'; r._ts=Date.now(); K.result=r; K.phase='result';
+        r=spkClean(r, K.items); r=spkFluency(r, a.src==='file' ? null : await spkAcoustic(a.blob, a.src==='dialogue'?{turnGap:2}:{})); if(a.src==='dialogue') dlgTalkShare(r); r._state='pending'; r._ts=Date.now(); K.result=r; K.phase='result';
         spkSaveHist(r,{provider:r._provider}); if(st.view==='speak') go('speak'); return;
       }catch(e){
         if(e instanceof SpkFatal && pass===0 && fromVault()){ await ensureKeys(true); continue; }
@@ -2933,6 +2938,13 @@ async function dlgConclude(msg, discard){
   if(st.view==='speak') go('speak'); if(msg) toast(msg);
 }
 
+// Share of the conversation spoken by the learner, from the live transcripts (rough, ASR-based)
+function dlgTalkShare(r){
+  const t=st.K?.dTurns||[], w=x=>x.text.trim().split(/\s+/).filter(Boolean).length;
+  const you=t.filter(x=>x.who==='you').reduce((s,x)=>s+w(x),0), all=t.reduce((s,x)=>s+w(x),0);
+  if(all>=20) (r.metrics=r.metrics||{}).talk_share=Math.round(you/all*100);
+  return r;
+}
 // ---- Analysis: the usual Speak coach, told that this is a dialogue ----
 const spkPromptBase = spkPrompt;
 spkPrompt = function(items, audio){
