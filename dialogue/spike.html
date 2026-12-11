@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gemini Live diagnostic</title>
+<style>
+  :root { color-scheme: light dark; font: 16px system-ui, sans-serif; }
+  body { max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
+  input, button { box-sizing: border-box; font: inherit; padding: .8rem; }
+  input { width: 100%; margin: .5rem 0; }
+  button { min-height: 3rem; margin: .5rem .5rem .5rem 0; cursor: pointer; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; border: 1px solid; border-radius: .4rem; }
+</style>
+</head>
+<body>
+<h1>Gemini Live diagnostic</h1>
+<p>Uses the app's saved key or sync settings. A pasted key takes priority and is kept in memory only.</p>
+<label for="key">API key (optional)</label>
+<input id="key" type="password" autocomplete="off" spellcheck="false">
+<div><button id="run">Run test</button><button id="copy">Copy report</button></div>
+<pre id="report" aria-live="polite"></pre>
+<p id="conclusion"></p>
+<script>
+(() => {
+  const report = document.getElementById('report'), conclusion = document.getElementById('conclusion');
+  const input = document.getElementById('key'), run = document.getElementById('run');
+  const base = 'https://generativelanguage.googleapis.com/v1beta';
+  const wsBase = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.';
+  let key = '', token = '', syncToken = '', lines = [];
+  function redact(value) {
+    let s = String(value ?? '');
+    for (const secret of [key, token, syncToken]) {
+      if (secret) for (const variant of [secret, encodeURIComponent(secret)]) s = s.split(variant).join('[redacted]');
+    }
+    return s.replace(/AIza[0-9A-Za-z_-]{20,}/g, '[redacted]')
+      .replace(/auth_tokens\/[^\s"'&?]+/gi, 'auth_tokens/[redacted]')
+      .replace(/(access_token|key)=([^\s&"']*)/gi, '$1=[redacted]');
+  }
+  function show() { report.textContent = redact(lines.join('\n')); }
+  function add(line) { lines.push(redact(line)); show(); }
+  async function getKey() {
+    if (input.value.trim()) return input.value.trim();
+    let cfg = {};
+    try { cfg = JSON.parse(localStorage.getItem('bet3.cfg') || '{}') || {}; } catch (_) {}
+    if (cfg.gemKey || cfg.vGem) return cfg.gemKey || cfg.vGem;
+    if (!cfg.syncUrl || !cfg.syncToken) throw new Error('No key or sync settings found. Paste a key above.');
+    syncToken = String(cfg.syncToken);
+    const res = await fetch(cfg.syncUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ token: cfg.syncToken, action: 'keys' }) });
+    if (!res.ok) throw new Error('Sync HTTP ' + res.status);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    if (!data.ok || !data.gemini) throw new Error('Sync returned no Gemini key.');
+    return data.gemini;
+  }
+  async function http(url, options) {
+    const res = await fetch(url, options);
+    const text = await res.text();
+    let data = {}; try { data = JSON.parse(text); } catch (_) {}
+    if (!res.ok) throw new Error('HTTP ' + res.status + (data.error ? ': ' + (data.error.message || JSON.stringify(data.error)) : ''));
+    return { status: res.status, data };
+  }
+  function socket(method, param, credential) {
+    return new Promise((resolve, reject) => {
+      let ws, done = false, audio = 0, transcript = '', usage = null, chain = Promise.resolve();
+      const finish = (error) => {
+        if (done) return;
+        done = true; clearTimeout(timer);
+        if (ws && ws.readyState < 2) ws.close();
+        const detail = 'audio bytes: ' + audio + '; transcript: ' + transcript + '; usageMetadata: ' + JSON.stringify(usage);
+        error ? reject(new Error(redact(error + '; ' + detail))) : resolve(redact(detail));
+      };
+      const timer = setTimeout(() => finish('Timeout after 20 seconds'), 20000);
+      try { ws = new WebSocket(wsBase + method + '?' + param + '=' + encodeURIComponent(credential)); }
+      catch (e) { finish(e.message); return; }
+      ws.onopen = () => {
+        try { ws.send(JSON.stringify({ setup: { model: 'models/gemini-4-live', generationConfig: { responseModalities: ['AUDIO'] }, outputAudioTranscription: {} } })); }
+        catch (e) { finish(e.message); }
+      };
+      ws.onmessage = event => {
+        chain = chain.then(async () => {
+          if (done) return;
+          const raw = event.data instanceof Blob ? await event.data.text() : event.data;
+          const msg = JSON.parse(raw);
+          if (msg.setupComplete !== undefined) ws.send(JSON.stringify({ realtimeInput: { text: 'Say hello in one short sentence.' } }));
+          if (msg.usageMetadata) usage = msg.usageMetadata;
+          const content = msg.serverContent;
+          if (content) {
+            for (const part of content.modelTurn?.parts || []) if (part.inlineData?.data) audio += atob(part.inlineData.data).length;
+            if (content.outputTranscription?.text) transcript += content.outputTranscription.text;
+            if (content.turnComplete) finish();
+          }
+          if (msg.error) finish('Server error: ' + JSON.stringify(msg.error));
+        }).catch(e => finish(e.message));
+      };
+      ws.onerror = () => {}; // The close event provides the code and reason.
+      ws.onclose = event => { chain.then(() => finish('Close code ' + event.code + '; reason: ' + (event.reason || '(none)'))); };
+    });
+  }
+  run.onclick = async () => {
+    run.disabled = true; key = ''; token = ''; syncToken = ''; lines = []; conclusion.textContent = '';
+    let a = false, b = false, c = false;
+    try { key = await getKey(); } catch (e) { add('Key: FAIL ' + e.message); }
+    add('Origin: ' + location.origin);
+    try {
+      if (!key) throw new Error('No API key available.');
+      const result = await http(base + '/models/gemini-4-live', { headers: { 'x-goog-api-key': key } });
+      a = true; add('A control: PASS HTTP ' + result.status);
+    } catch (e) { add('A control: FAIL ' + e.message); }
+    try {
+      if (!key) throw new Error('No API key available.');
+      const detail = await socket('BidiGenerateContent', 'key', key);
+      b = true; add('B direct WebSocket: PASS ' + detail);
+    } catch (e) { add('B direct WebSocket: FAIL ' + e.message); }
+    try {
+      if (!key) throw new Error('No API key available.');
+      const result = await http(base + '/auth_tokens', { method: 'POST', headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' }, body: JSON.stringify({ uses: 1 }) });
+      token = result.data.name || '';
+      if (!token) throw new Error('HTTP ' + result.status + ': response contained no token.');
+      add('C mint: PASS HTTP ' + result.status);
+    } catch (e) { add('C mint: FAIL ' + e.message); }
+    try {
+      if (!token) throw new Error('No ephemeral token available.');
+      const detail = await socket('BidiGenerateContentConstrained', 'access_token', token);
+      c = true; add('C token WebSocket: PASS ' + detail);
+    } catch (e) { add('C token WebSocket: FAIL ' + e.message); }
+    const result = !a ? 'Key does not work from this origin at all (or model unavailable).' : b ? 'Direct key works over WebSocket.' : c ? 'Direct key rejected, browser-minted ephemeral token works.' : 'Both rejected.';
+    conclusion.textContent = result; add('Conclusion: ' + result);
+    run.disabled = false;
+  };
+  document.getElementById('copy').onclick = async () => {
+    try { await navigator.clipboard.writeText(redact(lines.join('\n'))); }
+    catch (_) { alert('Could not copy the report. Select and copy the text instead.'); }
+  };
+  add('Origin: ' + location.origin + '\nReady.');
+})();
+</script>
+</body>
+</html>
