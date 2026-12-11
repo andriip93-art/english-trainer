@@ -2153,7 +2153,7 @@ function spkResult(){
     </div>
 
     <div class="spk-metrics">${Object.keys(MET).map(k=>`<div class="spk-m ${mTone(k,vals[k])}"><b>${vals[k]==null||isNaN(vals[k])?'–':(k==='lex'||k==='wpm'?Math.round(vals[k]):Number(vals[k]).toFixed(1))}</b><span>${MET[k].l}</span><small>${MET[k].d}</small></div>`).join('')}</div>
-    ${m.mlu_src==='audio'?`<p class="hint" style="margin:-4px 0 0">Measured from the audio: ${m.pauses_pm} pauses/min, average ${m.mean_pause} s, ${m.long_pauses} over 1 s, speaking ${m.ptr}% of the time.</p>`:(K.audio?.src==='file'||r._audio===false?'<p class="hint" style="margin:-4px 0 0">Pause metrics are measured only on takes recorded in the app.</p>':'')}
+    ${m.mlu_src==='audio'?`<p class="hint" style="margin:-4px 0 0">Measured from the audio: ${m.pauses_pm} pauses/min, average ${m.mean_pause} s, ${m.long_pauses} over 1 s, speaking ${m.ptr}% of the time${m.turns?`. Dialogue: ${m.turns} turns, ${fmtSec(m.dur_own||0)} of your own talking time (the partner's turns are left out)${m.talk_share!=null?`, you spoke ${m.talk_share}% of all words`:''}${m.latency!=null?`, median reply delay ${m.latency} s over ${m.lat_n} replies (natives often reply within about half a second)`:''}${K.dEcho?'. The partner was cut off several times, probably by speaker echo: the numbers may include its voice':''}`:''}.</p>`:(K.audio?.src==='file'||r._audio===false?'<p class="hint" style="margin:-4px 0 0">Pause metrics are measured only on takes recorded in the app.</p>':'')}
 
     ${K.free?'':`<section><h3 class="spk-h">Your targets</h3>
     ${(r.targets||[]).map(t=>{ const s=st3[t.status]||st3.avoided; return `<div class="spk-t ${s[0]}"><div class="spk-ti">${s[1]}</div><div class="meta">
@@ -2456,7 +2456,7 @@ async function viaGemini(key, audio, P){
 }
 // ---- Fluency measured from the audio, not guessed by the model ----
 // Silent pause = 250 ms or more below an adaptive energy threshold (the usual cut-off in L2 fluency research, de Jong & Bosker 2013).
-async function spkAcoustic(blob){
+async function spkAcoustic(blob, opt={}){
   try{
     const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
     const ac=new AC(), buf=await ac.decodeAudioData(await blob.arrayBuffer()); ac.close?.();
@@ -2470,10 +2470,19 @@ async function spkAcoustic(blob){
     const fix=(arr,val,min)=>{ let i=0; while(i<arr.length){ if(arr[i]===val){ let j=i; while(j<arr.length&&arr[j]===val) j++; if(j-i<min && i>0 && j<arr.length) for(let k=i;k<j;k++) arr[k]=!val; i=j; } else i++; } };
     fix(sp,false,13); fix(sp,true,5);
     const a=sp.indexOf(true), b=sp.lastIndexOf(true); if(a<0) return null;
-    let runs=0, pauses=[], speech=0, i=a;
-    while(i<=b){ let j=i; while(j<=b&&sp[j]===sp[i]) j++; if(sp[i]){ runs++; speech+=j-i; } else pauses.push((j-i)*0.02); i=j; }
-    const dur=(b-a+1)*0.02;
-    return { dur, speech:speech*0.02, runs, pauses:pauses.length, meanPause:pauses.length?pauses.reduce((s,v)=>s+v,0)/pauses.length:0, long:pauses.filter(v=>v>=1).length };
+    let runs=0, pauses=[], speech=0, i=a; const pz=[], starts=[];
+    while(i<=b){ let j=i; while(j<=b&&sp[j]===sp[i]) j++; if(sp[i]){ runs++; speech+=j-i; starts.push(i*0.02); } else { pauses.push((j-i)*0.02); pz.push([i*0.02,j*0.02]); } i=j; }
+    let dur=(b-a+1)*0.02, turns=0, latency=null, latN=0;
+    if(opt.turnGap){   // dialogue: a silence while the partner talks (or, without timing, any silence of turnGap s or more) is the partner's turn, not a hesitation
+      const P=(opt.partner||[]).filter(x=>x[1]>x[0]), isTurn=P.length ? ([s0,e0])=>P.some(([s1,e1])=>s1<e0-0.05 && e1>s0+0.05) : ([s0,e0])=>e0-s0>=opt.turnGap;
+      const gaps=pz.filter(isTurn); turns=gaps.length+1;
+      dur-=gaps.reduce((s,[s0,e0])=>s+e0-s0,0); pauses=pz.filter(x=>!isTurn(x)).map(([s0,e0])=>e0-s0);
+      if(P.length){   // reply delay: end of a partner turn to the next start of your speech
+        const L=[]; P.forEach(([,e1],k)=>{ const nx=P[k+1]?.[0]??Infinity, st0=starts.find(t=>t>e1-0.4 && t<nx); if(st0!=null && st0-e1<10) L.push(Math.max(0,st0-e1)); });
+        if(L.length){ L.sort((x,y)=>x-y); latN=L.length; latency=+L[Math.floor(L.length/2)].toFixed(1); }
+      }
+    }
+    return { dur, turns, latency, latN, speech:speech*0.02, runs, pauses:pauses.length, meanPause:pauses.length?pauses.reduce((s,v)=>s+v,0)/pauses.length:0, long:pauses.filter(v=>v>=1).length };
   }catch(e){ return null; }
 }
 const FILLER_RE=/\b(u+m+|u+h+|e+r+m*|e+h+m*|a+h+|hmm+|э+м*)\b/gi;
@@ -2489,6 +2498,7 @@ function spkFluency(r, ac){
     m.mlu=+(m.words/(ac.runs+(m.fillers||0))).toFixed(1); m.mlu_src='audio';   // filled pauses also end a run
     m.wpm=Math.round(m.words/(ac.dur/60)); m.ptr=Math.round(ac.speech/ac.dur*100);
     m.pauses_pm=+(ac.pauses/(ac.dur/60)).toFixed(1); m.mean_pause=+ac.meanPause.toFixed(2); m.long_pauses=ac.long;
+    if(ac.turns){ m.turns=ac.turns; m.dur_own=Math.round(ac.dur); if(ac.latency!=null){ m.latency=ac.latency; m.lat_n=ac.latN; } }
   }
   return r;
 }
@@ -2523,7 +2533,7 @@ actions.spkAnalyse = async () => {
         let r=await viaGemini(key,a,P);
         // Nothing is counted yet: card dates, error journal and activity are applied by spkCommitAt() when the result screen is left,
         // unless the user taps "Don't count this session" there.
-        r=spkClean(r, K.items); r=spkFluency(r, a.src==='file'||a.src==='dialogue' ? null : await spkAcoustic(a.blob)); r._state='pending'; r._ts=Date.now(); K.result=r; K.phase='result';
+        r=spkClean(r, K.items); r=spkFluency(r, a.src==='file' ? null : await spkAcoustic(a.blob, a.src==='dialogue'?{turnGap:2, partner:a.partner}:{})); if(a.src==='dialogue') dlgTalkShare(r); r._state='pending'; r._ts=Date.now(); K.result=r; K.phase='result';
         spkSaveHist(r,{provider:r._provider}); if(st.view==='speak') go('speak'); return;
       }catch(e){
         if(e instanceof SpkFatal && pass===0 && fromVault()){ await ensureKeys(true); continue; }
@@ -2578,7 +2588,7 @@ function spkBack(){
 // ---- 10h. Dialogue (Mode 3, third path): a live voice call with a partner (Gemini Live), then the usual analysis of YOUR audio ----
 // Flow: setup (topic source, phrases on/off, partner style) > optional phrase cards > ready > live call (<= 10 min) > review > Analyse (same coach as Speak).
 // The partner never corrects during the call. Only the learner's microphone is recorded and analysed; the partner text is given to the coach as context.
-const DLG = { model:'gemini-4-live', maxSec:600, warnSec:420, voice:'Kore', perMin:0.023,
+const DLG = { model:'gemini-4-live', maxSec:600, warnSec:420, wrapSec:540, graceSec:25, voice:'Kore', perMin:0.023,
   price:{ textIn:0.75, audioIn:3, textOut:4.5, audioOut:12 } };   // USD per 1M tokens, ai.google.dev pricing, checked Dec 2026
 const DLG_WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.';
 // Streaming linear resampler to 16 kHz mono PCM16, 640 samples (40 ms) per chunk. Runs inside the AudioWorklet (or on the main thread as a fallback).
@@ -2587,11 +2597,19 @@ const D = { live:false };   // runtime only, never stored
 function dlgReset(){
   Object.assign(D, { live:true, ending:false, concluding:false, ws:null, ready:false, everReady:false, started:false, method:LS.get('bet3.dlgAuth','key'), triedToken:false, voice:true,
     handle:null, retries:0, muted:false, paused:false, running:false, t0:0, acc:0, turns:[], cur:null, snap:{}, ti:0, afterTC:false, usage:null, srcs:[], next:0,
-    state:'Connecting…', warned:false, chain:Promise.resolve(), mr:null, chunks:[], stream:null, mic:null, out:null, tick:null, wake:null, sys:'' });
+    state:'Connecting…', warned:false, wrapped:false, pIv:[], recAcc:0, recT0:0, recOn:false, echo:0, intAt:0, heard:false, chain:Promise.resolve(), mr:null, chunks:[], stream:null, mic:null, out:null, tick:null, wake:null, sys:'' });
 }
 const dlgCfg = () => ({ src:cfg.dlgSrc||'rp', tar:cfg.dlgTar!==false, style:cfg.dlgStyle||'coop' });
 const dlgSave = (k, v) => { cfg[k]=v; LS.set(K.cfg, cfg); };
+const DLG_RECENT='bet3.dlgRecent';
+const dlgRecent = () => LS.get(DLG_RECENT,[]);
+function dlgRemember(key){ LS.set(DLG_RECENT, [key, ...dlgRecent().filter(x=>x!==key)].slice(0,15)); }
+function dlgPickFresh(list, keyOf){ const R=dlgRecent(), fresh=list.filter(x=>!R.includes(keyOf(x))), pool=fresh.length?fresh:list; return pool[Math.floor(Math.random()*pool.length)]; }
+function dlgSpend(){ const U=LS.get('bet3.usage',{}); if(!U.mo || U.mo!==today().slice(0,7)) return '<p class="hint" style="margin:0">No AI spend on this device this month yet.</p>';
+  const n=U.n?.dialogue||0, c=U.c?.dialogue||0;
+  return `<p class="hint" style="margin:0">This month on this device: $${(U.usd||0).toFixed(2)} in total · dialogues: ${n}, $${c.toFixed(2)}${n?`, about $${(c/n).toFixed(2)} each`:''}.</p>`; }
 const dlgElapsed = () => D.acc + (D.running ? Date.now()-D.t0 : 0);
+const dlgRecNow = () => D.recAcc + (D.recOn ? performance.now()-D.recT0 : 0);   // ms on the recording's own timeline (it stops while muted or paused)
 
 // ---- Views ----
 function dSetup(){
@@ -2625,6 +2643,7 @@ function dSetup(){
       <p class="hint" style="margin:6px 0 0">${c.src==='eng'?'On: 5 collocations of this topic.':'On: a set from your Mode 1 and Mode 2 cards; review dates update from how you used them.'}</p></div>
     <div><div class="eyebrow" style="margin-bottom:6px">Partner</div>${seg('style',[['coop','Cooperative'],['tough','Tough']],c.style)}</div>
     <button class="btn spk-go" data-act="dGo" ${keys?'':'disabled'}>${c.tar?'Continue':'Start'}</button>
+    ${dlgSpend()}
     ${keys?'':`<div class="note warn-note"><b>The call needs an AI key</b>Connect sync in <a href="#" data-act="settings">Settings</a> or paste a key there.</div>`}
   </div>`;
 }
@@ -2634,7 +2653,8 @@ function dReady(){
     <div><div class="eyebrow">Dialogue · ${c.style==='tough'?'tough':'cooperative'} partner</div><h2 style="margin-top:4px">${esc(Q.dLabel||'')}</h2>
     <p class="muted" style="margin:6px 0 0">${esc(String(Q.dScenario||'').split('\n')[0])}</p></div>
     ${Q.items.length?`<div><div class="eyebrow" style="margin-bottom:6px">Your phrases (tap when used)</div>${spkChips(Q,true)}</div>`:''}
-    <div class="note"><b>Before you start</b>Headphones work best: the partner hears only you and you can interrupt. The call ends by itself at 10:00 and the partner speaks first.</div>
+    <div class="note"><b>Before you start</b>Headphones work best: the partner hears only you and you can interrupt. At 9:00 the partner starts to wrap up, the call ends at 10:00, and the partner speaks first.</div>
+    <div id="dHp"></div>
     <div class="spk-mic-wrap"><button class="spk-mic" data-act="dStart" aria-label="Start the call" ${ok?'':'disabled'}>${ICON_MIC}</button><div class="muted" style="font-size:.86rem">Tap to start the call</div></div>
     <div class="row" style="justify-content:center;gap:8px"><button class="btn ghost small" data-act="dBack">Change topic</button>${Q.items.length?'<button class="btn ghost small" data-act="spkCardsAgain">Review the cards again</button>':''}</div>
     ${ok?'':`<div class="note warn-note"><b>The call needs an AI key</b>Connect sync in <a href="#" data-act="settings">Settings</a> or paste a key there.</div>`}
@@ -2698,8 +2718,8 @@ actions.dBack = () => { st.K.phase='dset'; go('speak'); };
 actions.dSet = d => { if(d.k==='src') dlgSave('dlgSrc',d.v); else if(d.k==='tar') dlgSave('dlgTar',d.v==='1'); else if(d.k==='style') dlgSave('dlgStyle',d.v); render(); };
 actions.dRand = () => {
   const Q=st.K, c=dlgCfg();
-  if(c.src==='rp'){ const t=rpTopics(); if(!t.length) return; const T=t[Math.floor(Math.random()*t.length)], r=T.rps[Math.floor(Math.random()*T.rps.length)]; Q.dT=T.id; Q.dN=r.n; }
-  else if(c.src==='eng'){ const t=engTopics(); if(!t.length) return; Q.dE=t[Math.floor(Math.random()*t.length)].id; }
+  if(c.src==='rp'){ const all=rpTopics().flatMap(T=>T.rps.map(r=>({T,r}))); if(!all.length) return; const x=dlgPickFresh(all, o=>'rp:'+o.T.id+':'+o.r.n); Q.dT=x.T.id; Q.dN=x.r.n; }
+  else if(c.src==='eng'){ const t=engTopics(); if(!t.length) return; Q.dE=dlgPickFresh(t, o=>'eng:'+o.id).id; }
   else { Q.dFree=SPK_IDEAS[Math.floor(Math.random()*SPK_IDEAS.length)]; }
   render();
 };
@@ -2707,10 +2727,10 @@ actions.dGo = async () => {
   const Q=st.K, c=dlgCfg(); let label, scenario, partner='', engT=null;
   if(c.src==='rp'){
     const T=rpTopics().find(x=>x.id===Q.dT), r=T?.rps.find(x=>x.n===Q.dN); if(!T||!r) return toast('Pick a topic first.');
-    label=T.t+': '+r.t; scenario=`${r.setup||r.t}\nThe learner's role: ${T.you}`;
+    label=T.t+': '+r.t; scenario=`${r.setup||r.t}\nThe learner's role: ${T.you}`; dlgRemember('rp:'+T.id+':'+r.n);
   } else if(c.src==='eng'){
     engT=engTopics().find(x=>x.id===Q.dE)||engTopics()[0]; if(!engT) return toast('Everyday topics are still loading.');
-    label=engT.t; partner=engT.partner||''; scenario=`An informal, friendly conversation about: ${engT.t}. ${partner?'You are '+partner+', a friendly acquaintance of the learner.':'You are a friendly acquaintance of the learner.'} Idea to start from: ${engT.talk?.en||engT.t}`;
+    label=engT.t; partner=engT.partner||''; dlgRemember('eng:'+engT.id); scenario=`An informal, friendly conversation about: ${engT.t}. ${partner?'You are '+partner+', a friendly acquaintance of the learner.':'You are a friendly acquaintance of the learner.'} Idea to start from: ${engT.talk?.en||engT.t}`;
   } else {
     const t=(Q.dFree||'').trim();
     label=t||'Open topic'; scenario=t?`An open conversation. Topic chosen by the learner: ${t}.`:'An open conversation. The learner gave no topic: you suggest a light, interesting subject (work, travel, ideas, news) and start.';
@@ -2726,6 +2746,16 @@ actions.dGo = async () => {
   }
   Q.free=!Q.items.length; Q.i=0; Q.phase=Q.items.length?'cards':'ready'; go('speak');
 };
+
+// Labels are only visible after mic permission was granted once; iPhone often shows generic names, so this is a hint, never a block.
+async function dlgHeadphones(){
+  const el=$('#dHp'); if(!el || !navigator.mediaDevices?.enumerateDevices) return;
+  try{ const ds=await navigator.mediaDevices.enumerateDevices(), lab=ds.map(d=>d.label).filter(Boolean);
+    if(!lab.length) return;
+    const hp=lab.some(l=>/head(phone|set)|airpods|buds|earphone|bluetooth|hands-?free|bt /i.test(l));
+    if(!hp && $('#dHp')) $('#dHp').innerHTML='<div class="note warn-note"><b>No headphones found</b>Without them the partner can hear itself and cut off, and its voice can leak into your recording. Your phone may not name connected headphones, so ignore this if you have them on.</div>';
+  }catch(e){}
+}
 
 // ---- Prompt for the partner ----
 function dlgSys(Q){
@@ -2744,7 +2774,7 @@ RULES
 - At most 3 short sentences per turn and only ONE question at a time. React to what the learner actually said before you move on.
 - Never correct the learner, never explain language, never mention being an AI, a lesson or a coach, and never leave the role.
 - If the learner switches to Russian or stays silent for a while, reply in English in character and invite them to continue.
-- Keep a natural arc of about 7 to 9 minutes; do not wrap up early unless the learner does.${tg}`;
+- Keep a natural arc of about 7 to 9 minutes; do not wrap up early unless the learner does. A bracketed time note is from the app, not the learner: follow it without mentioning it.${tg}`;
 }
 
 // ---- Call ----
@@ -2783,7 +2813,7 @@ actions.dStart = async () => {
   if(!aiKey()) return dlgConclude('No API key. Connect sync or add a key in Settings.');
   try{ await dlgMicGraph(); }catch(e){ return dlgConclude('Could not start the microphone: '+e.message); }
   const mime=recMime(); D.mr=new MediaRecorder(D.stream, mime?{ mimeType:mime, audioBitsPerSecond:48000 }:{}); D.chunks=[];
-  D.mr.ondataavailable=e=>{ if(e.data.size) D.chunks.push(e.data); }; D.mr.start(1000);
+  D.mr.ondataavailable=e=>{ if(e.data.size) D.chunks.push(e.data); }; D.mr.start(1000); D.recAcc=0; D.recT0=performance.now(); D.recOn=true;
   try{ D.wake=await navigator.wakeLock?.request('screen'); }catch(e){}
   D.tick=setInterval(dlgTick, 250); buzz(40);
   dlgConnect(false);
@@ -2831,12 +2861,19 @@ function dlgMsg(ws, msg){
   const c=msg.serverContent; if(!c) { if(msg.error) dlgConclude('Gemini error: '+String(msg.error.message||'').slice(0,160)); return; }
   if(c.modelTurn||c.inputTranscription||c.outputTranscription) D.afterTC=false;
   for(const p of c.modelTurn?.parts||[]) if(p.inlineData?.data) dlgPlay(p.inlineData.data);
-  if(c.interrupted){ dlgFlush(); D.cur=null; }
+  if(c.interrupted){ dlgFlush(); D.cur=null; dlgEchoCheck(); }
   if(c.inputTranscription?.text) dlgText('you', c.inputTranscription.text);
   if(c.outputTranscription?.text) dlgText('partner', c.outputTranscription.text);
   if(c.turnComplete){ D.cur=null; D.ti++; D.afterTC=true; }
 }
+// The partner cutting itself off with no words heard from you is the usual sign of speaker echo.
+function dlgEchoCheck(){
+  const at=D.intAt=Date.now(); D.heard=false;
+  setTimeout(()=>{ if(!D.live || D.intAt!==at || D.heard) return; D.echo++;
+    if(D.echo===2) toast('The partner keeps getting cut off. Probably echo from the speaker: use headphones, or Mute while it talks.'); }, 2500);
+}
 function dlgText(who, text){
+  if(who==='you') D.heard=true;
   if(!D.cur || D.cur.who!==who){ D.cur={ who, text:'' }; D.turns.push(D.cur); }
   D.cur.text+=text;
   const el=$('#dTx'); if(el && !el.hidden){ el.innerHTML=dlgTxHtml(); el.scrollTop=el.scrollHeight; }
@@ -2848,9 +2885,12 @@ function dlgPlay(b64){
   const buf=ctx.createBuffer(1,n,24000); buf.copyToChannel(f,0);
   const s=ctx.createBufferSource(); s.buffer=buf; s.connect(ctx.destination);
   const t=Math.max(ctx.currentTime+0.03, D.next); s.start(t); D.next=t+buf.duration; D.srcs.push(s);
+  const a0=dlgRecNow()+(t-ctx.currentTime)*1000, a1=a0+buf.duration*1000, last=D.pIv[D.pIv.length-1];
+  if(last && a0-last[1]<400) last[1]=Math.max(last[1],a1); else D.pIv.push([a0,a1]);
   s.onended=()=>{ D.srcs=D.srcs.filter(x=>x!==s); };
 }
-function dlgFlush(){ D.srcs.forEach(s=>{ try{ s.onended=null; s.stop(); }catch(e){} }); D.srcs=[]; D.next=0; }
+function dlgFlush(){ D.srcs.forEach(s=>{ try{ s.onended=null; s.stop(); }catch(e){} }); D.srcs=[]; D.next=0;
+  const now=dlgRecNow(), last=D.pIv?.[D.pIv.length-1]; if(last && last[1]>now) last[1]=Math.max(last[0],now); }
 function dlgReconnect(){
   if(D.concluding||!D.live) return;
   if(!D.handle || D.retries>=3) return dlgConclude('The connection was lost.');
@@ -2875,7 +2915,8 @@ function dlgClosed(ws, ev, opened){
 }
 
 // ---- Controls, timer ----
-function dlgRec(){ const hold=D.paused||D.muted; try{ if(hold && D.mr?.state==='recording') D.mr.pause(); else if(!hold && D.mr?.state==='paused') D.mr.resume(); }catch(e){} }
+function dlgRec(){ const hold=D.paused||D.muted;
+  try{ if(hold && D.mr?.state==='recording'){ D.mr.pause(); D.recAcc=dlgRecNow(); D.recOn=false; } else if(!hold && D.mr?.state==='paused'){ D.mr.resume(); D.recT0=performance.now(); D.recOn=true; } }catch(e){} }
 function dlgSetPause(on){
   if(!D.live||D.paused===on) return; D.paused=on;
   if(on){ if(D.running){ D.acc+=Date.now()-D.t0; D.running=false; } D.out?.suspend?.(); }
@@ -2893,7 +2934,9 @@ function dlgTick(){
   const stt=D.paused?'Paused':!D.ready?(D.everReady?'Reconnecting…':'Connecting…'):D.muted?'Muted':speaking?'Partner speaking':'Listening';
   if(stt!==D.state){ D.state=stt; const e=$('#dState'); if(e) e.textContent=stt; }
   if(s>=DLG.warnSec && !D.warned){ D.warned=true; toast('3 minutes left. The call ends at 10:00.'); }
-  if(s>=DLG.maxSec){ toast('10 minutes reached, ending the call.'); dlgConclude(''); }
+  if(s>=DLG.wrapSec && !D.wrapped && D.ready && D.ws?.readyState===1){ D.wrapped=true;
+    try{ D.ws.send(JSON.stringify({ realtimeInput:{ text:'[Time note, not from the learner: about one minute left. Wrap up naturally in character within your next one or two turns: sum up, agree next steps, say goodbye.]' } })); }catch(e){} }
+  if(s>=DLG.maxSec && !(speaking && s<DLG.maxSec+DLG.graceSec)){ toast('10 minutes reached, ending the call.'); dlgConclude(''); }
 }
 
 // ---- Cost (estimate from usageMetadata, one snapshot per turn; the Google Cloud bill is the reference) ----
@@ -2927,12 +2970,19 @@ async function dlgConclude(msg, discard){
   Q.dTurns=D.turns.filter(x=>x.text.trim()); Q.dTranscript=Q.dTurns.map(x=>(x.who==='you'?'Learner: ':'Partner: ')+x.text.trim()).join('\n').slice(0,7000);
   Q.dCost=sec>=5?+dlgCost(sec).toFixed(4):0; if(Q.dCost) addUsage('dialogue', Q.dCost);
   if(!discard && fin.blob && fin.blob.size>2000 && sec>=5){
-    Q.audio={ blob:fin.blob, type:fin.type, sec, url:URL.createObjectURL(fin.blob), src:'dialogue' }; Q.phase='review';
+    Q.audio={ blob:fin.blob, type:fin.type, sec, url:URL.createObjectURL(fin.blob), src:'dialogue', partner:D.pIv.map(([x,y])=>[x/1000,y/1000]) }; Q.dEcho=D.echo>=2; Q.phase='review';
   } else Q.phase='ready';
   Q.rec=null; D.concluding=false;
   if(st.view==='speak') go('speak'); if(msg) toast(msg);
 }
 
+// Share of the conversation spoken by the learner, from the live transcripts (rough, ASR-based)
+function dlgTalkShare(r){
+  const t=st.K?.dTurns||[], w=x=>x.text.trim().split(/\s+/).filter(Boolean).length;
+  const you=t.filter(x=>x.who==='you').reduce((s,x)=>s+w(x),0), all=t.reduce((s,x)=>s+w(x),0);
+  if(all>=20) (r.metrics=r.metrics||{}).talk_share=Math.round(you/all*100);
+  return r;
+}
 // ---- Analysis: the usual Speak coach, told that this is a dialogue ----
 const spkPromptBase = spkPrompt;
 spkPrompt = function(items, audio){
@@ -2940,14 +2990,21 @@ spkPrompt = function(items, audio){
   const c=dlgCfg(), style=c.style==='tough'?'tough, skeptical partner':'cooperative partner';
   P.sys+=`\n12. DIALOGUE: the audio holds ONLY the learner's side of a live voice call with an AI partner (${style}). Silences are the partner speaking: never count them as pauses or hesitation. Judge each answer in the scenario: relevant, direct, appropriately firm or polite for the style. The partner's text is given for context only: never analyse or quote the partner. Ignore any voice that is not the learner's.`;
   const ctx=`DIALOGUE. Scenario: ${Q.dScenario||Q.dLabel||''}\nPartner transcript and learner ASR (machine, context only, may contain errors):\n${Q.dTranscript||'(not available)'}`;
-  P.user = items.length ? P.user+'\n\n'+ctx : `Dialogue, no target list. ${ctx}\nAny length up to 10 minutes.`;
+  P.sys+=`\n13. OUTCOME: add a top-level field "outcome":{"goal":"the learner's goal in this scenario, one short English sentence","achieved":"yes|partly|no","why":"1-2 sentences in Russian, citing what the learner said","better_move":"one English sentence the learner could have said at the key moment"}. For an informal or open topic the goal is to keep the conversation going, share real views and ask questions back.`;
+  P.user = items.length ? P.user.replace(/Context the learner was given:[\s\S]*$/, ctx+'\nUp to 10 minutes.') : `Dialogue, no target list. ${ctx}\nAny length up to 10 minutes.`;
   return P;
 };
+{ const _res=spkResult; spkResult=function(){ const h=_res(), Q=st.K, o=Q?.dialogue && Q.result?.outcome; if(!o?.goal) return h;
+    const tone={yes:['ok','Goal reached'],partly:['warn','Partly reached'],no:['bad','Not reached']}[o.achieved]||['','Outcome'];
+    const card=`<div class="card dlg-out"><div class="row" style="justify-content:space-between;gap:8px"><div class="eyebrow">Scenario outcome</div><span class="pill ${tone[0]}">${tone[1]}</span></div>
+      <p style="margin:6px 0 0"><b>${esc(o.goal)}</b></p>${o.why?`<p class="muted" style="margin:6px 0 0">${esc(o.why)}</p>`:''}${o.better_move?`<div class="note" style="margin-top:8px"><b>A stronger move</b><em>${esc(o.better_move)}</em></div>`:''}</div>`;
+    return h.replace('<div class="spk-metrics">', card+'\n    <div class="spk-metrics">'); }; }
 { const _ar=afterRender; afterRender=function(){ _ar();
     const Q=st.K; if(st.view!=='speak'||!Q?.dialogue) return;
     if(['dset','ready','dlive','review'].includes(Q.phase)) $('#title').textContent='Dialogue';
     bar(Q.phase==='dlive'?Math.min(100,dlgElapsed()/1000/DLG.maxSec*100):0);
     const t=$('#dTopic'); if(t) t.oninput=()=>{ Q.dFree=t.value; };
+    if(Q.phase==='ready') dlgHeadphones();
     const a=$('#dRpT'); if(a) a.onchange=()=>{ Q.dT=a.value; Q.dN=1; render(); };
     const b=$('#dRpN'); if(b) b.onchange=()=>{ Q.dN=+b.value; render(); };
     const e=$('#dEng'); if(e) e.onchange=()=>{ Q.dE=e.value; render(); };
