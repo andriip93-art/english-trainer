@@ -705,6 +705,11 @@ h2,h3,.q,.f-q,.serif,.note,.hint,.f-pair,.f-con .ab span,.t-msg>div{overflow-wra
 .gr-ins{border:1px dashed var(--line);background:transparent;border-radius:999px;min-width:26px;height:26px;padding:0 8px;font-weight:600;color:var(--muted);vertical-align:middle;font-size:.85rem}
 .gr-ins.right{border:1px solid var(--ok);background:var(--ok-soft);color:var(--ok)}.gr-ins.wrong{border:1px solid var(--bad);background:var(--bad-soft);color:var(--bad)}
 .gr-fix{width:100%;font:inherit;font-size:1.05rem;border:1px solid var(--line);border-radius:var(--r-md);padding:10px;background:var(--surface);color:var(--fg);resize:vertical}
+.dlg-sel{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;font-size:1rem}
+.dlg-tx{max-height:36vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);font-size:.92rem;text-align:left}
+.dlg-tx p{margin:0 0 8px}.dlg-tx p b{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dlg-tx p.you{color:var(--primary)}
+.spk-rec.paused .spk-dot{opacity:.4;animation:none}
 </style>
 </head>
 <body>
@@ -1996,6 +2001,8 @@ function spkStart(){
         <div class="meta"><h3>With my cards</h3><div class="muted" style="font-size:.88rem">6 targets from your decks (3 phrases, 3 chunks), a business scene, 2 to 3 minutes. Review dates update from how you used them.</div></div></button>
       <button class="deck spk-path" data-act="spkFree"><div class="ico" style="background:var(--primary-soft,#fbe3e1);color:var(--primary)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div>
         <div class="meta"><h3>Free talk</h3><div class="muted" style="font-size:.88rem">Any topic, no targets. Talk as long as you like (up to 15 minutes) or upload a call. Same analysis, mistakes go to your error journal.</div></div></button>
+      <button class="deck spk-path" data-act="dNew"><div class="ico" style="background:var(--navy-soft);color:var(--navy)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0M3 12v3a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2zM21 12v3a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2z"/></svg></div>
+        <div class="meta"><h3>Dialogue</h3><div class="muted" style="font-size:.88rem">A live voice call with a partner on a role play, an everyday topic or your own. Up to 10 minutes, interrupt any time. Your side is analysed after.</div></div></button>
     </div>
     ${keys?'':`<div class="note warn-note"><b>Analysis needs an AI key</b>Recording works without it. Connect sync in <a href="#" data-act="settings">Settings</a> (the key then comes from your Apps Script), or paste a key there.</div>`}
     ${h.length?`<div class="eyebrow" style="margin-top:6px">Past sessions</div>
@@ -2139,7 +2146,7 @@ function spkResult(){
   const pmax=Math.max(1,...(r.patterns||[]).map(p=>p.count||0));
   return `<div class="stack spk-res">
     <div class="summary-hero spk-sum">
-      <div class="eyebrow">${K.free?'Free talk'+(K.scene?.topic?' · '+esc(K.scene.topic):''):esc(K.scene?.cat||'')} · ${fmtSec(K.audio?.sec||K.sec||0)} · ${esc(r._provider||'')}</div>
+      <div class="eyebrow">${K.dialogue?'Dialogue · '+esc(K.dLabel||''):K.free?'Free talk'+(K.scene?.topic?' · '+esc(K.scene.topic):''):esc(K.scene?.cat||'')} · ${fmtSec(K.audio?.sec||K.sec||0)}${K.dialogue&&K.dCost?' · ≈ $'+K.dCost.toFixed(2):''} · ${esc(r._provider||'')}</div>
       ${K.free?`<div class="n">${esc(r.summary?.cefr||'–')}</div><div class="muted">estimated level of this take</div>`:`<div class="n">${used}<small>/${n}</small></div><div class="muted">targets used well</div>`}
       <div class="row" style="justify-content:center;gap:6px;margin-top:10px">${r.summary?.cefr&&!K.free?`<span class="pill ok">${esc(r.summary.cefr)}</span>`:''}${r._audio===false?'<span class="pill">Text-only analysis</span>':'<span class="pill">Audio analysed</span>'}</div>
       ${r.summary?.headline?`<p class="spk-head">${esc(r.summary.headline)}</p>`:''}
@@ -2181,7 +2188,7 @@ function spkResult(){
       :r._state==='pending'
       ?`<div class="note spk-skip"><b>Counts when you leave this screen</b>${n?`Review dates of ${n} cards, the`:'The'} error journal, Progress and activity are updated then. Tried the mode by accident or just testing?<div style="margin-top:8px"><button class="btn ghost small" data-act="spkSkip">Don't count this session</button></div></div>`
       :(r._applied&&n?`<p class="hint" style="text-align:center">Review dates updated for ${n} cards.</p>`:'')}
-    <div class="actions"><button class="btn ghost" data-act="spkHome">Main menu</button><button class="btn" data-act="${K.free?'spkFree':'spkNew'}">${K.free?'Talk again':'New set'}</button></div>
+    <div class="actions"><button class="btn ghost" data-act="spkHome">Main menu</button><button class="btn" data-act="${K.dialogue?'dNew':K.free?'spkFree':'spkNew'}">${K.dialogue?'New dialogue':K.free?'Talk again':'New set'}</button></div>
   </div>`;
 }
 
@@ -2212,7 +2219,7 @@ actions.spkNext = () => { const K=st.K; if(K.i<K.items.length-1){ K.i++; render(
 actions.spkPrev = () => { const K=st.K; if(K.i>0){ K.i--; render(); } };
 actions.spkCardsAgain = () => { st.K.phase='cards'; st.K.i=0; go('speak'); };
 actions.spkSaid = (d,el) => { const K=st.K; K.said[d.i]=!K.said[d.i]; document.querySelectorAll(`.spk-chip[data-i="${d.i}"]`).forEach(x=>x.classList.toggle('on',!!K.said[d.i])); buzz(15); };
-actions.spkOpen = d => { const s=spkHist()[d.i]; if(!s) return; st.K={ phase:s.result?'result':'start', free:!!s.free, items:s.items, scene:s.free?{...spkFreeScene(s.topic), }:{cat:s.scene}, result:s.result, sec:s.sec, histAt:s.at }; go('speak'); };
+actions.spkOpen = d => { const s=spkHist()[d.i]; if(!s) return; st.K={ phase:s.result?'result':'start', free:!!s.free, items:s.items, scene:s.dialogue?{cat:s.scene,topic:s.dLabel}:s.free?{...spkFreeScene(s.topic), }:{cat:s.scene}, result:s.result, sec:s.sec, histAt:s.at, ...(s.dialogue?{dialogue:true,dLabel:s.dLabel,dCost:s.dCost}:{}) }; go('speak'); };
 actions.spkTok = (d) => {
   const t=st.K.toks?.[d.n], box=$('#spkTx'+d.l); if(!t||!box) return;
   const same=!box.hidden && box.dataset.n===d.n; box.hidden=same; box.dataset.n=d.n;
@@ -2291,7 +2298,8 @@ function spkSaveHist(result, extra={}){
   const K=st.K, h=spkHist(), at=K.histAt||K.at; let s=h.find(x=>x.at===at);
   if(!s && !result) return;   // a take that was never analysed is not saved at all
   if(!s){ s={ at, items:K.items.map(i=>({deck:i.deck,id:i.id,en:i.en})), scene:K.free?'Free talk'+(K.scene?.topic?': '+K.scene.topic:''):K.scene?.cat||'' }; h.unshift(s); }
-  if(K.free){ s.free=true; s.topic=K.scene?.topic||''; s.scene='Free talk'+(s.topic?': '+s.topic:''); }
+  if(K.dialogue){ s.free=!!K.free; s.dialogue=true; s.dLabel=K.dLabel; s.dCost=K.dCost; s.topic=K.dLabel||''; s.scene='Dialogue: '+(K.dLabel||''); }
+  else if(K.free){ s.free=true; s.topic=K.scene?.topic||''; s.scene='Free talk'+(s.topic?': '+s.topic:''); }
   s.sec=K.audio?.sec||s.sec||0; if(result){ s.result=result; Object.assign(s,extra); }
   LS.set(SPK.hist, h.slice(0,20)); K.histAt=at; spkMarkSeen(K);
 }
@@ -2308,7 +2316,7 @@ function spkSetState(at, state){
 }
 function spkCommitAt(at){
   const h=spkHist(), s=h.find(x=>x.at===at), r=s?.result; if(!r || r._state!=='pending') return false;
-  if(s.items?.length && !s.items.every(i=>data[i.deck]?.items)) return false;   // decks not loaded yet: try again at the next render
+  if(s.items?.length && !s.items.filter(i=>i.deck!=='eng').every(i=>data[i.deck]?.items)) return false;   // decks not loaded yet: try again at the next render
   if(s.items?.length && !r._applied) spkApplySRS(r, s.items);
   if(!r._logged){ errLog(errFromSpeak(s.at, r, s.scene)); r._logged=true; }
   if(!r._out){ r._out=true; dayLog('out'); }
@@ -2515,7 +2523,7 @@ actions.spkAnalyse = async () => {
         let r=await viaGemini(key,a,P);
         // Nothing is counted yet: card dates, error journal and activity are applied by spkCommitAt() when the result screen is left,
         // unless the user taps "Don't count this session" there.
-        r=spkClean(r, K.items); r=spkFluency(r, a.src==='file' ? null : await spkAcoustic(a.blob)); r._state='pending'; r._ts=Date.now(); K.result=r; K.phase='result';
+        r=spkClean(r, K.items); r=spkFluency(r, a.src==='file'||a.src==='dialogue' ? null : await spkAcoustic(a.blob)); r._state='pending'; r._ts=Date.now(); K.result=r; K.phase='result';
         spkSaveHist(r,{provider:r._provider}); if(st.view==='speak') go('speak'); return;
       }catch(e){
         if(e instanceof SpkFatal && pass===0 && fromVault()){ await ensureKeys(true); continue; }
@@ -2529,6 +2537,8 @@ function spkBack(){
   const ph=st.K?.phase;
   if(ph==='rec'){ if(!confirm('Stop and discard the recording?')) return; R.discard=true; try{ R.mr.stop(); }catch(e){ recCleanup(); } st.K.rec=null; st.K.phase='ready'; return go('speak'); }
   if(ph==='analysing') return toast('Analysis is running, one moment.');
+  if(ph==='dlive'){ if(!confirm('End the call and discard it?')) return; return dlgConclude('', true); }
+  if(ph==='dset'){ st.K={phase:'start'}; return go('home'); }
   if(ph==='cards'||ph==='ready'||ph==='review'||ph==='result'){ if(ph==='review' && !st.K.result && !confirm('Leave this take? Save it first if you want to keep the audio.')) return; st.K={phase:'start'}; return go('speak'); }
   go('home');
 }
@@ -2564,6 +2574,384 @@ function spkBack(){
     ['gemKey'].forEach(id=>{ const el=$('#'+id); if(el) el.onchange=()=>{ cfg[id]=el.value.trim(); LS.set(K.cfg,cfg); localStorage.removeItem(SPK.models); toast(el.value.trim()?'Key saved on this device':'Using the Apps Script key'); render(); }; });
   }; }
 { const _back=actions.back; actions.back=()=>{ if(st.view==='speak') return spkBack(); if(st.view==='settings' && st.prev==='speak' && st.K && st.K.phase!=='start'){ return go('speak'); } _back(); }; }
+
+// ---- 10h. Dialogue (Mode 3, third path): a live voice call with a partner (Gemini Live), then the usual analysis of YOUR audio ----
+// Flow: setup (topic source, phrases on/off, partner style) > optional phrase cards > ready > live call (<= 10 min) > review > Analyse (same coach as Speak).
+// The partner never corrects during the call. Only the learner's microphone is recorded and analysed; the partner text is given to the coach as context.
+const DLG = { model:'gemini-4-live', maxSec:600, warnSec:420, voice:'Kore', perMin:0.023,
+  price:{ textIn:0.75, audioIn:3, textOut:4.5, audioOut:12 } };   // USD per 1M tokens, ai.google.dev pricing, checked Dec 2026
+const DLG_WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.';
+// Streaming linear resampler to 16 kHz mono PCM16, 640 samples (40 ms) per chunk. Runs inside the AudioWorklet (or on the main thread as a fallback).
+const DLG_RS = 'function makeRs(sr,emit){var r=sr/16000,t=0,prev=0,out=new Int16Array(640),n=0;return function(x){for(var i=0;i<x.length;i++){var s=x[i];while(t<=1){var v=prev+(s-prev)*t;v=v<-1?-1:v>1?1:v;out[n++]=v<0?v*32768:v*32767;if(n===640){emit(out);out=new Int16Array(640);n=0;}t+=r;}t-=1;prev=s;}};}';
+const D = { live:false };   // runtime only, never stored
+function dlgReset(){
+  Object.assign(D, { live:true, ending:false, concluding:false, ws:null, ready:false, everReady:false, started:false, method:LS.get('bet3.dlgAuth','key'), triedToken:false, voice:true,
+    handle:null, retries:0, muted:false, paused:false, running:false, t0:0, acc:0, turns:[], cur:null, snap:{}, ti:0, afterTC:false, usage:null, srcs:[], next:0,
+    state:'Connecting…', warned:false, chain:Promise.resolve(), mr:null, chunks:[], stream:null, mic:null, out:null, tick:null, wake:null, sys:'' });
+}
+const dlgCfg = () => ({ src:cfg.dlgSrc||'rp', tar:cfg.dlgTar!==false, style:cfg.dlgStyle||'coop' });
+const dlgSave = (k, v) => { cfg[k]=v; LS.set(K.cfg, cfg); };
+const dlgElapsed = () => D.acc + (D.running ? Date.now()-D.t0 : 0);
+
+// ---- Views ----
+function dSetup(){
+  const Q=st.K, c=dlgCfg(), rpT=rpTopics(), enT=engTopics();
+  const seg=(k,opts,cur)=>`<div class="seg">${opts.map(([v,l])=>`<button class="${cur===v?'on':''}" data-act="dSet" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  let body='';
+  if(c.src==='rp'){
+    if(!rpT.length) body='<p class="hint">Loading role plays…</p>';
+    else{
+      const T=rpT.find(x=>x.id===Q.dT)||rpT[0]; Q.dT=T.id; const R0=T.rps.find(x=>x.n===Q.dN)||T.rps[0]; Q.dN=R0.n;
+      body=`<label class="stack" style="gap:6px"><span class="eyebrow">Topic</span><select id="dRpT" class="dlg-sel">${rpT.map(x=>`<option value="${esc(x.id)}" ${x.id===T.id?'selected':''}>${esc(x.t)}</option>`).join('')}</select></label>
+        <label class="stack" style="gap:6px"><span class="eyebrow">Situation</span><select id="dRpN" class="dlg-sel">${T.rps.map(r=>`<option value="${r.n}" ${r.n===R0.n?'selected':''}>${r.n}. ${esc(r.t)}</option>`).join('')}</select></label>
+        <p class="muted" style="margin:0;font-size:.9rem">${esc(T.you)}</p>`; }
+  } else if(c.src==='eng'){
+    if(!enT.length) body='<p class="hint">Loading Everyday English topics…</p>';
+    else{
+      const T=enT.find(x=>x.id===Q.dE)||enT[0]; Q.dE=T.id;
+      body=`<label class="stack" style="gap:6px"><span class="eyebrow">Topic</span><select id="dEng" class="dlg-sel">${enT.map(x=>`<option value="${esc(x.id)}" ${x.id===T.id?'selected':''}>${esc(x.t)}</option>`).join('')}</select></label>
+        <p class="muted" style="margin:0;font-size:.9rem">${esc(T.ru||'')}${T.partner?` · you talk to ${esc(T.partner)}`:''}</p>`; }
+  } else {
+    body=`<label class="stack" style="gap:6px"><span class="eyebrow">Topic (leave empty and the partner suggests one)</span>
+      <input id="dTopic" class="spk-in spk-topic" maxlength="140" placeholder="e.g. Why we should refinance early" value="${esc(Q.dFree||'')}"></label>`; }
+  const keys=spkKeysOk();
+  return `<div class="stack">
+    <div><div class="eyebrow">Dialogue</div><h2 style="margin-top:4px">Talk it through with a partner</h2>
+    <p class="muted" style="margin:6px 0 0">A live voice call, up to 10 minutes. Interrupt whenever you like. No corrections during the call; the analysis of your side comes after.</p></div>
+    <div><div class="eyebrow" style="margin-bottom:6px">Topic from</div>${seg('src',[['rp','Roleplay'],['eng','Everyday'],['free','Free topic']],c.src)}</div>
+    ${body}
+    ${c.src!=='free'?'<button class="btn ghost small" data-act="dRand" style="align-self:flex-start">Random topic</button>':'<button class="btn ghost small" data-act="dRand" style="align-self:flex-start">Suggest an idea</button>'}
+    <div><div class="eyebrow" style="margin-bottom:6px">Practise my phrases</div>${seg('tar',[['1','On'],['0','Off']],c.tar?'1':'0')}
+      <p class="hint" style="margin:6px 0 0">${c.src==='eng'?'On: 5 collocations of this topic.':'On: a set from your Mode 1 and Mode 2 cards; review dates update from how you used them.'}</p></div>
+    <div><div class="eyebrow" style="margin-bottom:6px">Partner</div>${seg('style',[['coop','Cooperative'],['tough','Tough']],c.style)}</div>
+    <button class="btn spk-go" data-act="dGo" ${keys?'':'disabled'}>${c.tar?'Continue':'Start'}</button>
+    ${keys?'':`<div class="note warn-note"><b>The call needs an AI key</b>Connect sync in <a href="#" data-act="settings">Settings</a> or paste a key there.</div>`}
+  </div>`;
+}
+function dReady(){
+  const Q=st.K, c=dlgCfg(), ok=spkKeysOk();
+  return `<div class="stack">
+    <div><div class="eyebrow">Dialogue · ${c.style==='tough'?'tough':'cooperative'} partner</div><h2 style="margin-top:4px">${esc(Q.dLabel||'')}</h2>
+    <p class="muted" style="margin:6px 0 0">${esc(String(Q.dScenario||'').split('\n')[0])}</p></div>
+    ${Q.items.length?`<div><div class="eyebrow" style="margin-bottom:6px">Your phrases (tap when used)</div>${spkChips(Q,true)}</div>`:''}
+    <div class="note"><b>Before you start</b>Headphones work best: the partner hears only you and you can interrupt. The call ends by itself at 10:00 and the partner speaks first.</div>
+    <div class="spk-mic-wrap"><button class="spk-mic" data-act="dStart" aria-label="Start the call" ${ok?'':'disabled'}>${ICON_MIC}</button><div class="muted" style="font-size:.86rem">Tap to start the call</div></div>
+    <div class="row" style="justify-content:center;gap:8px"><button class="btn ghost small" data-act="dBack">Change topic</button>${Q.items.length?'<button class="btn ghost small" data-act="spkCardsAgain">Review the cards again</button>':''}</div>
+    ${ok?'':`<div class="note warn-note"><b>The call needs an AI key</b>Connect sync in <a href="#" data-act="settings">Settings</a> or paste a key there.</div>`}
+  </div>`;
+}
+const DLG_IC = {
+  mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  muted:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>' };
+function dlgTxHtml(){
+  const t=D.turns||[]; if(!t.length) return '<p class="muted">The text appears here as you talk.</p>';
+  return t.slice(-40).map(x=>`<p class="${x.who}"><b>${x.who==='you'?'You':'Partner'}</b>${esc(x.text.trim())}</p>`).join('');
+}
+function dLive(){
+  const Q=st.K;
+  return `<div class="stack spk-rec ${D.paused||D.muted?'paused':''}">
+    <div class="spk-status"><span class="spk-dot"></span><span id="dState">${esc(D.state)}</span></div>
+    <div class="spk-time" id="dTime">${fmtSec(dlgElapsed()/1000)}</div>
+    <div class="muted" style="font-size:.86rem">${esc(Q.dLabel||'')} · ends at 10:00</div>
+    <div class="spk-ctrl">
+      <button class="spk-side" data-act="dMute" aria-label="${D.muted?'Unmute':'Mute'}">${D.muted?DLG_IC.muted:DLG_IC.mic}<small>${D.muted?'Unmute':'Mute'}</small></button>
+      <button class="spk-stop" data-act="dEnd" aria-label="End the call">${ICON_STOP}</button>
+      <button class="spk-side" data-act="dPause" aria-label="${D.paused?'Resume':'Pause'}">${D.paused?ICON_RESUME:ICON_PAUSE}<small>${D.paused?'Resume':'Pause'}</small></button>
+    </div>
+    ${Q.items.length?`<div class="spk-targets">${spkChips(Q,true)}</div>`:''}
+    <button class="btn ghost small" data-act="dShow">${Q.dShow?'Hide text':'Show text'}</button>
+    <div id="dTx" class="dlg-tx" ${Q.dShow?'':'hidden'}>${dlgTxHtml()}</div>
+    <p class="hint">Headphones recommended. Speak any time to interrupt the partner.</p>
+  </div>`;
+}
+function dReview(){
+  const Q=st.K, a=Q.audio, ready=spkKeysOk();
+  const tx=(Q.dTurns||[]).map(x=>`<p><b>${x.who==='you'?'You':'Partner'}</b> ${esc(x.text.trim())}</p>`).join('');
+  return `<div class="stack">
+    <div class="card spk-take">
+      <div class="row" style="justify-content:space-between"><div><div class="eyebrow">Your side of the call · ${esc(Q.dLabel||'')}</div><div class="spk-time sm">${fmtSec(a.sec)}</div></div>
+      <span class="pill">≈ $${(Q.dCost||0).toFixed(2)}</span></div>
+      <audio controls src="${a.url}" preload="metadata"></audio>
+      <div class="row" style="gap:8px"><button class="btn soft small" data-act="spkSave">${ICON_SAVE} Save recording</button></div>
+    </div>
+    ${Q.items.length?spkChips(Q,true):''}
+    <button class="btn spk-go" data-act="spkAnalyse" ${ready?'':'disabled'}>Analyse my English</button>
+    ${ready?`<p class="hint" style="text-align:center">${spkProvLine()} Only your voice is analysed.</p>`:`<div class="note warn-note"><b>No AI key yet</b>Connect sync or add a key in <a href="#" data-act="settings">Settings</a>; the take stays here until you start a new dialogue.</div>`}
+    ${tx?`<details class="card"><summary class="eyebrow" style="cursor:pointer">Conversation text (machine transcript)</summary><div class="dlg-tx" style="margin-top:8px">${tx}</div></details>`:''}
+    <div class="actions"><button class="btn ghost" data-act="spkHome">Main menu</button><button class="btn" data-act="dNew">New dialogue</button></div>
+  </div>`;
+}
+{ const _v=vSpeak; vSpeak=function(){ const Q=st.K;
+    if(Q?.dialogue){ const p=Q.phase; if(p==='dset') return dSetup(); if(p==='ready') return dReady(); if(p==='dlive') return dLive(); if(p==='review') return dReview(); }
+    return _v(); }; }
+
+// ---- Setup actions ----
+actions.dNew = () => {
+  if(D.live) return;
+  if(st.K?.audio?.url) URL.revokeObjectURL(st.K.audio.url);
+  st.K={ phase:'dset', dialogue:true, free:true, items:[], said:{}, scene:{cat:'Dialogue',topic:''}, at:Date.now(), dFree:'' };
+  if(!rpTopics().length) rpLoad().then(()=>{ if(st.view==='speak' && st.K?.phase==='dset') render(); });
+  if(!engTopics().length) engLoad().then(()=>{ if(st.view==='speak' && st.K?.phase==='dset') render(); });
+  go('speak');
+};
+actions.dBack = () => { st.K.phase='dset'; go('speak'); };
+actions.dSet = d => { if(d.k==='src') dlgSave('dlgSrc',d.v); else if(d.k==='tar') dlgSave('dlgTar',d.v==='1'); else if(d.k==='style') dlgSave('dlgStyle',d.v); render(); };
+actions.dRand = () => {
+  const Q=st.K, c=dlgCfg();
+  if(c.src==='rp'){ const t=rpTopics(); if(!t.length) return; const T=t[Math.floor(Math.random()*t.length)], r=T.rps[Math.floor(Math.random()*T.rps.length)]; Q.dT=T.id; Q.dN=r.n; }
+  else if(c.src==='eng'){ const t=engTopics(); if(!t.length) return; Q.dE=t[Math.floor(Math.random()*t.length)].id; }
+  else { Q.dFree=SPK_IDEAS[Math.floor(Math.random()*SPK_IDEAS.length)]; }
+  render();
+};
+actions.dGo = async () => {
+  const Q=st.K, c=dlgCfg(); let label, scenario, partner='', engT=null;
+  if(c.src==='rp'){
+    const T=rpTopics().find(x=>x.id===Q.dT), r=T?.rps.find(x=>x.n===Q.dN); if(!T||!r) return toast('Pick a topic first.');
+    label=T.t+': '+r.t; scenario=`${r.setup||r.t}\nThe learner's role: ${T.you}`;
+  } else if(c.src==='eng'){
+    engT=engTopics().find(x=>x.id===Q.dE)||engTopics()[0]; if(!engT) return toast('Everyday topics are still loading.');
+    label=engT.t; partner=engT.partner||''; scenario=`An informal, friendly conversation about: ${engT.t}. ${partner?'You are '+partner+', a friendly acquaintance of the learner.':'You are a friendly acquaintance of the learner.'} Idea to start from: ${engT.talk?.en||engT.t}`;
+  } else {
+    const t=(Q.dFree||'').trim();
+    label=t||'Open topic'; scenario=t?`An open conversation. Topic chosen by the learner: ${t}.`:'An open conversation. The learner gave no topic: you suggest a light, interesting subject (work, travel, ideas, news) and start.';
+  }
+  Q.dLabel=label; Q.dScenario=scenario; Q.dPartner=partner; Q.scene={ cat:label, topic:label }; Q.items=[]; Q.said={}; Q.frame=null; Q.seenMarked=false;
+  if(c.tar){
+    if(engT) Q.items=shuffle(engT.items).slice(0,5).map(it=>({ deck:'eng', id:it.id, en:it.en, ru:it.ru, note:it.def, cat:'Everyday', examples:it.ex?[String(it.ex).replace(/\*\*/g,'')]:undefined }));
+    else{
+      go('loading');
+      try{ await spkEnsureData(); }catch(e){ toast('Could not load the sheet: '+e.message); Q.phase='dset'; return go('speak'); }
+      const set=buildSet(); Q.items=set.items||[]; Q.frame=set.frame;
+    }
+  }
+  Q.free=!Q.items.length; Q.i=0; Q.phase=Q.items.length?'cards':'ready'; go('speak');
+};
+
+// ---- Prompt for the partner ----
+function dlgSys(Q){
+  const c=dlgCfg(), lvl=cfg.aiLevel||'B2+';
+  const style=c.style==='tough'
+    ? 'TOUGH: skeptical and demanding. Push back at least twice with a concrete objection or a hard question, ask for numbers and evidence, do not accept vague answers, stay professional.'
+    : 'COOPERATIVE: friendly, constructive, curious. Still ask follow-up questions and raise one realistic concern.';
+  const tg=Q.items?.length ? `\nThe learner is practising these expressions: ${Q.items.map(i=>'"'+i.en.replace(/\[|\]/g,'')+'"').join('; ')}. Never say them yourself and never mention this list. Steer the talk so that natural openings for them appear (ask questions whose best answer uses one), spread over the call.` : '';
+  return `You are a live conversation partner on a voice call with a Russian/Ukrainian-speaking senior finance professional who practises spoken business English at about ${lvl} level (target C1).
+SCENARIO
+${Q.dScenario}
+${Q.dPartner?'Your name: '+Q.dPartner+'.\n':''}STYLE
+${style}
+RULES
+- You speak first: greet briefly in character and open the conversation. Natural spoken English at ${lvl} level.
+- At most 3 short sentences per turn and only ONE question at a time. React to what the learner actually said before you move on.
+- Never correct the learner, never explain language, never mention being an AI, a lesson or a coach, and never leave the role.
+- If the learner switches to Russian or stays silent for a while, reply in English in character and invite them to continue.
+- Keep a natural arc of about 7 to 9 minutes; do not wrap up early unless the learner does.${tg}`;
+}
+
+// ---- Call ----
+const dlgB64 = u8 => { let s=''; for(let i=0;i<u8.length;i+=0x8000) s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000)); return btoa(s); };
+function dlgSendAudio(i16){
+  const ws=D.ws; if(!ws||ws.readyState!==1||!D.ready||D.muted||D.paused) return;
+  ws.send(JSON.stringify({ realtimeInput:{ audio:{ data:dlgB64(new Uint8Array(i16.buffer)), mimeType:'audio/pcm;rate=16000' } } }));
+}
+async function dlgMicGraph(){
+  const src=D.mic.createMediaStreamSource(D.stream), mute=D.mic.createGain(); mute.gain.value=0; mute.connect(D.mic.destination);
+  if(D.mic.audioWorklet && window.AudioWorkletNode){
+    try{
+      const code=DLG_RS+";registerProcessor('dlg-mic',class extends AudioWorkletProcessor{constructor(){super();this.f=makeRs(sampleRate,b=>this.port.postMessage(b.buffer,[b.buffer]));}process(i){var c=i[0]&&i[0][0];if(c)this.f(c);return true;}});";
+      const url=URL.createObjectURL(new Blob([code],{type:'application/javascript'}));
+      await D.mic.audioWorklet.addModule(url); URL.revokeObjectURL(url);
+      const node=new AudioWorkletNode(D.mic,'dlg-mic'); node.port.onmessage=e=>dlgSendAudio(new Int16Array(e.data)); src.connect(node); node.connect(mute); return;
+    }catch(e){ /* fall back below */ }
+  }
+  const f=new Function(DLG_RS+';return makeRs;')()(D.mic.sampleRate, b=>dlgSendAudio(b));
+  const sp=D.mic.createScriptProcessor(2048,1,1); sp.onaudioprocess=e=>f(e.inputBuffer.getChannelData(0)); src.connect(sp); sp.connect(mute);
+}
+actions.dStart = async () => {
+  const Q=st.K; if(D.live) return;
+  if(!navigator.onLine) return toast('You are offline.');
+  if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('This browser cannot record audio.');
+  if(!aiKeysOk()) return toast('Add an AI key first (Settings).');
+  dlgReset();
+  const AC=window.AudioContext||window.webkitAudioContext;           // created inside the tap so iOS lets them run
+  try{ D.mic=new AC(); }catch(e){ D.live=false; return toast('Audio is not available in this browser.'); }
+  try{ D.out=new AC({ sampleRate:24000 }); }catch(e){ D.out=new AC(); }
+  D.mic.resume?.(); D.out.resume?.(); speechSynthesis?.cancel();
+  D.sys=dlgSys(Q); Q.phase='dlive'; Q.dShow=Q.dShow||false; go('speak');
+  try{ D.stream=await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }); }
+  catch(e){ return dlgConclude('Microphone access was blocked. Allow it for this site and try again.'); }
+  await ensureKeys();
+  if(!aiKey()) return dlgConclude('No API key. Connect sync or add a key in Settings.');
+  try{ await dlgMicGraph(); }catch(e){ return dlgConclude('Could not start the microphone: '+e.message); }
+  const mime=recMime(); D.mr=new MediaRecorder(D.stream, mime?{ mimeType:mime, audioBitsPerSecond:48000 }:{}); D.chunks=[];
+  D.mr.ondataavailable=e=>{ if(e.data.size) D.chunks.push(e.data); }; D.mr.start(1000);
+  try{ D.wake=await navigator.wakeLock?.request('screen'); }catch(e){}
+  D.tick=setInterval(dlgTick, 250); buzz(40);
+  dlgConnect(false);
+};
+async function dlgMint(key){
+  let last='';
+  for(const v of ['v1beta','v1alpha']){
+    try{ const r=await fetch(`https://generativelanguage.googleapis.com/${v}/auth_tokens`,{ method:'POST', headers:{'x-goog-api-key':key,'Content-Type':'application/json'}, body:JSON.stringify({ uses:1 }) });
+      const j=await r.json().catch(()=>({})); if(r.ok && j.name) return j.name; last='HTTP '+r.status; }catch(e){ last='network'; }
+  }
+  throw new Error('Could not get a live-session token ('+last+').');
+}
+function dlgSetup(resume){
+  return { setup:{ model:'models/'+DLG.model,
+    generationConfig:{ responseModalities:['AUDIO'], ...(D.voice?{ speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName:DLG.voice } } } }:{}) },
+    systemInstruction:{ parts:[{ text:D.sys }] },
+    inputAudioTranscription:{}, outputAudioTranscription:{},
+    contextWindowCompression:{ triggerTokens:16000, slidingWindow:{ targetTokens:8000 } },
+    sessionResumption: resume && D.handle ? { handle:D.handle } : {} } };
+}
+async function dlgConnect(resume){
+  let url;
+  try{
+    const key=aiKey();
+    url = D.method==='token' ? DLG_WS+'BidiGenerateContentConstrained?access_token='+encodeURIComponent(await dlgMint(key))
+                             : DLG_WS+'BidiGenerateContent?key='+encodeURIComponent(key);
+  }catch(e){ return dlgConclude(e.message); }
+  if(!D.live||D.concluding) return;
+  let ws; try{ ws=new WebSocket(url); }catch(e){ return dlgConclude('Could not open the connection.'); }
+  D.ws=ws; D.ready=false; let opened=false;
+  ws.onopen=()=>{ opened=true; try{ ws.send(JSON.stringify(dlgSetup(resume))); }catch(e){} };
+  ws.onmessage=ev=>{ D.chain=D.chain.then(async()=>{ if(ws!==D.ws) return; const raw=ev.data instanceof Blob?await ev.data.text():ev.data; dlgMsg(ws, JSON.parse(raw)); }).catch(()=>{}); };
+  ws.onerror=()=>{};   // the close event carries the code and reason
+  ws.onclose=ev=>{ D.chain=D.chain.then(()=>dlgClosed(ws,ev,opened)); };
+}
+function dlgMsg(ws, msg){
+  if(msg.setupComplete!==undefined){
+    D.ready=true; D.everReady=true; LS.set('bet3.dlgAuth',D.method);
+    if(!D.started){ D.started=true; D.running=!D.paused; D.t0=Date.now(); ws.send(JSON.stringify({ realtimeInput:{ text:'[The call has connected. Start the conversation now.]' } })); }
+    return;
+  }
+  if(msg.sessionResumptionUpdate?.newHandle && msg.sessionResumptionUpdate.resumable!==false) D.handle=msg.sessionResumptionUpdate.newHandle;
+  if(msg.goAway && D.handle) return dlgReconnect();
+  if(msg.usageMetadata){ D.snap[D.afterTC?D.ti-1:D.ti]=msg.usageMetadata; }
+  const c=msg.serverContent; if(!c) { if(msg.error) dlgConclude('Gemini error: '+String(msg.error.message||'').slice(0,160)); return; }
+  if(c.modelTurn||c.inputTranscription||c.outputTranscription) D.afterTC=false;
+  for(const p of c.modelTurn?.parts||[]) if(p.inlineData?.data) dlgPlay(p.inlineData.data);
+  if(c.interrupted){ dlgFlush(); D.cur=null; }
+  if(c.inputTranscription?.text) dlgText('you', c.inputTranscription.text);
+  if(c.outputTranscription?.text) dlgText('partner', c.outputTranscription.text);
+  if(c.turnComplete){ D.cur=null; D.ti++; D.afterTC=true; }
+}
+function dlgText(who, text){
+  if(!D.cur || D.cur.who!==who){ D.cur={ who, text:'' }; D.turns.push(D.cur); }
+  D.cur.text+=text;
+  const el=$('#dTx'); if(el && !el.hidden){ el.innerHTML=dlgTxHtml(); el.scrollTop=el.scrollHeight; }
+}
+function dlgPlay(b64){
+  const ctx=D.out; if(!ctx) return;
+  const bin=atob(b64), n=bin.length>>1, f=new Float32Array(n);
+  for(let i=0;i<n;i++){ let v=bin.charCodeAt(2*i)|(bin.charCodeAt(2*i+1)<<8); if(v&0x8000) v-=0x10000; f[i]=v/32768; }
+  const buf=ctx.createBuffer(1,n,24000); buf.copyToChannel(f,0);
+  const s=ctx.createBufferSource(); s.buffer=buf; s.connect(ctx.destination);
+  const t=Math.max(ctx.currentTime+0.03, D.next); s.start(t); D.next=t+buf.duration; D.srcs.push(s);
+  s.onended=()=>{ D.srcs=D.srcs.filter(x=>x!==s); };
+}
+function dlgFlush(){ D.srcs.forEach(s=>{ try{ s.onended=null; s.stop(); }catch(e){} }); D.srcs=[]; D.next=0; }
+function dlgReconnect(){
+  if(D.concluding||!D.live) return;
+  if(!D.handle || D.retries>=3) return dlgConclude('The connection was lost.');
+  D.retries++; D.ready=false; const old=D.ws; D.ws=null; try{ old.onclose=null; old.close(); }catch(e){}
+  dlgConnect(true);
+}
+function dlgReason(ev){
+  const r=String(ev.reason||'').replace(/AIza[0-9A-Za-z_-]{20,}/g,'[key]').slice(0,160);
+  if(/quota|exhaust|billing|balance|prepa|credit/i.test(r)) return 'Gemini says the quota or the prepaid balance is used up. '+r;
+  if(ev.code===1008||/api key|permission|denied|referer|origin|not valid/i.test(r)) return 'Gemini rejected the connection (the key, or its website restriction). '+r;
+  return 'code '+ev.code+(r?': '+r:'');
+}
+function dlgClosed(ws, ev, opened){
+  if(ws!==D.ws || !D.live || D.concluding) return;
+  if(!D.everReady){
+    if(D.method!=='token' && !D.triedToken){ D.triedToken=true; D.method='token'; D.ws=null; return dlgConnect(false); }   // a website-restricted key may need a short-lived token
+    if(D.voice && /voice|speech/i.test(ev.reason||'')){ D.voice=false; D.ws=null; return dlgConnect(false); }
+    return dlgConclude(dlgReason(ev));
+  }
+  if(D.handle && D.retries<3) return dlgReconnect();
+  dlgConclude('The connection was lost ('+dlgReason(ev)+').');
+}
+
+// ---- Controls, timer ----
+function dlgRec(){ const hold=D.paused||D.muted; try{ if(hold && D.mr?.state==='recording') D.mr.pause(); else if(!hold && D.mr?.state==='paused') D.mr.resume(); }catch(e){} }
+function dlgSetPause(on){
+  if(!D.live||D.paused===on) return; D.paused=on;
+  if(on){ if(D.running){ D.acc+=Date.now()-D.t0; D.running=false; } D.out?.suspend?.(); }
+  else{ if(D.ready){ D.t0=Date.now(); D.running=true; } D.out?.resume?.(); }
+  dlgRec();
+}
+actions.dMute = () => { if(!D.live) return; D.muted=!D.muted; dlgRec(); buzz(20); render(); };
+actions.dPause = () => { if(!D.live) return; dlgSetPause(!D.paused); buzz(20); render(); };
+actions.dShow = () => { const Q=st.K; Q.dShow=!Q.dShow; render(); };
+actions.dEnd = () => dlgConclude('');
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && D.live && !D.paused){ dlgSetPause(true); if(st.view==='speak') render(); } });
+function dlgTick(){
+  if(!D.live) return; const s=dlgElapsed()/1000, el=$('#dTime'); if(el) el.textContent=fmtSec(s);
+  const speaking=D.out && D.next>D.out.currentTime+0.05;
+  const stt=D.paused?'Paused':!D.ready?(D.everReady?'Reconnecting…':'Connecting…'):D.muted?'Muted':speaking?'Partner speaking':'Listening';
+  if(stt!==D.state){ D.state=stt; const e=$('#dState'); if(e) e.textContent=stt; }
+  if(s>=DLG.warnSec && !D.warned){ D.warned=true; toast('3 minutes left. The call ends at 10:00.'); }
+  if(s>=DLG.maxSec){ toast('10 minutes reached, ending the call.'); dlgConclude(''); }
+}
+
+// ---- Cost (estimate from usageMetadata, one snapshot per turn; the Google Cloud bill is the reference) ----
+function dlgCostOf(u){
+  const P=DLG.price, det=a=>(a||[]).reduce((o,x)=>{ const k=String(x.modality||'').toUpperCase(); o[k]=(o[k]||0)+(x.tokenCount||0); return o; },{});
+  const pi=det(u.promptTokensDetails), ro=det(u.responseTokensDetails||u.candidatesTokensDetails);
+  const pTot=u.promptTokenCount||0, pText=pi.TEXT||0, pAud=Math.max(pi.AUDIO||0, pTot-pText);
+  const rTot=u.responseTokenCount??u.candidatesTokenCount??0, rText=ro.TEXT||0, rAud=Math.max(ro.AUDIO||0, rTot-rText);
+  return (pText*P.textIn + pAud*P.audioIn + rText*P.textOut + rAud*P.audioOut + (u.thoughtsTokenCount||0)*P.textOut)/1e6;
+}
+function dlgCost(sec){ const snaps=Object.values(D.snap||{}); return snaps.length ? snaps.reduce((s,u)=>s+dlgCostOf(u),0) : +(sec/60*DLG.perMin).toFixed(4); }
+
+// ---- Finish: stop everything, keep the recording, go to review ----
+function dlgFinish(){
+  return new Promise(res=>{
+    clearInterval(D.tick); D.ending=true;
+    try{ if(D.ws){ D.ws.onclose=null; D.ws.onmessage=null; D.ws.close(); } }catch(e){}
+    dlgFlush();
+    const done=blob=>{
+      try{ D.stream?.getTracks().forEach(t=>t.stop()); }catch(e){}
+      try{ D.mic?.close(); }catch(e){} try{ D.out?.close(); }catch(e){} try{ D.wake?.release(); }catch(e){}
+      res({ blob, type:(D.mr?.mimeType||recMime()||'audio/webm').split(';')[0] }); };
+    if(D.mr && D.mr.state!=='inactive'){ D.mr.onstop=()=>done(new Blob(D.chunks,{ type:(D.mr.mimeType||recMime()||'audio/webm').split(';')[0] })); try{ D.mr.stop(); }catch(e){ done(null); } }
+    else done(D.chunks.length?new Blob(D.chunks,{ type:(recMime()||'audio/webm').split(';')[0] }):null);
+  });
+}
+async function dlgConclude(msg, discard){
+  if(!D.live || D.concluding) { if(msg) toast(msg); return; }
+  D.concluding=true; const Q=st.K, sec=Math.round(dlgElapsed()/1000);
+  const fin=await dlgFinish(); D.live=false;
+  Q.dTurns=D.turns.filter(x=>x.text.trim()); Q.dTranscript=Q.dTurns.map(x=>(x.who==='you'?'Learner: ':'Partner: ')+x.text.trim()).join('\n').slice(0,7000);
+  Q.dCost=sec>=5?+dlgCost(sec).toFixed(4):0; if(Q.dCost) addUsage('dialogue', Q.dCost);
+  if(!discard && fin.blob && fin.blob.size>2000 && sec>=5){
+    Q.audio={ blob:fin.blob, type:fin.type, sec, url:URL.createObjectURL(fin.blob), src:'dialogue' }; Q.phase='review';
+  } else Q.phase='ready';
+  Q.rec=null; D.concluding=false;
+  if(st.view==='speak') go('speak'); if(msg) toast(msg);
+}
+
+// ---- Analysis: the usual Speak coach, told that this is a dialogue ----
+const spkPromptBase = spkPrompt;
+spkPrompt = function(items, audio){
+  const P=spkPromptBase(items, audio), Q=st.K; if(!Q?.dialogue) return P;
+  const c=dlgCfg(), style=c.style==='tough'?'tough, skeptical partner':'cooperative partner';
+  P.sys+=`\n12. DIALOGUE: the audio holds ONLY the learner's side of a live voice call with an AI partner (${style}). Silences are the partner speaking: never count them as pauses or hesitation. Judge each answer in the scenario: relevant, direct, appropriately firm or polite for the style. The partner's text is given for context only: never analyse or quote the partner. Ignore any voice that is not the learner's.`;
+  const ctx=`DIALOGUE. Scenario: ${Q.dScenario||Q.dLabel||''}\nPartner transcript and learner ASR (machine, context only, may contain errors):\n${Q.dTranscript||'(not available)'}`;
+  P.user = items.length ? P.user+'\n\n'+ctx : `Dialogue, no target list. ${ctx}\nAny length up to 10 minutes.`;
+  return P;
+};
+{ const _ar=afterRender; afterRender=function(){ _ar();
+    const Q=st.K; if(st.view!=='speak'||!Q?.dialogue) return;
+    if(['dset','ready','dlive','review'].includes(Q.phase)) $('#title').textContent='Dialogue';
+    bar(Q.phase==='dlive'?Math.min(100,dlgElapsed()/1000/DLG.maxSec*100):0);
+    const t=$('#dTopic'); if(t) t.oninput=()=>{ Q.dFree=t.value; };
+    const a=$('#dRpT'); if(a) a.onchange=()=>{ Q.dT=a.value; Q.dN=1; render(); };
+    const b=$('#dRpN'); if(b) b.onchange=()=>{ Q.dN=+b.value; render(); };
+    const e=$('#dEng'); if(e) e.onchange=()=>{ Q.dE=e.value; render(); };
+  }; }
 
 // ---------- 11. AI keys: one vault for every device ----------
 // Manual keys typed in Settings win. Otherwise the app asks the Apps Script (same URL + token as sync) for the keys
@@ -3000,12 +3388,15 @@ function pickModels(list, kind){
 function trackUsage(m, kind, u){
   if(!u) return; const pr=priceOf(m), audio=(u.promptTokensDetails||[]).filter(x=>x.modality==='AUDIO').reduce((a,x)=>a+(x.tokenCount||0),0);
   const usd=((u.promptTokenCount||0)-audio)/1e6*pr[0] + audio/1e6*pr[1] + ((u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0))/1e6*pr[2];
+  addUsage(kind, usd);
+}
+function addUsage(kind, usd){
   const mo=today().slice(0,7), U=LS.get('bet3.usage',{}); if(U.mo!==mo){ U.prev=U.mo?{mo:U.mo,usd:U.usd}:U.prev; U.mo=mo; U.usd=0; U.n={}; U.c={}; }
   U.usd+=usd; U.n[kind]=(U.n[kind]||0)+1; U.c[kind]=(U.c[kind]||0)+usd; LS.set('bet3.usage',U);
 }
 function usageLine(){ const U=LS.get('bet3.usage',{}); if(!U.mo||!U.usd) return '<p class="hint" style="margin:4px 0 0">Spend on this device appears here after the first call.</p>';
   const avg=k=>U.n?.[k]?'$'+(U.c[k]/U.n[k]).toFixed(4):'–';
-  return `<p class="hint" style="margin:4px 0 0">This device, ${U.mo}: <b>$${U.usd.toFixed(3)}</b> · average per call: tasks ${avg('gen')}, check ${avg('eval')}, speech ${avg('audio')}${U.prev?` · ${U.prev.mo}: $${U.prev.usd.toFixed(2)}`:''}. Estimate from token counts; the bill in Google Cloud is the reference.</p>`; }
+  return `<p class="hint" style="margin:4px 0 0">This device, ${U.mo}: <b>$${U.usd.toFixed(3)}</b> · average per call: tasks ${avg('gen')}, check ${avg('eval')}, speech ${avg('audio')}, dialogue ${avg('dialogue')}${U.prev?` · ${U.prev.mo}: $${U.prev.usd.toFixed(2)}`:''}. Estimate from token counts; the bill in Google Cloud is the reference.</p>`; }
 
 // ---------- 14. Difficulty: the challenge is the target, not the task text ----------
 const LEVEL = {

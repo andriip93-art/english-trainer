@@ -57,10 +57,11 @@ Missed items are saved and come back after 3 days ("Mistakes to review"). Progre
 - Sentence-correction and rewrite items can have several valid answers: when yours does not match the key, the model answer is shown with a button "My answer is also correct" (self-check).
 - Adverb items accept every valid position (for example "usually" mid-sentence or at the start); `never` stays strict.
 
-## Speak & Record (Mode 3): two paths
+## Speak & Record (Mode 3): three paths
 
 - **With my cards**: 4 to 6 targets from both decks, a business scene with four parts, 2 to 3 minutes. Review dates update from how each target was used.
 - **Free talk**: any topic (optional topic field and idea chips), no targets, up to 15 minutes, or upload a call/meeting (only the learner is analysed). Same Gemini analysis (audio-tutor rules: patterns before instances, no inflation, hooks, praise as data), no review-date changes. Mistakes go to the error journal with task `Free talk: <topic>`.
+- **Dialogue**: a live voice call with a partner (Gemini Live, model `gemini-4-live`, same Gemini key as the rest of the app). Topic from Roleplay, Everyday English or free text (empty: the partner proposes one); optional "Practise my phrases" toggle (your cards, or 5 collocations of the Everyday topic); cooperative or tough partner. Open mic with Mute, Pause and End, text hidden until you open it, warning at 7:00, automatic end at 10:00. Connects with the key directly and falls back to a short-lived token. After the call only your own audio is analysed by the same coach (no pause metrics, partner text is context only) and errors go to the Errors tab. Cost is tracked as `dialogue` in the spend line, with no blocking. Everyday phrases are reported but do not move review dates.
 - The result screen has **Main menu** next to New set / Talk again.
 - **Don't count this session** (both paths): a finished analysis is counted only when you leave the result screen. Until then the result screen offers a button that keeps the take in the history ("not counted") but applies nothing: no card review dates, no rows in the error journal, no point in Progress or the Mode 4 pattern hints, no activity tick, and the set is not treated as recently practised. "Count it after all" undoes the choice. If the app is closed on the result screen, the session is counted after 30 minutes. Sessions saved before this change count as already counted.
 
