@@ -32,6 +32,36 @@ CSS = """
 .linkish{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;padding:4px;cursor:pointer}
 #c4In{display:block;font:inherit;font-size:1.05rem;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg);resize:vertical}
 .c4-ans .note{margin-top:8px}
+.c4-undo{background:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:600;color:var(--fg)}
+.c4-swipe{touch-action:pan-y;will-change:transform}
+.c4-swipe.sw-r .face,.c4-swipe.sw-r.card{box-shadow:inset 0 0 0 2px var(--navy)}
+.c4-swipe.sw-l .face,.c4-swipe.sw-l.card{box-shadow:inset 0 0 0 2px var(--bad)}
+.flip.peek .flip-in{transition-duration:.35s}
+
+/* ---- Colour harmony (impeccable · colorize, refactor mode: same Economist concept, clearer roles) ----
+   One red = brand rule, primary action, "don't know" and errors. Navy = meaning, "know", new material.
+   Amber = in progress (due, learning, almost). Green = done (right, mature). Neutrals warmed to match the paper. */
+:root{ --muted:#57554F; --line:#DAD8D1; }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --muted:#A9A7A0; --line:#36342F; }}
+:root[data-theme="dark"]{ --muted:#A9A7A0; --line:#36342F; }
+.eyebrow{color:var(--fg)}                                  /* red stays in the rule above the label */
+.hero .lbl{color:var(--primary)}
+.trans{color:var(--navy)}
+.face.back{border-top-color:var(--navy)}
+.pill.new{background:var(--navy-soft);color:var(--navy)}
+.pill.due{background:var(--warn-soft);color:var(--warn)}
+.grade{border:1px solid transparent}
+.grade.again{background:var(--bad-soft);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 22%,transparent)}
+.grade.good{background:var(--navy-soft);color:var(--navy);border-color:color-mix(in srgb,var(--navy) 22%,transparent)}
+.grade.c4-sug{outline:0}
+.grade.again.c4-sug{background:var(--bad);color:var(--primary-ink)}
+.grade.good.c4-sug{background:var(--navy);color:var(--bg)}
+.summary-hero{background:var(--surface-2)!important}
+.dict-row summary,.linkish{color:var(--navy)}
+.fb.warn .ttl{color:var(--warn)}
+.note{border-left-color:color-mix(in srgb,var(--navy) 35%,var(--line))}
+.c4-intro{background:var(--surface-2)!important;border-top:3px solid var(--navy)!important}
+.dlg mark{background:var(--navy-soft);box-shadow:inset 0 -2px 0 var(--navy)}
 </style>"""
 
 s = src
