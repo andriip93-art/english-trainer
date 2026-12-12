@@ -211,9 +211,9 @@ function c4Answer(it, s){
 function c4Buttons(c, sug){
   const nx=g=>c4When(c4Next(c, g));
   return `<div id="grades"><div class="grades" style="grid-template-columns:1fr 1fr">
-    <button class="grade again ${sug==='again'?'c4-sug':''}" data-act="c4g" data-g="again">Don't know<small>${nx('again')} <span class="kbd desk-only">1</span></small></button>
-    <button class="grade good ${sug==='good'?'c4-sug':''}" data-act="c4g" data-g="good">Know<small>${nx('good')} <span class="kbd desk-only">2</span></small></button></div>
-    <p class="hint" style="margin-top:8px;text-align:center">${!c||c.st==='review'?`<button class="linkish" data-act="c4g" data-g="easy">Too easy · ${nx('easy')}</button> · `:'Back until you know it · '}swipe → know · ← don't know</p></div>`;
+    <button class="grade again ${sug==='again'?'c4-sug':''}" data-act="c4g" data-g="again">✕ Don't know<small>${nx('again')} <span class="kbd desk-only">1</span></small></button>
+    <button class="grade good ${sug==='good'?'c4-sug':''}" data-act="c4g" data-g="good">✓ Know<small>${nx('good')} <span class="kbd desk-only">2</span></small></button></div>
+    <p class="hint" style="margin-top:8px;text-align:center">${(!c||c.st==='review')&&sug!=='again'?`<button class="linkish" data-act="c4g" data-g="easy">Too easy · ${nx('easy')}</button> · `:'Back until you know it · '}swipe → know · ← don't know</p></div>`;
 }
 function vC4(){
   const S=st.S; if(S.step==='summary') return vC4Sum();
@@ -224,7 +224,7 @@ function vC4(){
       <div class="face"><div class="row" style="justify-content:space-between">${c4Pill(card(it))}<span class="pill">${esc(it.cat)}</span></div>
         <div class="phrase" style="flex:1;display:flex;align-items:center">${esc(it.en)}</div><div class="row" style="justify-content:space-between"><span class="hint">Tap to see the meaning</span>${audioBtn(it.en)}</div></div>
       <div class="face back">${c4Answer(it,'r')}</div></div></div>
-      ${S.ph==='a'||S.seen?`<div id="grades"><div class="grades" style="grid-template-columns:1fr 1fr"><button class="grade again" data-act="c4b" data-g="0">Don't know</button><button class="grade good" data-act="c4b" data-g="1">Know</button></div><p class="hint" style="margin-top:8px;text-align:center">Swipe → know · ← don't know</p></div>`
+      ${S.ph==='a'||S.seen?`<div id="grades"><div class="grades" style="grid-template-columns:1fr 1fr"><button class="grade again" data-act="c4b" data-g="0">✕ Don't know</button><button class="grade good" data-act="c4b" data-g="1">✓ Know</button></div><p class="hint" style="margin-top:8px;text-align:center">Swipe → know · ← don't know</p></div>`
         :`<div id="grades"><button class="btn" style="width:100%" data-act="c4flip">Show answer <span class="kbd desk-only">Space</span></button></div>`}`;
   }
   const x={...it,_st:s}, c=live(srs[stageKey(it,s)]), lbl=s==='r'?'Recognise':s==='a'?'Say it another way':'Say it in English';
@@ -256,12 +256,12 @@ function vC4(){
   if(S.ph==='q'){
     const rec=S.rec;
     return c4Head(S,lbl)+`<div class="card keep">${cue}
-      <textarea id="c4In" rows="2" placeholder="Type the English phrase, or tap the mic and say it" style="width:100%;margin-top:14px" ${rec?'disabled':''}>${esc(S.typed||'')}</textarea>
-      <div class="row" style="gap:8px;margin-top:10px;align-items:center">
-        <button class="c4-mic ${rec==='on'?'on':''}" data-act="${rec==='on'?'c4stop':'c4mic'}" ${rec==='wait'?'disabled':''} aria-label="${rec==='on'?'Stop and check':'Say it'}">${rec==='wait'?'<span class="spin" style="width:20px;height:20px;margin:0"></span>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'}</button>
-        <span class="hint" style="margin:0;flex:1">${rec==='on'?'Listening… tap again when done':rec==='wait'?'Checking what you said…':'Say it · or type and press Enter'}</span>
-        ${S.hint?'':`<button class="btn ghost small" data-act="c4hint" ${rec?'disabled':''}>Hint</button>`}</div></div>
-      <div id="grades"><div class="row" style="gap:8px"><button class="btn ghost" style="flex:1" data-act="c4show" ${rec?'disabled':''}>Show answer</button><button class="btn" style="flex:1" data-act="c4check" ${rec?'disabled':''}>Check</button></div></div>`;
+      <textarea id="c4In" rows="2" placeholder="Type the phrase, or tap the mic below and say it" style="width:100%;margin-top:14px" ${rec?'disabled':''}>${esc(S.typed||'')}</textarea>
+      <div class="row" style="justify-content:space-between;margin-top:6px"><span class="hint" style="margin:0">${rec==='on'?'Listening… tap the mic again when done':rec==='wait'?'Checking what you said…':'Enter = check'}</span>
+        ${S.hint?'':`<button class="linkish" data-act="c4hint" ${rec?'disabled':''}>Hint</button>`}</div></div>
+      <div id="grades"><div class="c4-bar"><button class="btn ghost" data-act="c4show" ${rec?'disabled':''}>Answer</button>
+        <button class="c4-mic ${rec==='on'?'on':''}" data-act="${rec==='on'?'c4stop':'c4mic'}" ${rec==='wait'?'disabled':''} aria-label="${rec==='on'?'Stop and check':'Say it'}">${rec==='wait'?'<span class="spin" style="width:22px;height:22px;margin:0"></span>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'}</button>
+        <button class="btn" data-act="c4check" ${rec?'disabled':''}>Check</button></div></div>`;
   }
   const sug = R ? (R.verdict==='wrong' ? 'again' : 'good') : null;
   const fb = R ? `<div class="fb ${R.verdict==='right'?'ok':R.verdict==='close'?'warn':'bad'}" style="margin-top:12px"><span class="ttl">${R.verdict==='right'?'Right':R.verdict==='close'?'Almost':'Not this time'}${R.how==='voice'?' · heard':''}</span>
@@ -270,12 +270,14 @@ function vC4(){
     ${R.verdict==='right'&&R.target!==it.en&&s!=='a'?`<div class="muted" style="margin-top:4px;font-size:.9rem">Also right. Main phrase: ${esc(it.en)}</div>`:''}
     ${R.note?`<div class="muted" style="margin-top:4px;font-size:.9rem">${esc(R.note)}</div>`:''}</div>` : '';
   return c4Head(S,lbl)+`<div class="card keep c4-swipe" id="c4card">${cue}${fb}<div style="margin-top:14px">${c4Answer(it,s)}</div></div>`+c4Buttons(c, sug)
-    .replace('<p class="hint" style="margin-top:8px;text-align:center">', `<p class="hint" style="margin-top:8px;text-align:center">${sug?`${sug==='good'?'Know':'Don\'t know'} is suggested · <span class="kbd desk-only">Enter</span> `:''}`);
+    .replace('<p class="hint" style="margin-top:8px;text-align:center">', `<p class="hint" style="margin-top:8px;text-align:center">${sug?`${sug==='good'?'Know':'Don\'t know'} suggested <span class="kbd desk-only">Enter</span> · `:''}`).replace(sug?'Back until you know it · ':'\u0000','');
 }
 actions.c4flip = () => { const S=st.S; if(!S || S.rec) return; const e=S.q[S.i]; if(!e) return;
   const flippable = S.kind==='c4b' || e.s==='r';
-  if(S.ph==='a'){ if(flippable){ S.ph='q'; S.peek=true; render(); } return; }   // tap again: back to the front (grades stay, the answer was seen)
-  S.ph='a'; S.seen=true; render(); };
+  if(S.ph==='a'){ if(!flippable) return; S.ph='q'; S.peek=true; } else { S.ph='a'; S.seen=true; }   // tap again: back to the front (grades stay, the answer was seen)
+  const el=$('#c4card'); if(!flippable || !el) return render();
+  el.classList.toggle('on', S.ph==='a');
+  const t=document.createElement('div'); t.innerHTML=vC4(); const g=t.querySelector('#grades'), old=$('#grades'); if(g && old) old.replaceWith(g); else render(); };
 actions.c4hint = () => { const S=st.S; S.typed=$('#c4In')?.value||''; S.hint=true; render(); };
 actions.c4show = () => { const S=st.S; S.typed=$('#c4In')?.value||''; S.res=null; S.ph='a'; render(); const e=S.q[S.i]; if(cfg.autoSpeak && e) speak(e.it.en); };
 actions.c4check = () => { const S=st.S, e=S.q[S.i], v=($('#c4In')?.value||'').trim();
@@ -283,19 +285,25 @@ actions.c4check = () => { const S=st.S, e=S.q[S.i], v=($('#c4In')?.value||'').tr
   const j=c4Judge(v, c4Targets(e.it,e.s)); S.typed=v; S.res={ ...j, how:'type', typed:v }; S.ph='a'; buzz(j.verdict==='wrong'?[30,40,30]:15); render(); if(cfg.autoSpeak) speak(e.it.en); };
 actions.c4mic = () => { const S=st.S; S.typed=$('#c4In')?.value||''; c4RecStart(); };
 actions.c4stop = () => c4RecStop();
+const c4Reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function c4Exit(right, then){ const el=$('#c4card'); if(!el || c4Reduced()) return then();
+  el.style.transition='transform .17s cubic-bezier(.55,0,1,.45), opacity .17s'; el.style.transform=`translateX(${right?60:-60}vw) rotate(${right?6:-6}deg)`; el.style.opacity='0'; setTimeout(then, 150); }
 actions.c4g = d => {
-  const S=st.S, e=S?.q[S.i]; if(!e || S.busy || S.rec) return; S.busy=true; setTimeout(()=>{ S.busy=false; },250);
+  const S=st.S, e=S?.q[S.i]; if(!e || S.busy || S.rec) return;
+  if(!d.swiped){ S.busy=true; return c4Exit(d.g!=='again', ()=>{ S.busy=false; actions.c4g({ ...d, swiped:1 }); }); }
+  S.busy=true; setTimeout(()=>{ S.busy=false; },250);
   const k0=stageKey(e.it,e.s), prevCard=srs[k0]?{...srs[k0]}:null, qLen=S.q.length;
   const g=d.g, c=grade({ ...e.it, _st:e.s }, g);
   (S.hist=S.hist||[]).push({ i:S.i, k:k0, prevCard, qLen, g, misKey:k0, kind:'c4' }); if(S.hist.length>30) S.hist.shift();
-  S.done++; dayLog('c4'); if(g==='again') S.misses.set(stageKey(e.it,e.s), e.it); else { S.ok++; dayLog('c4ok'); }
+  const before=c4Count(); S.done++; dayLog('c4'); if(before<c4Goal() && c4Count()>=c4Goal()){ toast(`Goal for today done ✓ ${c4Goal()} cards`); buzz([20,60,20]); }
+  if(g==='again') S.misses.set(stageKey(e.it,e.s), e.it); else { S.ok++; dayLog('c4ok'); }
   if(c && (c.st==='learn'||c.st==='relearn')){ const gap=c.step===0?4:10, rest=S.q.length-S.i-1;
     if(c.step===0 || rest>=6) S.q.splice(Math.min(S.q.length, S.i+1+gap), 0, e); }
   S.i++; S.ph='q'; S.res=null; S.typed=''; S.hint=false; S.seen=false; S.peek=false;
   if(S.i>=S.q.length) S.step='summary';
   render(); window.scrollTo(0,0);
 };
-actions.c4b = d => { const S=st.S, e=S.q[S.i]; (S.hist=S.hist||[]).push({ i:S.i, g:d.g, kind:'c4b', misKey:'b:'+e.it.deck+e.it.id }); S.done++; dayLog('c4'); if(d.g==='1'){ S.ok++; dayLog('c4ok'); } else S.misses.set('b:'+e.it.deck+e.it.id, e.it);
+actions.c4b = d => { const S=st.S, e=S.q[S.i]; if(!d.swiped){ if(S.busy) return; S.busy=true; return c4Exit(d.g==='1', ()=>{ S.busy=false; actions.c4b({ ...d, swiped:1 }); }); } (S.hist=S.hist||[]).push({ i:S.i, g:d.g, kind:'c4b', misKey:'b:'+e.it.deck+e.it.id }); S.done++; dayLog('c4'); if(d.g==='1'){ S.ok++; dayLog('c4ok'); } else S.misses.set('b:'+e.it.deck+e.it.id, e.it);
   S.i++; S.ph='q'; S.seen=false; if(S.i>=S.q.length) S.step='summary'; render(); };
 // Back: undo the last answer. The card returns to its previous state (or to New) and is shown again.
 actions.c4undo = () => {
@@ -366,7 +374,7 @@ document.addEventListener('keydown', e => {
     if(!go || !S){ s0.el.style.transform=''; s0.el.classList.remove('sw-r','sw-l'); return; }
     if(!canGrade(S)){ s0.el.style.transform=''; s0.el.classList.remove('sw-r','sw-l'); if(S.ph==='q') actions.c4flip(); return; }
     const right=s0.dx>0; s0.el.style.transform=`translateX(${right?120:-120}vw) rotate(${right?12:-12}deg)`; buzz(10);
-    setTimeout(()=>{ if(S.kind==='c4b') actions.c4b({ g:right?'1':'0' }); else actions.c4g({ g:right?'good':'again' }); }, 180); });
+    setTimeout(()=>{ if(S.kind==='c4b') actions.c4b({ g:right?'1':'0', swiped:1 }); else actions.c4g({ g:right?'good':'again', swiped:1 }); }, 180); });
   document.addEventListener('touchcancel', () => { if(sw){ sw.el.style.transform=''; sw.el.classList.remove('sw-r','sw-l'); sw=null; } });
 }
 

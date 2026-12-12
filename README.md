@@ -32,7 +32,9 @@ under new keys (`phr4:`, `phr4a:`, `voc4:`, `voc4p:`), so Mode 1 and 2 progress 
 - **Daily goal**: 20 card answers in any mode (cards, browse, drills, bullet); Today step 1 is done at 20. Log fields `c4`, `c4ok`, `d4`.
 - **Browse**: any cards, no effect on the schedule, counts for the goal.
 - **Navigation**: tap the card to turn it over and back; swipe right = know, left = don't know (a swipe before the answer just reveals it); ↶ Back undoes the last answer. Laptop: Space, ← / →, Backspace.
-- **Colour roles**: red = brand rule, primary action, don't know; navy = meaning, know, new; amber = due / learning; green = right / mature.
+- **Colour roles**: red = brand rule, primary action, don't know; teal-green = know, right, mature; amber = due, learning, target phrase highlight; ink = meaning and new. ✕ / ✓ glyphs on the answer buttons.
+- **Motion**: the card turns over in 0.4 s and leaves in the direction of the answer (button, key or swipe); a short toast when the daily goal is reached. Reduced-motion settings switch it off.
+- **Production bar**: Answer · mic · Check in the thumb zone.
 - Speak, Drills and Roleplay move only the production stage; free-practice drills no longer move review dates.
 
 Build: `python3 tools/build_cards_v4.py preview` writes `cards/index.html` from `index.html` + `tools/cards_v4.js`.
