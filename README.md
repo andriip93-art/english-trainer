@@ -15,10 +15,10 @@ Business English Trainer, offline-first PWA.
 
 Progress is kept in the browser (`bet3.*`, v1 under `bet.*`) and can be synced across devices, see below.
 
-## Cards v4 preview (`/cards/`)
+## Cards v4 (Modes 1 and 2)
 
-A rebuilt card system for Modes 1 and 2, previewed at `/cards/`. The root app is unchanged; the preview keeps its cards
-under new keys (`phr4:`, `phr4a:`, `voc4:`, `voc4p:`), so Mode 1 and 2 progress starts from zero there and the old cards stay untouched.
+Live in the main app since 12 Dec 2026 (previewed at `/cards/` before). Cards use the keys `phr4:`, `phr4a:`, `voc4:`, `voc4p:`;
+the old `phr:` / `voc:` rows in Progress are kept untouched for the `/v2/` rollback.
 
 - **Scheduler**: FSRS-4.5 with learning steps. A new or missed card comes back in the same session (1 min, then 10 min) until it is
   answered right; then FSRS sets the interval for the target recall (90% by default, Settings).
@@ -38,8 +38,7 @@ under new keys (`phr4:`, `phr4a:`, `voc4:`, `voc4p:`), so Mode 1 and 2 progress 
 - **Production bar**: Answer · mic · Check in the thumb zone.
 - Speak, Drills and Roleplay move only the production stage; free-practice drills no longer move review dates.
 
-Build: `python3 tools/build_cards_v4.py preview` writes `cards/index.html` from `index.html` + `tools/cards_v4.js`.
-Promote: `python3 tools/build_cards_v4.py promote` (patches the root `index.html`), then delete `cards/`.
+Source of truth is now `index.html` (section 19). `tools/cards_v4.js` and `tools/build_cards_v4.py` are kept as the record of how it was merged.
 
 ## Sync progress across devices
 
