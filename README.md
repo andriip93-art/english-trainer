@@ -29,7 +29,8 @@ under new keys (`phr4:`, `phr4a:`, `voc4:`, `voc4p:`), so Mode 1 and 2 progress 
 - **Answering production cards**: type (checked locally, typo tolerant, alternatives accepted) or tap the mic and say it
   (a short clip checked by Gemini Flash-Lite, kind `chk` in the spend line), or "Show answer" and grade yourself.
 - **New per day**: 10 phrases + 15 chunks (Settings), "+10 new cards" for more.
-- **Daily goal**: 20 card answers in any mode (cards, browse, drills, bullet); Today step 1 is done at 20. Log fields `c4`, `c4ok`, `d4`.
+- **Daily goal**: picked at entry, 10 / 15 / 20 card answers (default from Settings); new cards scale with it (10 = 5 + 8 new). The session stops at the goal, Continue goes on. Counts answers in any mode (cards, browse, drills, bullet). Log fields `c4`, `c4ok`, `d4`, `g4`.
+- **New card answered Know**: learned at once, next show in 3 to 4 days. Only Don't know repeats in the session (1 min, then 10 min).
 - **Browse**: any cards, no effect on the schedule, counts for the goal.
 - **Navigation**: tap the card to turn it over and back; swipe right = know, left = don't know (a swipe before the answer just reveals it); ↶ Back undoes the last answer. Laptop: Space, ← / →, Backspace.
 - **Colour roles**: red = brand rule, primary action, don't know; teal-green = know, right, mature; amber = due, learning, target phrase highlight; ink = meaning and new. ✕ / ✓ glyphs on the answer buttons.

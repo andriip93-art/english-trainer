@@ -73,6 +73,11 @@ CSS = """
 .c4-bar .c4-mic{width:60px;height:60px}.c4-bar .c4-mic svg{width:26px;height:26px}
 .c4-mic:active{transform:scale(.94)}
 .c4-undo{min-height:34px;padding:4px 12px}
+.c4-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.c4-pick button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;transition:transform .12s var(--ease)}
+.c4-pick button b{font-size:1.6rem;font-family:var(--serif,inherit)}.c4-pick button small{font-size:.72rem;color:var(--muted);text-align:center}
+.c4-pick button.on{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.c4-pick button:active{transform:scale(.96)}.c4-pick button[disabled]{opacity:.4}
 </style>"""
 
 s = src

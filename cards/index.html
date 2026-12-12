@@ -759,6 +759,11 @@ h2,h3,.q,.f-q,.serif,.note,.hint,.f-pair,.f-con .ab span,.t-msg>div{overflow-wra
 .c4-bar .c4-mic{width:60px;height:60px}.c4-bar .c4-mic svg{width:26px;height:26px}
 .c4-mic:active{transform:scale(.94)}
 .c4-undo{min-height:34px;padding:4px 12px}
+.c4-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.c4-pick button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 6px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;transition:transform .12s var(--ease)}
+.c4-pick button b{font-size:1.6rem;font-family:var(--serif,inherit)}.c4-pick button small{font-size:.72rem;color:var(--muted);text-align:center}
+.c4-pick button.on{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
+.c4-pick button:active{transform:scale(.96)}.c4-pick button[disabled]{opacity:.4}
 </style>
 </head>
 <body>
@@ -4837,7 +4842,9 @@ X_VIEWS.grammar = { title:'Business Grammar', v:()=>vGrammar() };
 // Storage: keys phr4: / phr4a: / voc4: / voc4p: next to the old phr: / voc: keys, so the previous version keeps working.
 const C4 = { goal:20, newDef:{ phr:10, voc:15 }, altPerDay:5, prodUnlock:3, altUnlock:21, aheadMin:20, steps:[1*MIN, 10*MIN], recMax:10 };
 const c4New = d => { const v=Number((cfg.c4new||{})[d]); return Number.isFinite(v)&&v>=0&&v<=100 ? v : C4.newDef[d]; };
-const c4Goal = () => { const v=Number(cfg.c4goal); return v>=5&&v<=200 ? v : C4.goal; };
+const c4GoalBase = () => { const v=Number(cfg.c4goal); return v>=5&&v<=200 ? v : C4.goal; };
+const c4Goal = () => { const v=Number((log[today()]||{}).g4); return v>=5&&v<=200 ? v : c4GoalBase(); };   // today's goal
+const c4NewToday = d => Math.round(c4New(d)*Math.min(1, c4Goal()/c4GoalBase()));                         // a lighter day brings fewer new cards
 SYNC_CFG_KEYS.push('c4new','c4goal');
 Object.values(AI_PROFILES).forEach(p=>{ p.chk=['2.5-flash-lite','3.1-flash-lite']; });   // voice check: a few seconds of audio, the cheapest model is enough
 stepLabel.c4 = 'Cards'; stepLabel.c4b = 'Browse';
@@ -4865,7 +4872,7 @@ function c4Next(c0, g, now=Date.now()){
   if(c0 && c0.del) c0=null;
   const G={again:1,hard:2,good:3,easy:4}[g]||3, c=c0?{...c0}:{ reps:0, lapses:0 }, was=c0&&c0.s?(c0.st||'review'):'new';
   if(was==='new'){
-    c.s=FW[G-1]; c.d=fD0(G); c.st=G===4?'review':'learn'; c.step=G===1?0:1; c.intro=c.intro||today(new Date(now));
+    c.s=FW[G-1]; c.d=fD0(G); c.st=G>=3?'review':'learn'; c.step=G===1?0:1; c.intro=c.intro||today(new Date(now));
   } else if(was==='learn' || was==='relearn'){
     if(G===1) c.step=0;
     else if(G===4 || c.step>=1 || was==='relearn'){ c.st='review'; if(G===4) c.s=Math.max(c.s, FW[2]); }
@@ -4907,7 +4914,7 @@ function c4IntroToday(deck, stage){
   return n;
 }
 const c4Extra = d => (log[today()]||{})['x4'+d]||0;
-function c4NewLeft(d){ return Math.max(0, c4New(d)+c4Extra(d)-c4IntroToday(d, d==='voc'?'r':'p')); }
+function c4NewLeft(d){ return Math.max(0, c4NewToday(d)+c4Extra(d)-c4IntroToday(d, d==='voc'?'r':'p')); }
 const c4Count = () => { const t=log[today()]||{}; return (t.c4||0)+(t.d4||0); };
 const c4DoneToday = () => c4Count()>=c4Goal();
 
@@ -4931,7 +4938,7 @@ function c4Queue(decks, { usePool=false }={}){
         else if(s==='a'){ const p=live(srs[stageKey(it,'p')]); if(p && p.st==='review' && (p.ivl||0)>=C4.altUnlock) al.push(e); }
       });
     });
-    const nProd = d==='voc' ? Math.max(0, c4New('voc')+c4Extra('voc')-c4IntroToday('voc','p')) : 0;
+    const nProd = d==='voc' ? Math.max(0, c4NewToday('voc')+c4Extra('voc')-c4IntroToday('voc','p')) : 0;
     const nAlt = altsOn ? Math.max(0, C4.altPerDay-c4IntroToday('phr','a')) : 0;
     fresh.push(...pr.slice(0,nProd), ...al.slice(0,nAlt), ...nw.slice(0,c4NewLeft(d)));
   });
@@ -5059,7 +5066,7 @@ function vC4(){
       ${it.alts?.length?`<div class="note"><b>Also say</b>${it.alts.map(esc).join(' · ')}</div>`:''}${it.note?`<div class="note"><b>Strategic intent</b>${esc(it.note)}</div>`:''}${c4Dlg(it)}</div>
       <div id="grades"><div class="grades" style="grid-template-columns:1fr 1fr">
         <button class="grade again" data-act="c4g" data-g="again">Learn it<small>back in 1 min</small></button>
-        <button class="grade good" data-act="c4g" data-g="good">I know it<small>back in 10 min</small></button></div></div>`;
+        <button class="grade good" data-act="c4g" data-g="good">I know it<small>next in ${c4When(c4Next(null,'good'))}</small></button></div></div>`;
   }
   if(s==='r'){
     return c4Head(S,lbl)+`<div class="flip c4-swipe ${S.ph==='a'?'on':''} ${S.peek?'peek':''}" id="c4card" data-act="c4flip"><div class="flip-in">
@@ -5117,12 +5124,12 @@ actions.c4g = d => {
   const k0=stageKey(e.it,e.s), prevCard=srs[k0]?{...srs[k0]}:null, qLen=S.q.length;
   const g=d.g, c=grade({ ...e.it, _st:e.s }, g);
   (S.hist=S.hist||[]).push({ i:S.i, k:k0, prevCard, qLen, g, misKey:k0, kind:'c4' }); if(S.hist.length>30) S.hist.shift();
-  const before=c4Count(); S.done++; dayLog('c4'); if(before<c4Goal() && c4Count()>=c4Goal()){ toast(`Goal for today done ✓ ${c4Goal()} cards`); buzz([20,60,20]); }
+  const before=c4Count(); S.done++; dayLog('c4'); const hitGoal = before<c4Goal() && c4Count()>=c4Goal(); if(hitGoal){ toast(`Goal for today done ✓ ${c4Goal()} cards`); buzz([20,60,20]); }
   if(g==='again') S.misses.set(stageKey(e.it,e.s), e.it); else { S.ok++; dayLog('c4ok'); }
   if(c && (c.st==='learn'||c.st==='relearn')){ const gap=c.step===0?4:10, rest=S.q.length-S.i-1;
     if(c.step===0 || rest>=6) S.q.splice(Math.min(S.q.length, S.i+1+gap), 0, e); }
   S.i++; S.ph='q'; S.res=null; S.typed=''; S.hint=false; S.seen=false; S.peek=false;
-  if(S.i>=S.q.length) S.step='summary';
+  if(S.i>=S.q.length || hitGoal) S.step='summary';
   render(); window.scrollTo(0,0);
 };
 actions.c4b = d => { const S=st.S, e=S.q[S.i]; if(!d.swiped){ if(S.busy) return; S.busy=true; return c4Exit(d.g==='1', ()=>{ S.busy=false; actions.c4b({ ...d, swiped:1 }); }); } (S.hist=S.hist||[]).push({ i:S.i, g:d.g, kind:'c4b', misKey:'b:'+e.it.deck+e.it.id }); S.done++; dayLog('c4'); if(d.g==='1'){ S.ok++; dayLog('c4ok'); } else S.misses.set('b:'+e.it.deck+e.it.id, e.it);
@@ -5200,13 +5207,30 @@ document.addEventListener('keydown', e => {
   document.addEventListener('touchcancel', () => { if(sw){ sw.el.style.transform=''; sw.el.classList.remove('sw-r','sw-l'); sw=null; } });
 }
 
+// ---- 19e3. Entry picker
+function c4Pick(decks, opt, from){
+  if(c4DoneToday()) return c4Start(decks, opt);
+  $('#c4pick')?.remove();
+  const cur=c4Goal(), done=c4Count(), el=document.createElement('div'); el.id='c4pick'; el.className='sheet-wrap';
+  el.innerHTML=`<div class="sheet-bg" data-act="c4pickClose"></div><div class="sheet" role="dialog" aria-label="Cards today">
+    <h3>How many cards today?</h3><p class="hint" style="margin:4px 0 16px">${done?`${done} done so far. `:''}The session stops at your goal; you can always continue.</p>
+    <div class="c4-pick">${[10,15,20].map(n=>`<button class="${n===cur?'on':''}" data-act="c4go" data-n="${n}" ${n<=done?'disabled':''}><b>${n}</b><small>≈ ${Math.max(1,Math.round(n*0.2))} min · ${Math.round(c4New('phr')*Math.min(1,n/c4GoalBase()))}+${Math.round(c4New('voc')*Math.min(1,n/c4GoalBase()))} new</small></button>`).join('')}</div>
+    <button class="btn ghost" style="width:100%;margin-top:12px" data-act="c4pickClose">Cancel</button></div>`;
+  document.body.appendChild(el); C4P.decks=decks; C4P.opt=opt; C4P.from=from;
+  el.querySelector('.c4-pick .on:not([disabled])')?.focus();
+}
+const C4P = {};
+actions.c4pickClose = () => $('#c4pick')?.remove();
+actions.c4go = d => { const t=today(); log[t]=log[t]||{rev:0,ok:0,new:0}; log[t].g4=+d.n; LS.set(K.log,log); queueSync();
+  $('#c4pick')?.remove(); st.c4from=C4P.from; if(!c4Start(C4P.decks, C4P.opt)) render(); };
+
 // ---- 19f. Entry points: deck page, Today plan, home
-actions.lesson = () => { st.c4from='deck'; c4Start([st.deck], { usePool:true }); };
+actions.lesson = () => { st.c4from='deck'; c4Pick([st.deck], { usePool:true }, 'deck'); };
 actions.flash = () => { st.c4from='deck'; c4Browse([st.deck]); };
 async function c4LoadAll(){ for(const d of ['phr','voc']) if(!data[d]){ try{ await loadDeck(d); }catch(e){} } return ['phr','voc'].filter(d=>data[d]); }
 actions.todayCards = async () => { const ds=await c4LoadAll(); if(!ds.length) return toast('Open a deck to load your phrases first.');
   st.deck=ds.includes('voc')?'voc':ds[0]; st.cat='all'; st.type='all'; st.dom='all'; st.c4from='home';
-  if(!c4Start(ds)) render(); };
+  c4Pick(ds, {}, 'home'); };
 actions.todayBrowse = async () => { const ds=await c4LoadAll(); if(!ds.length) return; st.deck=ds.includes('voc')?'voc':ds[0]; st.cat='all'; st.type='all'; st.dom='all'; st.c4from='home'; c4Browse(ds); };
 actions.c4extraHome = async d => { await c4LoadAll(); const t=today(); log[t]=log[t]||{rev:0,ok:0,new:0}; ['phr','voc'].forEach(x=>{ log[t]['x4'+x]=(log[t]['x4'+x]||0)+10; }); LS.set(K.log,log); queueSync(); actions.todayCards(); };
 function c4Summary(){
@@ -5241,11 +5265,11 @@ document.addEventListener('change', e => { const f=e.target.closest('input[data-
 actions.c4extraDeck = () => { const t=today(); log[t]=log[t]||{rev:0,ok:0,new:0}; log[t]['x4'+st.deck]=(log[t]['x4'+st.deck]||0)+10; LS.set(K.log,log); queueSync(); actions.lesson(); };
 actions.c4goal = d => { cfg.c4goal=+d.v; touchCfg(); render(); };
 { const _set=vSettings; vSettings=function(){
-    const r=fsrsTarget(), g=c4Goal();
+    const r=fsrsTarget(), g=c4GoalBase();
     const block=`<div><div class="eyebrow" style="margin-bottom:6px">Cards (Modes 1 and 2)</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${['phr','voc'].map(d=>`<label class="grade good" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 6px;cursor:default">New ${DECKS[d].short.toLowerCase()} per day
         <input type="number" inputmode="numeric" min="0" max="100" step="1" data-c4new="${d}" value="${c4New(d)}" style="width:100%;max-width:5em;text-align:center;padding:6px 4px;font:inherit"></label>`).join('')}</div>
-      <div class="eyebrow" style="margin:12px 0 6px">Daily goal · card answers in any mode</div>
+      <div class="eyebrow" style="margin:12px 0 6px">Default daily goal · card answers in any mode (you pick 10, 15 or 20 when you start)</div>
       <div class="seg">${[10,20,30,50].map(v=>`<button class="${g===v?'on':''}" data-act="c4goal" data-v="${v}">${v}</button>`).join('')}</div>
       <div class="eyebrow" style="margin:12px 0 6px">Target recall at review time</div>
       <div class="seg">${[0.85,0.9,0.93].map(v=>`<button class="${r===v?'on':''}" data-act="fsrsR" data-v="${v}">${Math.round(v*100)}%</button>`).join('')}</div>
