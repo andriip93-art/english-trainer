@@ -15,6 +15,27 @@ Business English Trainer, offline-first PWA.
 
 Progress is kept in the browser (`bet3.*`, v1 under `bet.*`) and can be synced across devices, see below.
 
+## Cards v4 preview (`/cards/`)
+
+A rebuilt card system for Modes 1 and 2, previewed at `/cards/`. The root app is unchanged; the preview keeps its cards
+under new keys (`phr4:`, `phr4a:`, `voc4:`, `voc4p:`), so Mode 1 and 2 progress starts from zero there and the old cards stay untouched.
+
+- **Scheduler**: FSRS-4.5 with learning steps. A new or missed card comes back in the same session (1 min, then 10 min) until it is
+  answered right; then FSRS sets the interval for the target recall (90% by default, Settings).
+- **Know / Don't know**: the answer side must be seen before grading. "Too easy" graduates a card straight away.
+- **Stages**: Mode 2 chunks start with recognition (EN -> RU); production (RU -> EN) opens once recognition holds for 3+ days.
+  Mode 1 phrases get a short intro, then production. Alternatives become a "say it another way" stage once the main phrase
+  reaches 21+ days (level Main + Alternatives).
+- **Answering production cards**: type (checked locally, typo tolerant, alternatives accepted) or tap the mic and say it
+  (a short clip checked by Gemini Flash-Lite, kind `chk` in the spend line), or "Show answer" and grade yourself.
+- **New per day**: 10 phrases + 15 chunks (Settings), "+10 new cards" for more.
+- **Daily goal**: 20 card answers in any mode (cards, browse, drills, bullet); Today step 1 is done at 20. Log fields `c4`, `c4ok`, `d4`.
+- **Browse**: any cards, no effect on the schedule, counts for the goal.
+- Speak, Drills and Roleplay move only the production stage; free-practice drills no longer move review dates.
+
+Build: `python3 tools/build_cards_v4.py preview` writes `cards/index.html` from `index.html` + `tools/cards_v4.js`.
+Promote: `python3 tools/build_cards_v4.py promote` (patches the root `index.html`), then delete `cards/`.
+
 ## Sync progress across devices
 
 `apps-script/Code.gs` is a small Google Apps Script web app that stores progress in a tab `Progress` of `vocabulary_v2`
