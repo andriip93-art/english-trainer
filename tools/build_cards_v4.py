@@ -34,34 +34,45 @@ CSS = """
 .c4-ans .note{margin-top:8px}
 .c4-undo{background:none;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.8rem;font-weight:600;color:var(--fg)}
 .c4-swipe{touch-action:pan-y;will-change:transform}
-.c4-swipe.sw-r .face,.c4-swipe.sw-r.card{box-shadow:inset 0 0 0 2px var(--navy)}
-.c4-swipe.sw-l .face,.c4-swipe.sw-l.card{box-shadow:inset 0 0 0 2px var(--bad)}
 .flip.peek .flip-in{transition-duration:.35s}
 
-/* ---- Colour harmony (impeccable · colorize, refactor mode: same Economist concept, clearer roles) ----
-   One red = brand rule, primary action, "don't know" and errors. Navy = meaning, "know", new material.
-   Amber = in progress (due, learning, almost). Green = done (right, mature). Neutrals warmed to match the paper. */
-:root{ --muted:#57554F; --line:#DAD8D1; }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --muted:#A9A7A0; --line:#36342F; }}
-:root[data-theme="dark"]{ --muted:#A9A7A0; --line:#36342F; }
-.eyebrow{color:var(--fg)}                                  /* red stays in the rule above the label */
+/* ---- Colour roles v2 (impeccable · colorize, refactor mode). Paper, ink and one red stay; navy is gone, because
+   red against navy read as two competing accents. Answers use the familiar traffic-light logic instead:
+   red = brand, main action, don't know · teal-green = know, right, mature · amber = in progress · ink = meaning and new.
+   The green leans to teal so it sits with the Economist red without a Christmas clash; ✕ / ✓ glyphs carry the
+   meaning for colour-blind eyes. */
+:root{ --muted:#57554F; --line:#DAD8D1; --ok:#0F7A64; --ok-soft:#E1F1EC; }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --muted:#A9A7A0; --line:#36342F; --ok:#4CC7A6; --ok-soft:#132A24; }}
+:root[data-theme="dark"]{ --muted:#A9A7A0; --line:#36342F; --ok:#4CC7A6; --ok-soft:#132A24; }
+.eyebrow{color:var(--fg)}
 .hero .lbl{color:var(--primary)}
-.trans{color:var(--navy)}
-.face.back{border-top-color:var(--navy)}
-.pill.new{background:var(--navy-soft);color:var(--navy)}
+.trans{color:var(--fg)}
+.face.back{border-top-color:var(--fg)}
+.pill.new{background:transparent;color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
 .pill.due{background:var(--warn-soft);color:var(--warn)}
 .grade{border:1px solid transparent}
 .grade.again{background:var(--bad-soft);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 22%,transparent)}
-.grade.good{background:var(--navy-soft);color:var(--navy);border-color:color-mix(in srgb,var(--navy) 22%,transparent)}
+.grade.good{background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 25%,transparent)}
 .grade.c4-sug{outline:0}
-.grade.again.c4-sug{background:var(--bad);color:var(--primary-ink)}
-.grade.good.c4-sug{background:var(--navy);color:var(--bg)}
+.grade.again.c4-sug{background:var(--bad);color:#fff}
+.grade.good.c4-sug{background:var(--ok);color:#fff}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .grade.c4-sug{color:var(--bg)}}
+:root[data-theme="dark"] .grade.c4-sug{color:var(--bg)}
 .summary-hero{background:var(--surface-2)!important}
-.dict-row summary,.linkish{color:var(--navy)}
+.dict-row summary,.linkish{color:var(--fg)}
+.linkish{padding:8px 6px;min-height:36px}
 .fb.warn .ttl{color:var(--warn)}
-.note{border-left-color:color-mix(in srgb,var(--navy) 35%,var(--line))}
-.c4-intro{background:var(--surface-2)!important;border-top:3px solid var(--navy)!important}
-.dlg mark{background:var(--navy-soft);box-shadow:inset 0 -2px 0 var(--navy)}
+.c4-intro{background:var(--surface-2)!important;border-top:3px solid var(--fg)!important}
+.dlg mark{background:var(--warn-soft);box-shadow:inset 0 -2px 0 var(--warn);color:var(--fg)}
+.note mark{background:var(--warn-soft);box-shadow:inset 0 -2px 0 var(--warn)}   /* target phrase = highlighter, red stays for errors */
+.c4-swipe.sw-r .face,.c4-swipe.sw-r.card{box-shadow:inset 0 0 0 2px var(--ok)}
+.c4-swipe.sw-l .face,.c4-swipe.sw-l.card{box-shadow:inset 0 0 0 2px var(--bad)}
+/* motion: flip 0.4 s (was 0.55), mic in the thumb bar, a larger Back target */
+.c4-swipe .flip-in{transition-duration:.4s}
+.c4-bar{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.c4-bar .c4-mic{width:60px;height:60px}.c4-bar .c4-mic svg{width:26px;height:26px}
+.c4-mic:active{transform:scale(.94)}
+.c4-undo{min-height:34px;padding:4px 12px}
 </style>"""
 
 s = src
