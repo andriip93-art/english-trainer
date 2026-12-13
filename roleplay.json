@@ -1240,6 +1240,11 @@
      "id": "investor-5",
      "n": 5,
      "t": "Follow-up and next steps"
+    },
+    {
+     "id": "investor-6",
+     "n": 6,
+     "t": "Remaining upside and a missed promise"
     }
    ]
   },
@@ -1273,6 +1278,11 @@
      "id": "board-5",
      "n": 5,
      "t": "Getting the decision"
+    },
+    {
+     "id": "board-6",
+     "n": 6,
+     "t": "Holding the floor"
     }
    ]
   },
