@@ -146,7 +146,7 @@ function c4Judge(input, targets){
   return { verdict:best.sc===2?'right':best.sc===1?'close':'wrong', target:best.t };
 }
 async function c4Listen(blob, mime, it, s){
-  await ensureKeys(); const key=aiKey(); if(!key) throw new Error('No Gemini key. Connect sync or add a key in Settings > AI coach.');
+  await ensureKeys(); const key=aiKey(); if(!key && !freeKey()) throw new Error('No Gemini key. Connect sync or add a key in Settings > AI coach.');
   const tg=c4Targets(it,s);
   const sys='You check one spoken answer in a phrase-recall drill. The learner (Russian native speaker, B2+ English) saw a Russian cue and had to say an English phrase from memory.\n'+
     '1) heard: write down exactly what the learner said in English, word for word, without correcting anything. Leave out fillers (uh, um) and false starts that the learner repaired.\n'+
@@ -154,16 +154,15 @@ async function c4Listen(blob, mime, it, s){
     '3) note_ru: one short sentence in Russian on what differed. Empty if right.\n'+
     'Return only JSON: {"heard":"...","verdict":"right|close|wrong","note_ru":"..."}';
   const user=`Russian cue: ${it.ru}\nAccepted answers:\n- ${tg.join('\n- ')}`;
-  const models=pickModels(await gemModels(key),'chk'); let data64=await b64(blob), mt=mime||'audio/webm', wavTried=false, last='';
+  const models=pickModels(await gemModels(key||freeKey()),'chk'); let data64=await b64(blob), mt=mime||'audio/webm', wavTried=false, last='';
   for(const m of models){
     for(let attempt=0; attempt<2; attempt++){
       let r;
-      try{ r=await fetch(`${GEM}/models/${m}:generateContent`,{ method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
-        body:JSON.stringify({ systemInstruction:{parts:[{text:sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mt,data:data64}},{text:user}]}],
-          generationConfig:{ responseMimeType:'application/json', temperature:0, maxOutputTokens:400 } }) }); }
+      try{ r=await gemFetch(m, JSON.stringify({ systemInstruction:{parts:[{text:sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mt,data:data64}},{text:user}]}],
+          generationConfig:{ responseMimeType:'application/json', temperature:0, maxOutputTokens:400 } }), key); }
       catch(e){ last='network'; await sleep(800); continue; }
       if(r.ok){ const j=await r.json(), c=j.candidates?.[0], txt=(c?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
-        trackUsage(m,'chk',j.usageMetadata);
+        trackUsage(m,'chk',j.usageMetadata,r._tier);
         try{ const o=parseJSON(txt); const loc=o.heard?c4Judge(o.heard,tg):null;
           const rank={wrong:0,close:1,right:2}, v=loc && rank[loc.verdict]>(rank[o.verdict]??0) ? loc.verdict : (o.verdict in rank ? o.verdict : 'wrong');
           return { heard:String(o.heard||''), verdict:v, note:v==='right'?'':String(o.note_ru||''), target:(loc||c4Judge(o.heard||'',tg)).target }; }

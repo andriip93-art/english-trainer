@@ -10,7 +10,8 @@
  *
  * Setup: Project Settings > Script Properties, add:
  *          TOKEN       a long random string (the app asks for it once per device)
- *          GEMINI_KEY  your Gemini API key (paid project: no training on your data)   optional
+ *          GEMINI_KEY       your Gemini API key (paid project: no training on your data)   optional
+ *          GEMINI_FREE_KEY  key from a free-tier project; the app tries it first, then GEMINI_KEY   optional
  *          GROQ_KEY    your Groq API key (backup for text analysis)                    optional
  *        Then Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone.
  *        Copy the /exec URL into the app (Settings > Sync). After editing this file later use
@@ -113,7 +114,7 @@ function doPost(e) {
 
   if (req.action === 'keys') {
     const p = PropertiesService.getScriptProperties();
-    return json_({ ok: true, gemini: p.getProperty('GEMINI_KEY') || '', groq: p.getProperty('GROQ_KEY') || '' });
+    return json_({ ok: true, gemini: p.getProperty('GEMINI_KEY') || '', geminiFree: p.getProperty('GEMINI_FREE_KEY') || '', groq: p.getProperty('GROQ_KEY') || '' });
   }
 
   const lock = LockService.getScriptLock();
