@@ -4289,7 +4289,7 @@ const RPK = 'bet3.rp';
 let RPD = LS.get('bet3.rpdata', null);
 const rpProg = () => LS.get(RPK, { done:{}, alt:{} });
 const rpTopics = () => RPD?.topics || [];
-// Base: roleplay.json shipped with the app (12 topics, 5 titled slots each). Layer: tab "RolePlay" (id | topic | n | updated | json),
+// Base: roleplay.json shipped with the app (12 topics, 5 or more titled slots each). Layer: tab "RolePlay" (id | topic | n | updated | json),
 // written by the weekly scheduled run: new role plays and rewritten ones (more variants). A row replaces the slot with the same id.
 function rpValid(o){ const seg=q=>typeof q==='string'||(q&&typeof q.t==='string'&&/^[pv]:\d+$/.test(q.id||'')&&Array.isArray(q.alts));
   const body=L=>L&&Array.isArray(L.t)&&L.t.length&&L.t.every(seg);
@@ -4299,7 +4299,7 @@ async function rpLoad(){
   if(base){ try{ const id=sheetId(cfg.sheet)||sheetId(LIB_URL), r=await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1&sheet=RolePlay`,{cache:'no-store'});
       const t=await r.text(); if(r.ok && !/^\s*<(!doctype|html)/i.test(t)){ const rows=splitTSV(t), h=(rows[0]||[]).map(x=>x.trim().toLowerCase()), c=n=>h.indexOf(n);
         if(c('id')>=0 && c('json')>=0) rows.slice(1).forEach(r=>{ try{ const rid=(r[c('id')]||'').trim(), o=JSON.parse(r[c('json')]), tid=(r[c('topic')]||rid.slice(0,rid.lastIndexOf('-'))).trim(), n=+(r[c('n')]||rid.slice(rid.lastIndexOf('-')+1))||0;
-          const T=base.topics.find(x=>x.id===tid); if(!T||!n||n>5||!rpValid(o)) return; let rp=T.rps.find(x=>x.id===rid); if(!rp){ rp={ id:rid, n, t:o.t||'Role play '+n }; T.rps.push(rp); }
+          const T=base.topics.find(x=>x.id===tid); if(!T||!n||!rpValid(o)) return; let rp=T.rps.find(x=>x.id===rid); if(!rp){ if(n>5) return; rp={ id:rid, n, t:o.t||'Role play '+n }; T.rps.push(rp); }
           Object.assign(rp,o,{ ready:true }); T.rps.sort((x,y)=>x.n-y.n); }catch(e){} }); } }catch(e){}
     RPD=base; LS.set('bet3.rpdata',RPD); }
   if(st.view==='talk') render(); }
@@ -4335,12 +4335,12 @@ function rpHome(){ const P=rpProg();
     <div class="hero spk-hero"><div class="lbl">Mode 6 · Roleplay</div><div class="q">Ready dialogues. Learn your side, then own the call.</div>
       <ol class="spk-how"><li>Read and listen. At the fork choose to agree or push back</li><li>Fill the gaps in your lines: underlined phrases come from Modes 1 and 2</li><li>Say your lines from memory. Tap an underlined phrase for its synonyms</li></ol></div>
     <section><h3 class="spk-h">Topics</h3>${rpTopics().map(T=>{ const ready=T.rps.filter(r=>r.ready).length, done=T.rps.filter(r=>P.done[r.id]).length;
-      return `<button class="rp-row f-row" data-act="rpTopic" data-id="${T.id}"><span class="t">${esc(T.t)}<small class="muted">${esc(T.you)}</small></span><span class="pill ${done?'ok':''}">${done}/5${ready?'':' · soon'}</span></button>`; }).join('')}</section>
+      return `<button class="rp-row f-row" data-act="rpTopic" data-id="${T.id}"><span class="t">${esc(T.t)}<small class="muted">${esc(T.you)}</small></span><span class="pill ${done?'ok':''}">${done}/${T.rps.length}${ready?'':' · soon'}</span></button>`; }).join('')}</section>
   </div>`; }
 function rpTopicV(){ const T=rpTopics().find(x=>x.id===st.R.topic), P=rpProg();
   return `<div class="stack">
     <div class="note"><b>${esc(T.t)}</b>${esc(T.you)}</div>
-    <section><h3 class="spk-h">Five role plays</h3>${T.rps.map(r=>{ const d=P.done[r.id], open=r.ready&&rpOpen(T,r.n), state=d?`<span class="pill ok">done · ${d.acc}%</span>`:!r.ready?'<span class="pill">soon</span>':open?'<span class="pill">open</span>':'<span class="pill">locked</span>';
+    <section><h3 class="spk-h">Role plays</h3>${T.rps.map(r=>{ const d=P.done[r.id], open=r.ready&&rpOpen(T,r.n), state=d?`<span class="pill ok">done · ${d.acc}%</span>`:!r.ready?'<span class="pill">soon</span>':open?'<span class="pill">open</span>':'<span class="pill">locked</span>';
       return `<button class="rp-row f-row" data-act="rpStart" data-id="${r.id}" ${open?'':'disabled'}><span class="t">${r.n}. ${esc(r.t)}</span>${state}</button>`; }).join('')}</section>
     <p class="hint">Pick any ready role play. Every one has a fork where you can agree or push back.</p>
   </div>`; }
