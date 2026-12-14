@@ -2483,18 +2483,17 @@ async function toWav(blob){
   return new Blob([dv],{type:'audio/wav'});
 }
 async function viaGemini(key, audio, P){
-  const models=pickModels(await gemModels(key), 'audio'); let noThink=false; let data64=await b64(audio.blob), mime=audio.type||'audio/webm', wavTried=false, lastErr='';
+  const models=pickModels(await gemModels(key||freeKey()), 'audio'); let noThink=false; let data64=await b64(audio.blob), mime=audio.type||'audio/webm', wavTried=false, lastErr='';
   for(const m of models){
     for(let attempt=0; attempt<3; attempt++){
       spkStep(`Gemini · ${m}${attempt?` · retry ${attempt}`:''}`);
       let r;
-      try{ r=await fetch(`${GEM}/models/${m}:generateContent`,{ method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
-        body:JSON.stringify({ systemInstruction:{parts:[{text:P.sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mime,data:data64}},{text:P.user}]}],
-          generationConfig:{ responseMimeType:'application/json', temperature:0.3, maxOutputTokens:32768, ...(noThink?{}:thinkCfg(m,'mid')) } }) }); }
+      try{ r=await gemFetch(m, JSON.stringify({ systemInstruction:{parts:[{text:P.sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mime,data:data64}},{text:P.user}]}],
+          generationConfig:{ responseMimeType:'application/json', temperature:0.3, maxOutputTokens:32768, ...(noThink?{}:thinkCfg(m,'mid')) } }), key); }
       catch(e){ lastErr='network'; await sleep(1500); continue; }
       if(r.ok){
         const j=await r.json(), c=j.candidates?.[0], txt=(c?.content?.parts||[]).map(p=>p.text||'').join('');
-        trackUsage(m,'audio',j.usageMetadata);
+        trackUsage(m,'audio',j.usageMetadata,r._tier);
         try{ const out=parseJSON(txt); out._provider='Gemini · '+m; out._audio=true; return out; }
         catch(e){ lastErr=`${m}: ${c?.finishReason||'bad JSON'}`; break; }   // truncated or malformed: next model
       }
@@ -2581,7 +2580,7 @@ actions.spkAnalyse = async () => {
   const errs=[]; await ensureKeys();
   for(const p of order){
     for(let pass=0; pass<2; pass++){
-      const key=aiKey(p); if(!key) break;
+      const key=aiKey(p); if(!key && !freeKey()) break;
       try{
         const P=spkPrompt(K.items, p==='gemini');
         let r=await viaGemini(key,a,P);
@@ -2615,16 +2614,18 @@ function spkBack(){
       <div class="row" style="margin-top:8px;gap:6px"><span class="pill">cards or free talk</span>${k?.result?`<span class="pill ok">last ${k.free?esc(k.result.summary?.cefr||'free talk'):spkUsed(k.result)+'/'+k.items.length}</span>`:''}${spkKeysOk()?'':'<span class="pill new">add API key</span>'}</div></div></button>`;
     return _home().replace('<p class="hint">', tile+'<p class="hint">'); }; }
 { const _set=vSettings; vSettings=function(){
+    const fs = cfg.gemFreeKey ? 'typed on this device' : cfg.vGemFree ? 'from your Apps Script ✓' : syncOn() ? 'not set (GEMINI_FREE_KEY)' : 'not connected';
     const vs = cfg.gemKey ? 'typed on this device' : cfg.vGem ? 'from your Apps Script ✓' : syncOn() ? 'not in Script Properties' : 'not connected';
     const card=`<div class="card stack"><h3>AI coach · Modes 3 and 4</h3>
-      <div class="c-keys"><div><span>Gemini key</span><b class="${aiKey()?'ok':''}">${vs}</b></div></div>
-      <p class="hint" style="margin:0">Recommended: keep the key in your Apps Script (Project Settings &gt; Script Properties: <b>GEMINI_KEY</b>). Every device connected to sync then gets it automatically. ${syncOn()?'':'Connect sync below first.'}</p>
+      <div class="c-keys"><div><span>Gemini key · paid</span><b class="${aiKey()?'ok':''}">${vs}</b></div><div><span>Gemini key · free</span><b class="${freeKey()?'ok':''}">${fs}</b></div></div>
+      <p class="hint" style="margin:0">Recommended: keep the key in your Apps Script (Project Settings &gt; Script Properties: <b>GEMINI_KEY</b> for the paid project, <b>GEMINI_FREE_KEY</b> for the free one). Every call tries the free key first and falls back to paid when the free quota of that model is used up. Every device connected to sync then gets it automatically. ${syncOn()?'':'Connect sync below first.'}</p>
       ${syncOn()?'<button class="btn ghost small" data-act="vaultRefresh" style="align-self:flex-start">Reload key from Apps Script</button>':''}
       <div><div class="eyebrow" style="margin-bottom:6px">Gemini models</div><div class="seg">${Object.entries(AI_PROFILES).map(([k,v])=>`<button class="${aiProf()===k?'on':''}" data-act="set" data-k="aiProfile" data-v="${k}">${v.l}</button>`).join('')}</div>
-        <p class="hint" style="margin:6px 0 0">${esc(AI_PROFILES[aiProf()].d)}</p>${usageLine()}</div>
+        <p class="hint" style="margin:6px 0 0">${esc(AI_PROFILES[aiProf()].d)}</p>${usageLine()}${freeLine()}</div>
       <label class="stack" style="gap:6px"><span class="eyebrow">Your work context (the coach writes tasks in it)</span><textarea id="aiDomain" rows="3" spellcheck="false">${esc(cfg.aiDomain||C_DOMAIN)}</textarea></label>
       <details><summary class="hint" style="cursor:pointer">Type the key on this device instead (overrides Apps Script)</summary><div class="stack" style="margin-top:10px">
       <label class="stack" style="gap:6px"><span class="eyebrow">Gemini API key · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">AI Studio</a></span><input type="password" id="gemKey" autocomplete="off" placeholder="AIza…" value="${esc(cfg.gemKey||'')}" class="spk-in"></label>
+      <label class="stack" style="gap:6px"><span class="eyebrow">Free-tier Gemini key (tried first)</span><input type="password" id="gemFreeKey" autocomplete="off" placeholder="AIza…" value="${esc(cfg.gemFreeKey||'')}" class="spk-in"></label>
       <p class="hint" style="margin:0">Leave empty to use the Apps Script key. The key is never synced and never stored in the sheet.</p></div></details>
       <p class="hint" style="margin:0">Gemini hears the audio, so Mode 3 also checks pronunciation and intonation. With a paid Gemini project Google does not use your inputs for training; on free tiers it may, so keep real deal details out. Restrict the key in Google Cloud to the Generative Language API and to this site's address.</p></div>`;
     return _set().replace(/<\/div>\s*$/, card+'</div>'); }; }
@@ -2635,7 +2636,7 @@ function spkBack(){
       const tp=$('#spkTopic'); if(tp) tp.oninput=()=>{ K.scene.topic=tp.value.trim(); const e=document.querySelector('.spk-scene .eyebrow'); if(e) e.textContent='Free talk'+(K.scene.topic?' · '+K.scene.topic:''); };
       if(K?.phase==='cards' && cfg.autoSpeak && K.spoke!==K.i){ K.spoke=K.i; speak(K.items[K.i].en); }
       if(K?.phase==='rec') { cancelAnimationFrame(R.raf); recDraw(); } }
-    ['gemKey'].forEach(id=>{ const el=$('#'+id); if(el) el.onchange=()=>{ cfg[id]=el.value.trim(); LS.set(K.cfg,cfg); localStorage.removeItem(SPK.models); toast(el.value.trim()?'Key saved on this device':'Using the Apps Script key'); render(); }; });
+    ['gemKey','gemFreeKey'].forEach(id=>{ const el=$('#'+id); if(el) el.onchange=()=>{ cfg[id]=el.value.trim(); LS.set(K.cfg,cfg); localStorage.removeItem(SPK.models); localStorage.removeItem(FREE_BLOCK); toast(el.value.trim()?'Key saved on this device':'Using the Apps Script key'); render(); }; });
   }; }
 { const _back=actions.back; actions.back=()=>{ if(st.view==='speak') return spkBack(); if(st.view==='settings' && st.prev==='speak' && st.K && st.K.phase!=='start'){ return go('speak'); } _back(); }; }
 
@@ -3067,18 +3068,45 @@ spkPrompt = function(items, audio){
 // ---------- 11. AI keys: one vault for every device ----------
 // Manual keys typed in Settings win. Otherwise the app asks the Apps Script (same URL + token as sync) for the keys
 // kept in its Script Properties and caches them on this device (never synced, never in the repo).
-const aiKey = () => cfg.gemKey||cfg.vGem||'';
-const aiKeysOk = () => !!(aiKey() || syncOn());
+const aiKey = () => cfg.gemKey||cfg.vGem||'';   // paid key (see freeKey below)
+const aiKeysOk = () => !!(aiKey() || freeKey() || syncOn());
 async function ensureKeys(force=false){
   if(!syncOn()) return;
-  if(!force && cfg.vAt && Date.now()-cfg.vAt<3*DAY && aiKey()) return;
+  if(!force && cfg.vAt && Date.now()-cfg.vAt<3*DAY && (aiKey()||freeKey())) return;
   try{ const r=await syncPost({action:'keys'});
     if(r.ok && r.gemini!==undefined){
       if(r.gemini!==cfg.vGem) localStorage.removeItem(SPK.models);
-      cfg.vGem=r.gemini||''; cfg.vAt=Date.now(); LS.set(K.cfg,cfg); }
+      if((r.geminiFree||'')!==(cfg.vGemFree||'')) localStorage.removeItem(FREE_BLOCK);
+      cfg.vGem=r.gemini||''; cfg.vGemFree=r.geminiFree||''; cfg.vAt=Date.now(); LS.set(K.cfg,cfg); }
   }catch(e){ /* offline or old script without the keys action: keep what we have */ }
 }
 const fromVault = () => !cfg.gemKey && !!cfg.vGem;
+// ---- 11b. Free tier first: every text and audio call tries the free key on the same model, then the paid key ----
+// Free quotas are per model and per project: RPM resets each minute, RPD at midnight Pacific. A model that hit its
+// daily cap on the free key is skipped until the reset, so later calls go straight to paid without a wasted request.
+// In the EEA, UK and Switzerland Google applies the paid-service data terms to free quota too (no training on inputs).
+const freeKey = () => cfg.gemFreeKey||cfg.vGemFree||'';
+const FREE_BLOCK = 'bet3.freeBlock';   // { model|'*': until ms }
+function ptMidnight(){ const now=new Date(), pt=new Date(now.toLocaleString('en-US',{timeZone:'America/Los_Angeles'}));
+  return now.getTime() + (86400e3 - (pt.getHours()*3600e3 + pt.getMinutes()*60e3 + pt.getSeconds()*1e3)) + 60e3; }
+const freeBlocked = m => { const B=LS.get(FREE_BLOCK,{}), t=Date.now(); return (B['*']||0)>t || (B[m]||0)>t; };
+function freeBlock(m, until){ const B=LS.get(FREE_BLOCK,{}), t=Date.now(); Object.keys(B).forEach(k=>{ if(B[k]<t) delete B[k]; }); B[m]=until; LS.set(FREE_BLOCK,B); }
+// Same signature as fetch for generateContent; the returned Response carries r._tier = 'free' | 'paid'.
+async function gemFetch(m, body, paidKey){
+  const fk=freeKey(), url=`${GEM}/models/${m}:generateContent`, init=k=>({ method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':k}, body });
+  if(fk && fk!==paidKey && !freeBlocked(m)){
+    try{ const r=await fetch(url,init(fk));
+      if(r.ok){ r._tier='free'; return r; }
+      const msg=await r.clone().text();
+      if(r.status===429) freeBlock(m, /per ?day|PerDay|RequestsPerDay|limit: ?0\b/i.test(msg) ? ptMidnight() : Date.now()+65e3);
+      else if(r.status===401||r.status===403||(r.status===400&&/API key/i.test(msg))) freeBlock('*', Date.now()+6*3600e3);   // bad free key: paid only for 6 h
+      else if(r.status===404) freeBlock(m, Date.now()+7*86400e3);   // model not offered on the free project
+      if(!paidKey){ r._tier='free'; return r; }   // free key only: let the caller's retry logic see the real error
+    }catch(e){ if(!paidKey) throw e; }
+  }
+  if(!paidKey) throw new SpkFatal('Free Gemini quota is used up and no paid key is set.');
+  const r=await fetch(url,init(paidKey)); r._tier='paid'; return r;
+}
 // Thinking costs output tokens and time. Drills need little of it; the speech audit keeps the model default.
 function thinkCfg(m, lvl){
   if(!lvl) return {};
@@ -3093,7 +3121,7 @@ async function aiJSON(P, { temp=0.5, max=8000, think='low', label='', kind='eval
   const errs=[];
   for(const p of order){
     for(let pass=0; pass<2; pass++){
-      const key=aiKey(p); if(!key) break;
+      const key=aiKey(p); if(!key && !freeKey()) break;
       try{ return await gemText(key,P,{temp,max,think,label,kind}); }
       catch(e){
         if(e instanceof SpkFatal && pass===0 && fromVault() && syncOn()){ await ensureKeys(true); continue; }   // key rotated in the vault
@@ -3103,18 +3131,17 @@ async function aiJSON(P, { temp=0.5, max=8000, think='low', label='', kind='eval
   throw new Error(errs.join(' | ') || 'No API key. Connect sync or add a key in Settings.');
 }
 async function gemText(key, P, { temp, max, think, label, kind }){
-  const models=pickModels(await gemModels(key), kind); let last='';
+  const models=pickModels(await gemModels(key||freeKey()), kind); let last='';
   for(const m of models){
     let noThink=false;
     for(let attempt=0; attempt<3; attempt++){
       coachStep(`${label}Gemini · ${m}${attempt?' · retry '+attempt:''}`);
       let r;
-      try{ r=await fetch(`${GEM}/models/${m}:generateContent`,{ method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
-        body:JSON.stringify({ systemInstruction:{parts:[{text:P.sys}]}, contents:[{role:'user',parts:[{text:P.user}]}],
-          generationConfig:{ responseMimeType:'application/json', temperature:temp, maxOutputTokens:max, ...(noThink?{}:thinkCfg(m,think)) } }) }); }
+      try{ r=await gemFetch(m, JSON.stringify({ systemInstruction:{parts:[{text:P.sys}]}, contents:[{role:'user',parts:[{text:P.user}]}],
+          generationConfig:{ responseMimeType:'application/json', temperature:temp, maxOutputTokens:max, ...(noThink?{}:thinkCfg(m,think)) } }), key); }
       catch(e){ last='network'; await sleep(1200); continue; }
       if(r.ok){ const j=await r.json(), c=j.candidates?.[0], txt=(c?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
-        trackUsage(m,kind,j.usageMetadata);
+        trackUsage(m,kind,j.usageMetadata,r._tier);
         try{ const out=parseJSON(txt); out._provider='Gemini · '+m; return out; }catch(e){ last=`${m}: ${c?.finishReason||'bad JSON'}`; break; } }
       const body=await r.text(); last=`${m}: HTTP ${r.status}`;
       if(r.status===401||r.status===403) throw new SpkFatal('Gemini rejected the key.');
@@ -3458,7 +3485,7 @@ actions.copySetup = () => { if(!syncOn()) return toast('Connect sync first.'); c
   try{ const v=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(m[1]))))); if(v.u && v.t){ cfg.syncUrl=v.u; cfg.syncToken=v.t; cfg.vAt=0; LS.set(K.cfg,cfg); setTimeout(()=>toast('This device is connected. Syncing…'),400); } }catch(e){ toast('The setup link is damaged.'); }
   history.replaceState(null,'',location.pathname+location.search); })();
 
-actions.vaultRefresh = async () => { cfg.vAt=0; await ensureKeys(true); render(); toast(cfg.vGem?'Key loaded from Apps Script':'No keys found. Add GEMINI_KEY in Script Properties and redeploy.'); };
+actions.vaultRefresh = async () => { cfg.vAt=0; await ensureKeys(true); render(); toast(cfg.vGem||cfg.vGemFree?`Keys loaded from Apps Script${cfg.vGemFree?' (free + paid)':''}`:'No keys found. Add GEMINI_KEY in Script Properties and redeploy.'); };
 // After sync is saved, fetch the keys right away
 { const _ss=actions.saveSync; actions.saveSync=async()=>{ await _ss(); cfg.vAt=0; await ensureKeys(true); if(st.view==='settings') render(); }; }
 
@@ -3496,11 +3523,21 @@ function pickModels(list, kind){
   list.forEach(n=>{ if(!out.includes(n)) out.push(n); });
   return out.slice(0,5);
 }
-function trackUsage(m, kind, u){
+function trackUsage(m, kind, u, tier){
   if(!u) return; const pr=priceOf(m), audio=(u.promptTokensDetails||[]).filter(x=>x.modality==='AUDIO').reduce((a,x)=>a+(x.tokenCount||0),0);
   const usd=((u.promptTokenCount||0)-audio)/1e6*pr[0] + audio/1e6*pr[1] + ((u.candidatesTokenCount||0)+(u.thoughtsTokenCount||0))/1e6*pr[2];
+  if(tier==='free'){ addFree(kind, usd); return; }
   addUsage(kind, usd);
 }
+// Free calls cost nothing; we keep what they would have cost on the paid key, to show the real saving.
+function addFree(kind, usd){
+  const mo=today().slice(0,7), F=LS.get('bet3.free',{}); if(F.mo!==mo){ F.mo=mo; F.n=0; F.saved=0; F.k={}; }
+  F.n++; F.saved+=usd; F.k[kind]=(F.k[kind]||0)+1; LS.set('bet3.free',F);
+}
+function freeLine(){ const F=LS.get('bet3.free',{}); if(!freeKey()) return '';
+  if(F.mo!==today().slice(0,7)||!F.n) return '<p class="hint" style="margin:4px 0 0">Free tier: no free calls this month yet.</p>';
+  const U=LS.get('bet3.usage',{}), paidN=U.mo===F.mo?Object.values(U.n||{}).reduce((a,b)=>a+b,0):0;
+  return `<p class="hint" style="margin:4px 0 0">Free tier, ${F.mo}: <b>${F.n}</b> calls (${Math.round(F.n/(F.n+paidN)*100)}% of all), saved about <b>$${F.saved.toFixed(3)}</b>.</p>`; }
 function addUsage(kind, usd){
   const mo=today().slice(0,7), U=LS.get('bet3.usage',{}); if(U.mo!==mo){ U.prev=U.mo?{mo:U.mo,usd:U.usd}:U.prev; U.mo=mo; U.usd=0; U.n={}; U.c={}; }
   U.usd+=usd; U.n[kind]=(U.n[kind]||0)+1; U.c[kind]=(U.c[kind]||0)+usd; LS.set('bet3.usage',U);
@@ -4973,7 +5010,7 @@ function c4Judge(input, targets){
   return { verdict:best.sc===2?'right':best.sc===1?'close':'wrong', target:best.t };
 }
 async function c4Listen(blob, mime, it, s){
-  await ensureKeys(); const key=aiKey(); if(!key) throw new Error('No Gemini key. Connect sync or add a key in Settings > AI coach.');
+  await ensureKeys(); const key=aiKey(); if(!key && !freeKey()) throw new Error('No Gemini key. Connect sync or add a key in Settings > AI coach.');
   const tg=c4Targets(it,s);
   const sys='You check one spoken answer in a phrase-recall drill. The learner (Russian native speaker, B2+ English) saw a Russian cue and had to say an English phrase from memory.\n'+
     '1) heard: write down exactly what the learner said in English, word for word, without correcting anything. Leave out fillers (uh, um) and false starts that the learner repaired.\n'+
@@ -4981,16 +5018,15 @@ async function c4Listen(blob, mime, it, s){
     '3) note_ru: one short sentence in Russian on what differed. Empty if right.\n'+
     'Return only JSON: {"heard":"...","verdict":"right|close|wrong","note_ru":"..."}';
   const user=`Russian cue: ${it.ru}\nAccepted answers:\n- ${tg.join('\n- ')}`;
-  const models=pickModels(await gemModels(key),'chk'); let data64=await b64(blob), mt=mime||'audio/webm', wavTried=false, last='';
+  const models=pickModels(await gemModels(key||freeKey()),'chk'); let data64=await b64(blob), mt=mime||'audio/webm', wavTried=false, last='';
   for(const m of models){
     for(let attempt=0; attempt<2; attempt++){
       let r;
-      try{ r=await fetch(`${GEM}/models/${m}:generateContent`,{ method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':key},
-        body:JSON.stringify({ systemInstruction:{parts:[{text:sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mt,data:data64}},{text:user}]}],
-          generationConfig:{ responseMimeType:'application/json', temperature:0, maxOutputTokens:400 } }) }); }
+      try{ r=await gemFetch(m, JSON.stringify({ systemInstruction:{parts:[{text:sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mt,data:data64}},{text:user}]}],
+          generationConfig:{ responseMimeType:'application/json', temperature:0, maxOutputTokens:400 } }), key); }
       catch(e){ last='network'; await sleep(800); continue; }
       if(r.ok){ const j=await r.json(), c=j.candidates?.[0], txt=(c?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
-        trackUsage(m,'chk',j.usageMetadata);
+        trackUsage(m,'chk',j.usageMetadata,r._tier);
         try{ const o=parseJSON(txt); const loc=o.heard?c4Judge(o.heard,tg):null;
           const rank={wrong:0,close:1,right:2}, v=loc && rank[loc.verdict]>(rank[o.verdict]??0) ? loc.verdict : (o.verdict in rank ? o.verdict : 'wrong');
           return { heard:String(o.heard||''), verdict:v, note:v==='right'?'':String(o.note_ru||''), target:(loc||c4Judge(o.heard||'',tg)).target }; }
