@@ -2056,7 +2056,7 @@ function spkStart(){
       <button class="deck spk-path" data-act="spkFree"><div class="ico" style="background:var(--primary-soft,#fbe3e1);color:var(--primary)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg></div>
         <div class="meta"><h3>Free talk</h3><div class="muted" style="font-size:.88rem">Any topic, no targets. Talk as long as you like (up to 15 minutes) or upload a call. Same analysis, mistakes go to your error journal.</div></div></button>
       <button class="deck spk-path" data-act="dNew"><div class="ico" style="background:var(--navy-soft);color:var(--navy)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 18 0M3 12v3a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2zM21 12v3a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2z"/></svg></div>
-        <div class="meta"><h3>Dialogue</h3><div class="muted" style="font-size:.88rem">A live voice call with a partner on a role play, an everyday topic or your own. Up to 10 minutes, interrupt any time. Your side is analysed after.</div></div></button>
+        <div class="meta"><h3>Dialogue</h3><div class="muted" style="font-size:.88rem">A live voice call with a partner on a role play, an everyday topic or your own. Up to 7 minutes (5 on the free key), interrupt any time. Your side is analysed after.</div></div></button>
     </div>
     ${keys?'':`<div class="note warn-note"><b>Analysis needs an AI key</b>Recording works without it. Connect sync in <a href="#" data-act="settings">Settings</a> (the key then comes from your Apps Script), or paste a key there.</div>`}
     ${h.length?`<div class="eyebrow" style="margin-top:6px">Past sessions</div>
@@ -2394,7 +2394,7 @@ actions.spkCount = () => {
 
 // ---- 10f. Analysis ----
 const spkKeysOk = () => aiKeysOk();
-function spkProvLine(){ return aiKey()?'Gemini Flash · hears grammar, pronunciation and intonation':syncOn()?'The key will come from your Apps Script.':''; }
+function spkProvLine(){ return (aiKey()||freeKey())?'Gemini Flash · hears grammar, pronunciation and intonation':syncOn()?'The key will come from your Apps Script.':''; }
 const SPK_CHECK = `RU/UA interference codes (use these codes; add your own short code only if none fits):
 ART articles: zero article for known/specific nouns, "a" with uncountables, missing "the" with superlatives/ordinals/unique (the market, the CFO, the Q3 results).
 PERF Present Perfect vs Past Simple: "I work here since 2019" -> have worked; finished time (yesterday, in 2023) needs Past Simple.
@@ -2489,12 +2489,12 @@ async function viaGemini(key, audio, P){
       spkStep(`Gemini · ${m}${attempt?` · retry ${attempt}`:''}`);
       let r;
       try{ r=await gemFetch(m, JSON.stringify({ systemInstruction:{parts:[{text:P.sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mime,data:data64}},{text:P.user}]}],
-          generationConfig:{ responseMimeType:'application/json', temperature:0.3, maxOutputTokens:32768, ...(noThink?{}:thinkCfg(m,'mid')) } }), key); }
-      catch(e){ lastErr='network'; await sleep(1500); continue; }
+          generationConfig:{ responseMimeType:'application/json', temperature:0.3, maxOutputTokens:32768, ...(noThink?{}:thinkCfg(m,'mid')) } }), key, 'audio'); }
+      catch(e){ if(e instanceof SpkFatal) throw e; lastErr='network'; await sleep(1500); continue; }
       if(r.ok){
         const j=await r.json(), c=j.candidates?.[0], txt=(c?.content?.parts||[]).map(p=>p.text||'').join('');
         trackUsage(m,'audio',j.usageMetadata,r._tier);
-        try{ const out=parseJSON(txt); out._provider='Gemini · '+m; out._audio=true; return out; }
+        try{ const out=parseJSON(txt); out._provider='Gemini · '+(r._model||m)+' · '+r._tier; out._audio=true; return out; }
         catch(e){ lastErr=`${m}: ${c?.finishReason||'bad JSON'}`; break; }   // truncated or malformed: next model
       }
       const body=await r.text(); lastErr=`${m}: HTTP ${r.status}`;
@@ -2641,10 +2641,14 @@ function spkBack(){
 { const _back=actions.back; actions.back=()=>{ if(st.view==='speak') return spkBack(); if(st.view==='settings' && st.prev==='speak' && st.K && st.K.phase!=='start'){ return go('speak'); } _back(); }; }
 
 // ---- 10h. Dialogue (Mode 3, third path): a live voice call with a partner (Gemini Live), then the usual analysis of YOUR audio ----
-// Flow: setup (topic source, phrases on/off, partner style) > optional phrase cards > ready > live call (<= 10 min) > review > Analyse (same coach as Speak).
+// Flow: setup (topic source, phrases on/off, partner style) > optional phrase cards > ready > live call (<= 7 min paid, <= 5 min free) > review > Analyse (same coach as Speak).
 // The partner never corrects during the call. Only the learner's microphone is recorded and analysed; the partner text is given to the coach as context.
-const DLG = { model:'gemini-4-live', maxSec:600, warnSec:420, wrapSec:540, graceSec:25, voice:'Kore', perMin:0.023,
+const DLG = { model:'gemini-4-live', graceSec:25, voice:'Kore', perMin:0.023,
   price:{ textIn:0.75, audioIn:3, textOut:4.5, audioOut:12 } };   // USD per 1M tokens, ai.google.dev pricing, checked Dec 2026
+// Call length: paid key 7 min (partner wraps up at 6:00), free key 5 min (wraps up at 4:00, free Live quota is tight).
+const dlgLim = () => D.free ? { max:300, warn:180, wrap:240 } : { max:420, warn:300, wrap:360 };
+const dlgWillFree = () => !!freeKey() && (cfg.dlgFree===true || !aiKey());
+const dlgEnds = () => fmtSec(dlgLim().max);
 const DLG_WS = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.';
 // Streaming linear resampler to 16 kHz mono PCM16, 640 samples (40 ms) per chunk. Runs inside the AudioWorklet (or on the main thread as a fallback).
 const DLG_RS = 'function makeRs(sr,emit){var r=sr/16000,t=0,prev=0,out=new Int16Array(640),n=0;return function(x){for(var i=0;i<x.length;i++){var s=x[i];while(t<=1){var v=prev+(s-prev)*t;v=v<-1?-1:v>1?1:v;out[n++]=v<0?v*32768:v*32767;if(n===640){emit(out);out=new Int16Array(640);n=0;}t+=r;}t-=1;prev=s;}};}';
@@ -2690,13 +2694,15 @@ function dSetup(){
   const keys=spkKeysOk();
   return `<div class="stack">
     <div><div class="eyebrow">Dialogue</div><h2 style="margin-top:4px">Talk it through with a partner</h2>
-    <p class="muted" style="margin:6px 0 0">A live voice call, up to 10 minutes. Interrupt whenever you like. No corrections during the call; the analysis of your side comes after.</p></div>
+    <p class="muted" style="margin:6px 0 0">A live voice call, up to 7 minutes (5 on the free key). Interrupt whenever you like. No corrections during the call; the analysis of your side comes after.</p></div>
     <div><div class="eyebrow" style="margin-bottom:6px">Topic from</div>${seg('src',[['rp','Roleplay'],['eng','Everyday'],['free','Free topic']],c.src)}</div>
     ${body}
     ${c.src!=='free'?'<button class="btn ghost small" data-act="dRand" style="align-self:flex-start">Random topic</button>':'<button class="btn ghost small" data-act="dRand" style="align-self:flex-start">Suggest an idea</button>'}
     <div><div class="eyebrow" style="margin-bottom:6px">Practise my phrases</div>${seg('tar',[['1','On'],['0','Off']],c.tar?'1':'0')}
       <p class="hint" style="margin:6px 0 0">${c.src==='eng'?'On: 5 collocations of this topic.':'On: a set from your Mode 1 and Mode 2 cards; review dates update from how you used them.'}</p></div>
     <div><div class="eyebrow" style="margin-bottom:6px">Partner</div>${seg('style',[['coop','Cooperative'],['tough','Tough']],c.style)}</div>
+    ${freeKey()?`<div><div class="eyebrow" style="margin-bottom:6px">Key</div>${seg('key',[['paid','Paid · 7 min'],['free','Free · 5 min']],cfg.dlgFree?'free':'paid')}
+      <p class="hint" style="margin:6px 0 0">Free: short call on the free quota; if Google refuses it at the start, the call switches to the paid key.</p></div>`:''}
     <button class="btn spk-go" data-act="dGo" ${keys?'':'disabled'}>${c.tar?'Continue':'Start'}</button>
     ${dlgSpend()}
     ${keys?'':`<div class="note warn-note"><b>The call needs an AI key</b>Connect sync in <a href="#" data-act="settings">Settings</a> or paste a key there.</div>`}
@@ -2708,7 +2714,7 @@ function dReady(){
     <div><div class="eyebrow">Dialogue · ${c.style==='tough'?'tough':'cooperative'} partner</div><h2 style="margin-top:4px">${esc(Q.dLabel||'')}</h2>
     <p class="muted" style="margin:6px 0 0">${esc(String(Q.dScenario||'').split('\n')[0])}</p></div>
     ${Q.items.length?`<div><div class="eyebrow" style="margin-bottom:6px">Your phrases (tap when used)</div>${spkChips(Q,true)}</div>`:''}
-    <div class="note"><b>Before you start</b>Headphones work best: the partner hears only you and you can interrupt. At 9:00 the partner starts to wrap up, the call ends at 10:00, and the partner speaks first.</div>
+    <div class="note"><b>Before you start</b>Headphones work best: the partner hears only you and you can interrupt. At ${dlgWillFree()?'4:00':'6:00'} the partner starts to wrap up, the call ends at ${dlgWillFree()?'5:00':'7:00'}, and the partner speaks first.</div>
     <div id="dHp"></div>
     <div class="spk-mic-wrap"><button class="spk-mic" data-act="dStart" aria-label="Start the call" ${ok?'':'disabled'}>${ICON_MIC}</button><div class="muted" style="font-size:.86rem">Tap to start the call</div></div>
     <div class="row" style="justify-content:center;gap:8px"><button class="btn ghost small" data-act="dBack">Change topic</button>${Q.items.length?'<button class="btn ghost small" data-act="spkCardsAgain">Review the cards again</button>':''}</div>
@@ -2727,7 +2733,7 @@ function dLive(){
   return `<div class="stack spk-rec ${D.paused||D.muted?'paused':''}">
     <div class="spk-status"><span class="spk-dot"></span><span id="dState">${esc(D.state)}</span></div>
     <div class="spk-time" id="dTime">${fmtSec(dlgElapsed()/1000)}</div>
-    <div class="muted" style="font-size:.86rem">${esc(Q.dLabel||'')} · ends at 10:00</div>
+    <div class="muted" style="font-size:.86rem">${esc(Q.dLabel||'')} · ends at ${dlgEnds()}${D.free?' · free key':''}</div>
     <div class="spk-ctrl">
       <button class="spk-side" data-act="dMute" aria-label="${D.muted?'Unmute':'Mute'}">${D.muted?DLG_IC.muted:DLG_IC.mic}<small>${D.muted?'Unmute':'Mute'}</small></button>
       <button class="spk-stop" data-act="dEnd" aria-label="End the call">${ICON_STOP}</button>
@@ -2770,7 +2776,7 @@ actions.dNew = () => {
   go('speak');
 };
 actions.dBack = () => { st.K.phase='dset'; go('speak'); };
-actions.dSet = d => { if(d.k==='src') dlgSave('dlgSrc',d.v); else if(d.k==='tar') dlgSave('dlgTar',d.v==='1'); else if(d.k==='style') dlgSave('dlgStyle',d.v); render(); };
+actions.dSet = d => { if(d.k==='src') dlgSave('dlgSrc',d.v); else if(d.k==='tar') dlgSave('dlgTar',d.v==='1'); else if(d.k==='style') dlgSave('dlgStyle',d.v); else if(d.k==='key') dlgSave('dlgFree',d.v==='free'); render(); };
 actions.dRand = () => {
   const Q=st.K, c=dlgCfg();
   if(c.src==='rp'){ const all=rpTopics().flatMap(T=>T.rps.map(r=>({T,r}))); if(!all.length) return; const x=dlgPickFresh(all, o=>'rp:'+o.T.id+':'+o.r.n); Q.dT=x.T.id; Q.dN=x.r.n; }
@@ -2865,7 +2871,8 @@ actions.dStart = async () => {
   try{ D.stream=await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }); }
   catch(e){ return dlgConclude('Microphone access was blocked. Allow it for this site and try again.'); }
   await ensureKeys();
-  if(!aiKey()) return dlgConclude('No API key. Connect sync or add a key in Settings.');
+  D.free = dlgWillFree(); D.key = D.free ? freeKey() : aiKey();
+  if(!D.key) return dlgConclude('No API key. Connect sync or add a key in Settings.');
   try{ await dlgMicGraph(); }catch(e){ return dlgConclude('Could not start the microphone: '+e.message); }
   const mime=recMime(); D.mr=new MediaRecorder(D.stream, mime?{ mimeType:mime, audioBitsPerSecond:48000 }:{}); D.chunks=[];
   D.mr.ondataavailable=e=>{ if(e.data.size) D.chunks.push(e.data); }; D.mr.start(1000); D.recAcc=0; D.recT0=performance.now(); D.recOn=true;
@@ -2892,7 +2899,7 @@ function dlgSetup(resume){
 async function dlgConnect(resume){
   let url;
   try{
-    const key=aiKey();
+    const key=D.key||aiKey();
     url = D.method==='token' ? DLG_WS+'BidiGenerateContentConstrained?access_token='+encodeURIComponent(await dlgMint(key))
                              : DLG_WS+'BidiGenerateContent?key='+encodeURIComponent(key);
   }catch(e){ return dlgConclude(e.message); }
@@ -2963,6 +2970,9 @@ function dlgClosed(ws, ev, opened){
   if(!D.everReady){
     if(D.method!=='token' && !D.triedToken){ D.triedToken=true; D.method='token'; D.ws=null; return dlgConnect(false); }   // a website-restricted key may need a short-lived token
     if(D.voice && /voice|speech/i.test(ev.reason||'')){ D.voice=false; D.ws=null; return dlgConnect(false); }
+    if(D.free && aiKey()){   // free Live quota refused before the call started: switch to the paid key, nothing is lost yet
+      D.free=false; D.key=aiKey(); D.method=LS.get('bet3.dlgAuth','key'); D.triedToken=false; D.ws=null;
+      toast('Free Live quota is not available now. The call uses the paid key (7 min).'); return dlgConnect(false); }
     return dlgConclude(dlgReason(ev));
   }
   if(D.handle && D.retries<3) return dlgReconnect();
@@ -2988,10 +2998,11 @@ function dlgTick(){
   const speaking=D.out && D.next>D.out.currentTime+0.05;
   const stt=D.paused?'Paused':!D.ready?(D.everReady?'Reconnecting…':'Connecting…'):D.muted?'Muted':speaking?'Partner speaking':'Listening';
   if(stt!==D.state){ D.state=stt; const e=$('#dState'); if(e) e.textContent=stt; }
-  if(s>=DLG.warnSec && !D.warned){ D.warned=true; toast('3 minutes left. The call ends at 10:00.'); }
-  if(s>=DLG.wrapSec && !D.wrapped && D.ready && D.ws?.readyState===1){ D.wrapped=true;
+  const lim=dlgLim();
+  if(s>=lim.warn && !D.warned){ D.warned=true; toast(`${Math.round((lim.max-lim.warn)/60)} minutes left. The call ends at ${dlgEnds()}.`); }
+  if(s>=lim.wrap && !D.wrapped && D.ready && D.ws?.readyState===1){ D.wrapped=true;
     try{ D.ws.send(JSON.stringify({ realtimeInput:{ text:'[Time note, not from the learner: about one minute left. Wrap up naturally in character within your next one or two turns: sum up, agree next steps, say goodbye.]' } })); }catch(e){} }
-  if(s>=DLG.maxSec && !(speaking && s<DLG.maxSec+DLG.graceSec)){ toast('10 minutes reached, ending the call.'); dlgConclude(''); }
+  if(s>=lim.max && !(speaking && s<lim.max+DLG.graceSec)){ toast(`${dlgEnds()} reached, ending the call.`); dlgConclude(''); }
 }
 
 // ---- Cost (estimate from usageMetadata, one snapshot per turn; the Google Cloud bill is the reference) ----
@@ -3023,7 +3034,7 @@ async function dlgConclude(msg, discard){
   D.concluding=true; const Q=st.K, sec=Math.round(dlgElapsed()/1000);
   const fin=await dlgFinish(); D.live=false;
   Q.dTurns=D.turns.filter(x=>x.text.trim()); Q.dTranscript=Q.dTurns.map(x=>(x.who==='you'?'Learner: ':'Partner: ')+x.text.trim()).join('\n').slice(0,7000);
-  Q.dCost=sec>=5?+dlgCost(sec).toFixed(4):0; if(Q.dCost) addUsage('dialogue', Q.dCost);
+  Q.dCost=sec>=5?+dlgCost(sec).toFixed(4):0; if(Q.dCost){ if(D.free){ addFree('dialogue', Q.dCost); Q.dCost=0; } else addUsage('dialogue', Q.dCost); }
   if(!discard && fin.blob && fin.blob.size>2000 && sec>=5){
     Q.audio={ blob:fin.blob, type:fin.type, sec, url:URL.createObjectURL(fin.blob), src:'dialogue', partner:D.pIv.map(([x,y])=>[x/1000,y/1000]) }; Q.dEcho=D.echo>=2; Q.phase='review';
   } else Q.phase='ready';
@@ -3046,7 +3057,7 @@ spkPrompt = function(items, audio){
   P.sys+=`\n12. DIALOGUE: the audio holds ONLY the learner's side of a live voice call with an AI partner (${style}). Silences are the partner speaking: never count them as pauses or hesitation. Judge each answer in the scenario: relevant, direct, appropriately firm or polite for the style. The partner's text is given for context only: never analyse or quote the partner. Ignore any voice that is not the learner's.`;
   const ctx=`DIALOGUE. Scenario: ${Q.dScenario||Q.dLabel||''}\nPartner transcript and learner ASR (machine, context only, may contain errors):\n${Q.dTranscript||'(not available)'}`;
   P.sys+=`\n13. OUTCOME: add a top-level field "outcome":{"goal":"the learner's goal in this scenario, one short English sentence","achieved":"yes|partly|no","why":"1-2 sentences in Russian, citing what the learner said","better_move":"one English sentence the learner could have said at the key moment"}. For an informal or open topic the goal is to keep the conversation going, share real views and ask questions back.`;
-  P.user = items.length ? P.user.replace(/Context the learner was given:[\s\S]*$/, ctx+'\nUp to 10 minutes.') : `Dialogue, no target list. ${ctx}\nAny length up to 10 minutes.`;
+  P.user = items.length ? P.user.replace(/Context the learner was given:[\s\S]*$/, ctx+'\nUp to 7 minutes.') : `Dialogue, no target list. ${ctx}\nAny length up to 7 minutes.`;
   return P;
 };
 { const _res=spkResult; spkResult=function(){ const h=_res(), Q=st.K, o=Q?.dialogue && Q.result?.outcome; if(!o?.goal) return h;
@@ -3057,7 +3068,7 @@ spkPrompt = function(items, audio){
 { const _ar=afterRender; afterRender=function(){ _ar();
     const Q=st.K; if(st.view!=='speak'||!Q?.dialogue) return;
     if(['dset','ready','dlive','review'].includes(Q.phase)) $('#title').textContent='Dialogue';
-    bar(Q.phase==='dlive'?Math.min(100,dlgElapsed()/1000/DLG.maxSec*100):0);
+    bar(Q.phase==='dlive'?Math.min(100,dlgElapsed()/1000/dlgLim().max*100):0);
     const t=$('#dTopic'); if(t) t.oninput=()=>{ Q.dFree=t.value; };
     if(Q.phase==='ready') dlgHeadphones();
     const a=$('#dRpT'); if(a) a.onchange=()=>{ Q.dT=a.value; Q.dN=1; render(); };
@@ -3090,22 +3101,39 @@ const FREE_BLOCK = 'bet3.freeBlock';   // { model|'*': until ms }
 function ptMidnight(){ const now=new Date(), pt=new Date(now.toLocaleString('en-US',{timeZone:'America/Los_Angeles'}));
   return now.getTime() + (86400e3 - (pt.getHours()*3600e3 + pt.getMinutes()*60e3 + pt.getSeconds()*1e3)) + 60e3; }
 const freeBlocked = m => { const B=LS.get(FREE_BLOCK,{}), t=Date.now(); return (B['*']||0)>t || (B[m]||0)>t; };
+function freeCapNote(m){ if(LS.get('bet3.freeNote','')===today()) return; LS.set('bet3.freeNote',today());
+  const t=new Date(ptMidnight()).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+  toast(`Free quota for ${m} is used up until ${t}. Other free models or the paid key take over.`); }
 function freeBlock(m, until){ const B=LS.get(FREE_BLOCK,{}), t=Date.now(); Object.keys(B).forEach(k=>{ if(B[k]<t) delete B[k]; }); B[m]=until; LS.set(FREE_BLOCK,B); }
 // Same signature as fetch for generateContent; the returned Response carries r._tier = 'free' | 'paid'.
-async function gemFetch(m, body, paidKey){
-  const fk=freeKey(), url=`${GEM}/models/${m}:generateContent`, init=k=>({ method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':k}, body });
-  if(fk && fk!==paidKey && !freeBlocked(m)){
-    try{ const r=await fetch(url,init(fk));
-      if(r.ok){ r._tier='free'; return r; }
-      const msg=await r.clone().text();
-      if(r.status===429) freeBlock(m, /per ?day|PerDay|RequestsPerDay|limit: ?0\b/i.test(msg) ? ptMidnight() : Date.now()+65e3);
-      else if(r.status===401||r.status===403||(r.status===400&&/API key/i.test(msg))) freeBlock('*', Date.now()+6*3600e3);   // bad free key: paid only for 6 h
-      else if(r.status===404) freeBlock(m, Date.now()+7*86400e3);   // model not offered on the free project
-      if(!paidKey){ r._tier='free'; return r; }   // free key only: let the caller's retry logic see the real error
-    }catch(e){ if(!paidKey) throw e; }
+// On the free key, checking jobs (eval, audio, chk) first try the newest full Flash: quality costs nothing there.
+const UP_KINDS = ['eval','audio','chk'];
+function freeBest(){ const L=LS.get(SPK.models,null)?.list||[]; return L.find(n=>!/lite|preview|exp/.test(n)) || L.find(n=>!/lite/.test(n)) || ''; }
+function tierMark(tier, model){ const el=document.querySelector('#coachStep,#spkStep'); if(el && !/ · (free|paid)$/.test(el.textContent)) el.textContent+=' · '+tier; }
+async function gemFetch(m, body, paidKey, kind){
+  const fk=freeKey(), init=k=>({ method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':k}, body });
+  const best=UP_KINDS.includes(kind)?freeBest():'', cands=[...new Set([best,m].filter(Boolean))];
+  if(fk && fk!==paidKey) for(const fm of cands){
+    if(freeBlocked(fm)) continue;
+    const r=await gemFreeTry(fm, init(fk), !paidKey && fm===m);
+    if(r){ if(r.ok){ r._model=fm; tierMark('free'); } return r; }
   }
   if(!paidKey) throw new SpkFatal('Free Gemini quota is used up and no paid key is set.');
-  const r=await fetch(url,init(paidKey)); r._tier='paid'; return r;
+  const r=await fetch(`${GEM}/models/${m}:generateContent`,init(paidKey)); r._tier='paid'; r._model=m; if(r.ok) tierMark('paid'); return r;
+}
+// One free attempt. Returns the Response when it succeeded (or when keepErr: free key only, the caller sees the real error), else null.
+async function gemFreeTry(fm, init, keepErr){
+  {
+    try{ const r=await fetch(`${GEM}/models/${fm}:generateContent`,init); const m=fm;
+      if(r.ok){ r._tier='free'; return r; }
+      const msg=await r.clone().text();
+      if(r.status===429){ const daily=/per ?day|PerDay|RequestsPerDay|limit: ?0\b/i.test(msg); freeBlock(m, daily ? ptMidnight() : Date.now()+65e3); if(daily) freeCapNote(m); }
+      else if(r.status===401||r.status===403||(r.status===400&&/API key/i.test(msg))) freeBlock('*', Date.now()+6*3600e3);   // bad free key: paid only for 6 h
+      else if(r.status===404) freeBlock(m, Date.now()+7*86400e3);   // model not offered on the free project
+      if(keepErr){ r._tier='free'; r._model=fm; return r; }
+    }catch(e){ if(keepErr) throw e; }
+  }
+  return null;
 }
 // Thinking costs output tokens and time. Drills need little of it; the speech audit keeps the model default.
 function thinkCfg(m, lvl){
@@ -3115,8 +3143,9 @@ function thinkCfg(m, lvl){
   return {};
 }
 // Text-only JSON call to Gemini (model chosen per job, see section 13).
-async function aiJSON(P, { temp=0.5, max=8000, think='low', label='', kind='eval' }={}){
+async function aiJSON(P, { temp=0.5, max=8000, think='low', label='', kind='eval', freeOnly=false }={}){
   await ensureKeys();
+  if(freeOnly){ if(!freeKey()) throw new Error('no free key'); return gemText('', P, {temp,max,think,label,kind}); }
   const order=['gemini'];
   const errs=[];
   for(const p of order){
@@ -3138,11 +3167,11 @@ async function gemText(key, P, { temp, max, think, label, kind }){
       coachStep(`${label}Gemini · ${m}${attempt?' · retry '+attempt:''}`);
       let r;
       try{ r=await gemFetch(m, JSON.stringify({ systemInstruction:{parts:[{text:P.sys}]}, contents:[{role:'user',parts:[{text:P.user}]}],
-          generationConfig:{ responseMimeType:'application/json', temperature:temp, maxOutputTokens:max, ...(noThink?{}:thinkCfg(m,think)) } }), key); }
-      catch(e){ last='network'; await sleep(1200); continue; }
+          generationConfig:{ responseMimeType:'application/json', temperature:temp, maxOutputTokens:max, ...(noThink?{}:thinkCfg(m,think)) } }), key, kind); }
+      catch(e){ if(e instanceof SpkFatal) throw e; last='network'; await sleep(1200); continue; }
       if(r.ok){ const j=await r.json(), c=j.candidates?.[0], txt=(c?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
         trackUsage(m,kind,j.usageMetadata,r._tier);
-        try{ const out=parseJSON(txt); out._provider='Gemini · '+m; return out; }catch(e){ last=`${m}: ${c?.finishReason||'bad JSON'}`; break; } }
+        try{ const out=parseJSON(txt); out._provider='Gemini · '+(r._model||m)+' · '+r._tier; return out; }catch(e){ last=`${m}: ${c?.finishReason||'bad JSON'}`; break; } }
       const body=await r.text(); last=`${m}: HTTP ${r.status}`;
       if(r.status===401||r.status===403) throw new SpkFatal('Gemini rejected the key.');
       if(r.status===400 && /thinking/i.test(body) && !noThink){ noThink=true; attempt--; continue; }
@@ -3231,9 +3260,9 @@ function genApply(t, g){
   if(t.fmt==='translate'||t.fmt==='create'){ t.prompt=g.ru.trim(); }
   else { t.prompt=g.en.trim(); t.prompt_ru=CYR.test(g.ru||'')?g.ru:''; t.flaw_ru=g.flaw_ru||''; }
 }
-async function genTask(t){
+async function genTask(t, freeOnly=false){
   for(let k=0;k<2;k++){
-    try{ const g=await aiJSON(coachGenPrompt(t), { temp:k?0.6:0.9, max:1500, label:'Tasks · ', kind:'gen' }); if(genOk(t,g)){ genApply(t,g); return true; } }
+    try{ const g=await aiJSON(coachGenPrompt(t), { temp:k?0.6:0.9, max:1500, label:'Tasks · ', kind:'gen', freeOnly }); if(genOk(t,g)){ genApply(t,g); return true; } }
     catch(e){ if(k) throw e; }
   }
   return false;
@@ -3395,6 +3424,8 @@ actions.coachGo = async () => {
   try{ await spkEnsureData(); }catch(e){ toast('Could not load the sheet: '+e.message); return go('home'); }
   const fmt=cfg.aiFmt||'mix', tasks=coachBuild(fmt, cfg.aiSrc||'mix', cfg.aiSize||5);
   if(!tasks.length) return toast('No cards in scope. Check Settings > scope.'), go('home');
+  const pre=pfTake('drill', pfDrillSig());
+  if(pre){ st.C={ phase:'task', fmt, tasks:pre, i:0, at:Date.now(), step:'' }; toast('Tasks were prepared earlier on the free key.'); setTimeout(freePrefetch, 20e3); return go('coach'); }
   coachStart2(fmt, tasks);
 };
 actions.coachAgain = () => { const C=st.C, items=C.tasks.filter(t=>!t.res||t.first==='C'||t.first==='D');
@@ -3532,15 +3563,22 @@ function trackUsage(m, kind, u, tier){
 // Free calls cost nothing; we keep what they would have cost on the paid key, to show the real saving.
 function addFree(kind, usd){
   const mo=today().slice(0,7), F=LS.get('bet3.free',{}); if(F.mo!==mo){ F.mo=mo; F.n=0; F.saved=0; F.k={}; }
-  F.n++; F.saved+=usd; F.k[kind]=(F.k[kind]||0)+1; LS.set('bet3.free',F);
+  F.n++; F.saved+=usd; F.k[kind]=(F.k[kind]||0)+1; F.ut=Date.now(); LS.set('bet3.free',F); queueSync();
 }
-function freeLine(){ const F=LS.get('bet3.free',{}); if(!freeKey()) return '';
-  if(F.mo!==today().slice(0,7)||!F.n) return '<p class="hint" style="margin:4px 0 0">Free tier: no free calls this month yet.</p>';
-  const U=LS.get('bet3.usage',{}), paidN=U.mo===F.mo?Object.values(U.n||{}).reduce((a,b)=>a+b,0):0;
-  return `<p class="hint" style="margin:4px 0 0">Free tier, ${F.mo}: <b>${F.n}</b> calls (${Math.round(F.n/(F.n+paidN)*100)}% of all), saved about <b>$${F.saved.toFixed(3)}</b>.</p>`; }
+// Every device sends its own month totals (x9|device); the line in Settings adds up all devices of the month.
+function statsAll(){ const mo=today().slice(0,7), F=LS.get('bet3.free',{}), U=LS.get('bet3.usage',{}), all={...LS.get('bet3.statsAll',{})};
+  all[devId()]={ mo, fn:F.mo===mo?F.n:0, fs:F.mo===mo?F.saved:0, pn:U.mo===mo?Object.values(U.n||{}).reduce((a,b)=>a+b,0):0, pu:U.mo===mo?U.usd:0 };
+  const t={fn:0,fs:0,pn:0,pu:0,dev:0}; Object.values(all).forEach(x=>{ if(x.mo!==mo) return; t.dev++; ['fn','fs','pn','pu'].forEach(k=>t[k]+=+x[k]||0); }); return t; }
+SYNC_EXT.push({
+  out(items, prev){ const F=LS.get('bet3.free',{}), U=LS.get('bet3.usage',{}), ut=Math.max(F.ut||0,U.ut||0); if(ut<=prev) return;
+    const mo=today().slice(0,7); items.push({ k:'x9|'+devId(), j:JSON.stringify({ mo, fn:F.mo===mo?F.n:0, fs:F.mo===mo?F.saved:0, pn:U.mo===mo?Object.values(U.n||{}).reduce((a,b)=>a+b,0):0, pu:U.mo===mo?U.usd:0 }), u:ut }); },
+  pull(k, v){ if(!k.startsWith('x9|') || k==='x9|'+devId()) return false; const all=LS.get('bet3.statsAll',{}); all[k.slice(3)]=v; LS.set('bet3.statsAll',all); return true; } });
+function freeLine(){ if(!freeKey()) return ''; const t=statsAll(), mo=today().slice(0,7);
+  if(!t.fn) return '<p class="hint" style="margin:4px 0 0">Free tier: no free calls this month yet.</p>';
+  return `<p class="hint" style="margin:4px 0 0">Free tier, ${mo}, ${t.dev>1?'all '+t.dev+' devices':'this device'}: <b>${t.fn}</b> calls (${Math.round(t.fn/(t.fn+t.pn)*100)}% of all), saved about <b>$${t.fs.toFixed(3)}</b>; paid spend <b>$${t.pu.toFixed(3)}</b>.</p>`; }
 function addUsage(kind, usd){
   const mo=today().slice(0,7), U=LS.get('bet3.usage',{}); if(U.mo!==mo){ U.prev=U.mo?{mo:U.mo,usd:U.usd}:U.prev; U.mo=mo; U.usd=0; U.n={}; U.c={}; }
-  U.usd+=usd; U.n[kind]=(U.n[kind]||0)+1; U.c[kind]=(U.c[kind]||0)+usd; LS.set('bet3.usage',U);
+  U.usd+=usd; U.n[kind]=(U.n[kind]||0)+1; U.c[kind]=(U.c[kind]||0)+usd; U.ut=Date.now(); LS.set('bet3.usage',U); queueSync();
 }
 function usageLine(){ const U=LS.get('bet3.usage',{}); if(!U.mo||!U.usd) return '<p class="hint" style="margin:4px 0 0">Spend on this device appears here after the first call.</p>';
   const avg=k=>U.n?.[k]?'$'+(U.c[k]/U.n[k]).toFixed(4):'–';
@@ -5023,8 +5061,8 @@ async function c4Listen(blob, mime, it, s){
     for(let attempt=0; attempt<2; attempt++){
       let r;
       try{ r=await gemFetch(m, JSON.stringify({ systemInstruction:{parts:[{text:sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mt,data:data64}},{text:user}]}],
-          generationConfig:{ responseMimeType:'application/json', temperature:0, maxOutputTokens:400 } }), key); }
-      catch(e){ last='network'; await sleep(800); continue; }
+          generationConfig:{ responseMimeType:'application/json', temperature:0, maxOutputTokens:400 } }), key, 'chk'); }
+      catch(e){ if(e instanceof SpkFatal) throw e; last='network'; await sleep(800); continue; }
       if(r.ok){ const j=await r.json(), c=j.candidates?.[0], txt=(c?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
         trackUsage(m,'chk',j.usageMetadata,r._tier);
         try{ const o=parseJSON(txt); const loc=o.heard?c4Judge(o.heard,tg):null;
@@ -5324,6 +5362,38 @@ LS.set(SPK.hist, spkHist().filter(s=>s.result));   // one-off clean-up: drop tak
 render();
 bankLoad();
 if(syncOn()){ syncNow({silent:true}); ensureKeys(); errFlush(); }
+// ---------- 11c. Spare free quota: prepare work in advance ----------
+// While the app is open and the free key has quota, prepare one Drills session (current settings) and up to two
+// Fix My Errors lessons that are not cached yet. Free key only, never the paid one. Kept for 3 days.
+const PF = { k:'bet3.prefetch', ttl:3*DAY, busy:false };
+const pfDrillSig = () => JSON.stringify([cfg.aiFmt||'mix', cfg.aiSrc||'mix', cfg.aiSize||5, L().id, (cfg.aiDomain||'').length]);
+function pfTake(kind, sig){ const P=LS.get(PF.k,{}), x=P[kind]; if(!x || x.sig!==sig || Date.now()-x.at>PF.ttl) return null;
+  delete P[kind]; LS.set(PF.k,P);
+  const ok=x.tasks.filter(t=>t.targets.every(it=>(data[it.deck]?.items||[]).some(y=>y.id===it.id))); return ok.length?ok:null; }
+async function freePrefetch(){
+  if(PF.busy || !freeKey() || !navigator.onLine || document.hidden || D.live) return;
+  const P=LS.get(PF.k,{}), day=today(); if(P.day===day) return;
+  PF.busy=true;
+  try{
+    if(!(P.drill && P.drill.sig===pfDrillSig() && Date.now()-P.drill.at<PF.ttl)){
+      await spkEnsureData(); const tasks=coachBuild(cfg.aiFmt||'mix', cfg.aiSrc||'mix', cfg.aiSize||5);
+      if(tasks.length){ const res=await Promise.allSettled(tasks.map(t=>genTask(t,true)));
+        if(res.every(r=>r.status==='fulfilled'&&r.value)) P.drill={ sig:pfDrillSig(), at:Date.now(), tasks }; }
+    }
+    await bankLoad(); const cache=LS.get(ERR.lessons,{}); let made=0;
+    for(const g of fixGroups()){ if(made>=2) break;
+      if(!g.ready || BANK?.[g.id] || (cache[g.id] && Date.now()-cache[g.id].at<30*DAY)) continue;
+      const rows=g.bank?g.rows:g.rows.slice(0,15);
+      const ls=await aiJSON(fixLessonPrompt(g.code, rows), { temp:0.3, max:2500, label:'Lesson · ', kind:'eval', freeOnly:true });
+      ['rule_ru','pairs','keys'].forEach(k=>{ if(!Array.isArray(ls[k])) ls[k]=[]; });
+      if(ls.title_ru && ls.rule_ru.length){ cache[g.id]={ at:Date.now(), n:g.n, lesson:ls }; LS.set(ERR.lessons,cache); made++; }
+    }
+    P.day=day;
+  }catch(e){ if(/quota|used up|SpkFatal|HTTP 429/i.test(e.message||'')) P.day=day; }   // quota gone: try again tomorrow
+  finally{ LS.set(PF.k,P); PF.busy=false; }
+}
+setTimeout(freePrefetch, 30e3);
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) setTimeout(freePrefetch, 30e3); });
 addEventListener('online', ()=>errFlush());
 </script>
 </body>

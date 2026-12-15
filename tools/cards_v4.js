@@ -159,8 +159,8 @@ async function c4Listen(blob, mime, it, s){
     for(let attempt=0; attempt<2; attempt++){
       let r;
       try{ r=await gemFetch(m, JSON.stringify({ systemInstruction:{parts:[{text:sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mt,data:data64}},{text:user}]}],
-          generationConfig:{ responseMimeType:'application/json', temperature:0, maxOutputTokens:400 } }), key); }
-      catch(e){ last='network'; await sleep(800); continue; }
+          generationConfig:{ responseMimeType:'application/json', temperature:0, maxOutputTokens:400 } }), key, 'chk'); }
+      catch(e){ if(e instanceof SpkFatal) throw e; last='network'; await sleep(800); continue; }
       if(r.ok){ const j=await r.json(), c=j.candidates?.[0], txt=(c?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
         trackUsage(m,'chk',j.usageMetadata,r._tier);
         try{ const o=parseJSON(txt); const loc=o.heard?c4Judge(o.heard,tg):null;
