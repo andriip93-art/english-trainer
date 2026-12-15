@@ -4124,7 +4124,7 @@ fixFinish = function(){
   Object.assign(F,{ phase:'sum', n, ok, need:Math.ceil(n*.8), promoted:{ drilled:0, fixed:0, back:0 } });
   const hist=e=>{ const h=LS.get(ERR.hist,[]); h.unshift(e); LS.set(ERR.hist, h.slice(0,30)); };
   if(F.mix){ F.mixRes=[];
-    [...new Set(base.map(t=>t.topic))].forEach(id=>{ const ls=BANK?.[id]?.lesson||{}, pass=base.filter(t=>t.topic===id).every(t=>t.res?.ok);
+    [...new Set(base.map(t=>t.topic))].forEach(id=>{ const ls=BANK?.[id]?.lesson||{}, tt=base.filter(t=>t.topic===id), miss=tt.filter(t=>!t.res?.ok).length, pass = miss===0 || (tt.length>=3 && miss<=1);   // review: one miss per rule allowed (3-7 tasks per rule = 67-86%)
       const dr=live.filter(r=>String(r.type).trim()===id && r.status==='drilled').map(r=>r.key), c=fixCard(id), stage=c?c.stage:0, m={ id, title:ls.title_ru||id, ok:pass, fixed:0, back:0, next:0 };
       if(pass && stage+1>=FIX_STEPS.length){ errSetStatus(dr,'fixed'); fixCardOff(id); m.fixed=dr.length; }
       else if(pass){ fixCardSet(id, stage+1); m.next=FIX_STEPS[stage+1]; }
