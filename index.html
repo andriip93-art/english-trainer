@@ -2373,7 +2373,7 @@ function spkCommitAt(at){
   if(s.items?.length && !s.items.filter(i=>i.deck!=='eng').every(i=>data[i.deck]?.items)) return false;   // decks not loaded yet: try again at the next render
   if(s.items?.length && !r._applied) spkApplySRS(r, s.items);
   if(!r._logged){ errLog(errFromSpeak(s.at, r, s.scene)); r._logged=true; }
-  if(!r._out){ r._out=true; dayLog('out'); }
+  if(!r._out){ r._out=true; dayLog('out'); dayLog('aud'); }
   r._state='counted'; LS.set(SPK.hist,h); return true;
 }
 function spkFlushPending(){
@@ -3701,6 +3701,25 @@ function fixGroups(){
   out.forEach(x=>x.ready=x.n>=x.min);
   return out.sort((a,b)=>(b.ready-a.ready)||(b.score-a.score));
 }
+// ---- 16a. Priority: how much a rule matters for the goal (confident C1 business English with banks, investors, the board),
+// not only how often it is broken. score = weight(severity) x ln(1 + recent frequency) x relapse x rotation.
+// · severity 3 = changes the meaning or marks the speaker as below B2 in front of a counterpart (false friends, calques, missing be,
+//   he-does, base form, no any, question order); 2 = noticeable, rarely misleading; 1 = understood without effort (articles, most prepositions).
+// · ln() damps volume: 30 article slips weigh less than 15 calques, but a rule with many errors still beats a rare one of the same tier.
+// · relapse x1.25: the rule was drilled and the error came back. Rotation x0.4: a lesson on this rule was opened in the last 3 days
+//   and not passed, so tomorrow another rule gets its turn (the spaced reviews still bring drilled rules back).
+const TOPIC_SEV = {"FF.business":3,"LEX.calques":3,"LEX.terms":3,"LEX.precise-verbs":3,"GRAM.be-missing":3,"GRAM.agreement-s":3,"GRAM.base-form":3,"GRAM.aux-do":3,"NEG.no-any":3,"QUES.direct-questions":3,"COND.if-when-present":3,"PERF.would-have-v3":3,"PERF.present-perfect":2,"GRAM.past-story":2,"COMP.verb-patterns":2,"GRAM.agreement-plural":2,"GRAM.word-form":2,"LEX.idioms":2,"LEX.make-do-take":2,"LEX.discussion":2,"WO.indirect-questions":2,"WO.adverbs":2,"FF.everyday":2,"UNC.countable":2,"GRAM.comparatives":2,"PREP.after-verbs":2,"PREP.after-nouns-adj":2,"GRAM.present-general":2,"ART.a-an-adj":1,"ART.a-an-phrases":1,"ART.country-names":1,"ART.the-specific":1,"ART.no-article":1,"ART.one-determiner":1,"PREP.place-time":1,"PREP.to-me-for-me":1,"PREP.no-preposition":1,"GRAM.adverb-ly":1,"GRAM.so-such":1,"GRAM.noun-modifiers":1,"WO.object-place":1,"LEX.time-phrases":1};
+const CODE_SEV = { FF:3, NEG:3, QUES:3, COND:3, SUBJ:3, LEX:2, CLICHE:3, GRAM:2, PERF:2, COMP:2, WO:2, UNC:2, MOD:2, REG:2, PREP:1, ART:1, PRON:1, OTHER:1 };
+const SEV_W = { 3:1, 2:.6, 1:.45 }, SEV_L = { 3:'critical', 2:'important', 1:'minor' };
+const topicSev = (id, code) => TOPIC_SEV[id] || CODE_SEV[code] || 2;
+const FIX_TRIED = 'bet3.fixTried';
+{ const _fg=fixGroups; fixGroups=function(){
+    const tried=LS.get(FIX_TRIED,{}), now=Date.now();
+    return _fg().map(g=>{ const sv=topicSev(g.id, g.code), lastDr=g.rows.filter(r=>r.status==='drilled').reduce((m,r)=>String(r.updated||r.date)>m?String(r.updated||r.date):m,'');
+        const relapse = lastDr && g.rows.some(r=>r.status==='open' && String(r.date)>lastDr) ? 1.25 : 1;
+        const cool = tried[g.id] && now-tried[g.id]<3*DAY && g.rows.some(r=>r.status!=='drilled') ? .4 : 1;
+        return { ...g, freq:g.score, sev:sv, sevL:SEV_L[sv], score:SEV_W[sv]*Math.log(1+g.score)*relapse*cool }; })
+      .sort((a,b)=>(b.ready-a.ready)||(b.score-a.score)); }; }
 // Mixed review: interleaved tasks from several topics you already drilled on an earlier day. Retrieval without knowing the rule in advance is the real test.
 function mixTopics(){
   const t=today();
@@ -3876,6 +3895,7 @@ actions.openFix = fixOpen;
 actions.fixHome = () => { st.F={phase:'start'}; go('fix'); };
 actions.fixPull = async () => { toast('Updating…'); await bankLoad(true); const ok=await errPull(); const x=LS.get('bet3.errstat',null); toast(x&&!x.ok?x.msg:ok?'Errors updated from the sheet':'Could not reach the sheet'); render(); };
 actions.fixGo = async d => {
+  { const T=LS.get(FIX_TRIED,{}); T[d.c]=Date.now(); LS.set(FIX_TRIED,T); }
   const g=fixGroups().find(x=>x.id===d.c); if(!g || !g.ready) return;
   const rows=g.bank?g.rows:g.rows.slice(0,15), cache=LS.get(ERR.lessons,{}), c=cache[d.c];
   st.F={ phase:'wait', wait:'Writing your lesson', code:d.c, cat:g.code, rows };
@@ -4145,7 +4165,7 @@ fixStart = function(){
   const gAll=fixGroups(), cat=fixCat(), gs=gAll.filter(g=>inCat(g,cat)), all=errAll(), ready=gs.filter(g=>g.ready), h=LS.get(ERR.hist,[]), mx=mixTopics().filter(g=>inCat(g,cat));
   const top=ready.find(g=>g.rows.some(r=>r.status!=='drilled')) || ready.find(g=>!fixCard(g.id)) || null;
   const catN=c=>gAll.filter(g=>inCat(g,c)).reduce((t,g)=>t+g.n,0), cnt=s=>all.filter(r=>r.status===s).length, max=Math.max(1,...gs.map(g=>g.n));
-  const sched=g=>{ const c=fixCard(g.id); return !c||!g.drilled ? '' : c.due<=Date.now() ? ' · <b style="color:var(--primary)">review due</b>' : ` · review ${c.stage+1}/${FIX_STEPS.length} in ${dueIn(c)}d`; };
+  const sched=g=>(g.sevL?` · ${g.sevL}`:'')+(()=>{ const c=fixCard(g.id); return !c||!g.drilled ? '' : c.due<=Date.now() ? ' · <b style="color:var(--primary)">review due</b>' : ` · review ${c.stage+1}/${FIX_STEPS.length} in ${dueIn(c)}d`; })();
   return `<div class="stack">
     <div class="chips">${FIX_CATS.map(([c,l])=>`<button class="chip ${cat===c?'on':''}" data-act="fixCat" data-c="${c}">${l} <span class="muted">${catN(c)}</span></button>`).join('')}</div>
     <div class="hero spk-hero">
@@ -5314,16 +5334,16 @@ function c4Summary(){
 }
 todayPlan = function(){
   const t=log[today()]||{}, mx=mixTopics(), top=topRule(), day=Math.floor(Date.now()/DAY), n4=c4Count(), goal=c4Goal(), sm=c4Summary();
-  const third = day%3===2 ? { act:'openTalk', h:'Roleplay', s:'One ready dialogue: read, fill, recall' } : day%2===1 ? { act:'openSpeak', h:'Speak', s:'2 to 3 minutes with your cards, or free talk' } : { act:'openCoach', h:'Write', s:'Context drills: reply, translate, upgrade' };
   const cardsDone=n4>=goal;
   const steps=[
     { done:cardsDone, act:sm.due||sm.nl||sm.unloaded?'todayCards':'todayBrowse', h:'Cards', s:sm.unloaded&&!sm.due?`${Math.min(n4,goal)} of ${goal} today · tap to load your decks`:`${Math.min(n4,goal)} of ${goal} today · ${sm.due} due · ${sm.nl} new left${!sm.due&&!sm.nl&&!cardsDone?' · browse to reach the goal':''}` },
     { done:(t.fix||0)>0 && !mx.length, act:mx.length?'todayFixMix':top?'todayFix':'openFix', h:'Fix one rule', s:mx.length?`${mx.length} rule${mx.length===1?'':'s'} due for review`:top?top.title:'All rules on schedule' },
-    { done:(t.out||0)>0, ...third }
+    { done:(t.aud||0)>0, act:'openSpeak', h:'Speak', s:'Cards, free talk or a live dialogue · 2 to 5 minutes' }
   ];
   const n=steps.filter(x=>x.done).length, next=steps.findIndex(x=>!x.done);
   return `<div class="card t-plan"><div class="row" style="justify-content:space-between"><span class="eyebrow">Today</span><span class="hint" style="margin:0">${n===3?'Done for today':n+' of 3 · about 15 minutes'}</span></div>
     ${steps.map((x,i)=>`<button class="t-step ${x.done?'done':i===next?'next':''}" data-act="${x.act}"><span class="t-n">${x.done?'✓':i+1}</span><span class="t-m"><b>${x.h}</b><small>${esc(x.s)}</small></span><span class="t-go">${x.done?'':i===next?'Start':''}</span></button>`).join('')}
+    <div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="margin:0;align-self:center">Extra:</span><button class="btn ghost small" data-act="openCoach">Write</button><button class="btn ghost small" data-act="openTalk">Roleplay</button></div>
     ${cardsDone&&(sm.due||sm.nl)?`<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost small" data-act="todayCards">More cards · ${sm.due} due, ${sm.nl} new</button></div>`:''}
     ${cardsDone&&!sm.due&&!sm.nl?`<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost small" data-act="c4extraHome">+10 new cards</button><button class="btn ghost small" data-act="todayBrowse">Browse</button></div>`:''}</div>`;
 };
