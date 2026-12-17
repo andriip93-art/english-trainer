@@ -2464,9 +2464,17 @@ const isFlash = n => /flash/.test(n) && !/(^|-)pro(-|$)/.test(n) && !/image|tts|
 function gemRank(a,b){ const v=n=>parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/)||[])[1]||(/latest/.test(n)?99:0));
   const lite=n=>/lite/.test(n)?1:0, pre=n=>/preview|exp/.test(n)?1:0;
   return lite(a)-lite(b) || v(b)-v(a) || pre(a)-pre(b) || a.length-b.length; }
+// Every Gemini request gets a time limit: a hung free-tier call must never leave a spinner forever.
+async function fetchT(url, init={}, ms=30000){
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(), ms);
+  try{ return await fetch(url, { ...init, signal:ac.signal }); }
+  catch(e){ if(e.name==='AbortError') throw new Error('timeout'); throw e; }
+  finally{ clearTimeout(t); }
+}
+const gemTimeout = kind => kind==='chk' ? 15000 : kind==='audio' ? 120000 : 60000;
 async function gemModels(key){
   const c=LS.get(SPK.models,null); if(c && c.v===2 && c.k===key.slice(-6) && Date.now()-c.at<DAY) return c.list;
-  const r=await fetch(`${GEM}/models?pageSize=200`,{headers:{'x-goog-api-key':key}});
+  const r=await fetchT(`${GEM}/models?pageSize=200`,{headers:{'x-goog-api-key':key}},10000);
   if(r.status===400||r.status===401||r.status===403) throw new SpkFatal('Gemini rejected the key. Check it in Settings.');
   if(!r.ok) throw new Error('Gemini model list: HTTP '+r.status);
   const j=await r.json(); const list=(j.models||[]).filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')).map(m=>m.name.replace(/^models\//,'')).filter(isFlash).sort(gemRank);
@@ -3107,31 +3115,33 @@ function freeCapNote(m){ if(LS.get('bet3.freeNote','')===today()) return; LS.set
 function freeBlock(m, until){ const B=LS.get(FREE_BLOCK,{}), t=Date.now(); Object.keys(B).forEach(k=>{ if(B[k]<t) delete B[k]; }); B[m]=until; LS.set(FREE_BLOCK,B); }
 // Same signature as fetch for generateContent; the returned Response carries r._tier = 'free' | 'paid'.
 // On the free key, checking jobs (eval, audio, chk) first try the newest full Flash: quality costs nothing there.
-const UP_KINDS = ['eval','audio','chk'];
+const UP_KINDS = ['eval','audio'];
+// Voice check of a card answer waits on screen: it goes to the paid key (Flash-Lite, ~$0.0003 a check) and uses free only without one.
+const PAID_FIRST = ['chk'];
 function freeBest(){ const L=LS.get(SPK.models,null)?.list||[]; return L.find(n=>!/lite|preview|exp/.test(n)) || L.find(n=>!/lite/.test(n)) || ''; }
 function tierMark(tier, model){ const el=document.querySelector('#coachStep,#spkStep'); if(el && !/ · (free|paid)$/.test(el.textContent)) el.textContent+=' · '+tier; }
 async function gemFetch(m, body, paidKey, kind){
   const fk=freeKey(), init=k=>({ method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':k}, body });
   const best=UP_KINDS.includes(kind)?freeBest():'', cands=[...new Set([best,m].filter(Boolean))];
-  if(fk && fk!==paidKey) for(const fm of cands){
+  if(fk && fk!==paidKey && !(paidKey && PAID_FIRST.includes(kind))) for(const fm of cands){
     if(freeBlocked(fm)) continue;
-    const r=await gemFreeTry(fm, init(fk), !paidKey && fm===m);
+    const r=await gemFreeTry(fm, init(fk), !paidKey && fm===m, gemTimeout(kind));
     if(r){ if(r.ok){ r._model=fm; tierMark('free'); } return r; }
   }
   if(!paidKey) throw new SpkFatal('Free Gemini quota is used up and no paid key is set.');
-  const r=await fetch(`${GEM}/models/${m}:generateContent`,init(paidKey)); r._tier='paid'; r._model=m; if(r.ok) tierMark('paid'); return r;
+  const r=await fetchT(`${GEM}/models/${m}:generateContent`,init(paidKey),gemTimeout(kind)); r._tier='paid'; r._model=m; if(r.ok) tierMark('paid'); return r;
 }
 // One free attempt. Returns the Response when it succeeded (or when keepErr: free key only, the caller sees the real error), else null.
-async function gemFreeTry(fm, init, keepErr){
+async function gemFreeTry(fm, init, keepErr, ms=60000){
   {
-    try{ const r=await fetch(`${GEM}/models/${fm}:generateContent`,init); const m=fm;
+    try{ const r=await fetchT(`${GEM}/models/${fm}:generateContent`,init,ms); const m=fm;
       if(r.ok){ r._tier='free'; return r; }
       const msg=await r.clone().text();
       if(r.status===429){ const daily=/per ?day|PerDay|RequestsPerDay|limit: ?0\b/i.test(msg); freeBlock(m, daily ? ptMidnight() : Date.now()+65e3); if(daily) freeCapNote(m); }
       else if(r.status===401||r.status===403||(r.status===400&&/API key/i.test(msg))) freeBlock('*', Date.now()+6*3600e3);   // bad free key: paid only for 6 h
       else if(r.status===404) freeBlock(m, Date.now()+7*86400e3);   // model not offered on the free project
       if(keepErr){ r._tier='free'; r._model=fm; return r; }
-    }catch(e){ if(keepErr) throw e; }
+    }catch(e){ if(e.message==='timeout') freeBlock(fm, Date.now()+10*60e3); if(keepErr) throw e; }
   }
   return null;
 }
@@ -3541,9 +3551,9 @@ const PRICE = { 'gemini-2.5-flash-lite':[0.10,0.30,0.40], 'gemini-2.5-flash':[0.
 const priceOf = m => { const k=Object.keys(PRICE).sort((a,b)=>b.length-a.length).find(k=>m===k||m.startsWith(k+'-')&&(/lite/.test(k)||!/lite/.test(m))); return PRICE[k]||PRICE['gemini-2.5-flash']; };
 // gen = writing drill tasks (easy), eval = checking an answer (needs judgement), audio = Mode 3 speech audit (needs to hear well)
 const AI_PROFILES = {
-  eco:{ l:'Economy', d:'Flash-Lite everywhere. About 4x cheaper; feedback is shorter and misses more subtle errors.', gen:['2.5-flash-lite','3.1-flash-lite'], eval:['2.5-flash-lite','3.1-flash-lite'], audio:['3.1-flash-lite','2.5-flash-lite'] },
-  bal:{ l:'Balanced', d:'Recommended. Flash-Lite writes the tasks, 2.5 Flash checks answers and listens to speech. About $0.005 per checked answer, $0.03 per 3-minute take.', gen:['2.5-flash-lite','3.1-flash-lite'], eval:['2.5-flash','3.1-flash-lite'], audio:['2.5-flash'] },
-  top:{ l:'Best', d:'The newest Flash for everything. 1.5 to 2x the Balanced cost; worth it only if Balanced feedback feels wrong.', gen:['2.5-flash-lite'], eval:['*'], audio:['*'] }
+  eco:{ l:'Economy', d:'Flash-Lite everywhere. About 4x cheaper; feedback is shorter and misses more subtle errors.', gen:['2.5-flash-lite','3.1-flash-lite'], eval:['2.5-flash-lite','3.1-flash-lite'], audio:['3.1-flash-lite','2.5-flash-lite'], chk:['2.5-flash-lite','3.1-flash-lite'] },
+  bal:{ l:'Balanced', d:'Recommended. Flash-Lite writes the tasks, 2.5 Flash checks answers and listens to speech. About $0.005 per checked answer, $0.03 per 3-minute take.', gen:['2.5-flash-lite','3.1-flash-lite'], eval:['2.5-flash','3.1-flash-lite'], audio:['2.5-flash'], chk:['2.5-flash-lite','3.1-flash-lite'] },
+  top:{ l:'Best', d:'The newest Flash for everything. 1.5 to 2x the Balanced cost; worth it only if Balanced feedback feels wrong.', gen:['2.5-flash-lite'], eval:['*'], audio:['*'], chk:['2.5-flash-lite','3.1-flash-lite'] }
 };
 const aiProf = () => AI_PROFILES[cfg.aiProfile] ? cfg.aiProfile : 'bal';
 // Preferred models first, then everything else the key offers (newest full Flash first) as the fallback chain.
@@ -5090,12 +5100,13 @@ async function c4Listen(blob, mime, it, s){
     '3) note_ru: one short sentence in Russian on what differed. Empty if right.\n'+
     'Return only JSON: {"heard":"...","verdict":"right|close|wrong","note_ru":"..."}';
   const user=`Russian cue: ${it.ru}\nAccepted answers:\n- ${tg.join('\n- ')}`;
-  const models=pickModels(await gemModels(key||freeKey()),'chk'); let data64=await b64(blob), mt=mime||'audio/webm', wavTried=false, last='';
+  const models=pickModels(await gemModels(key||freeKey()),'chk').slice(0,3); let data64=await b64(blob), mt=mime||'audio/webm', wavTried=false, last='', t0=Date.now();
   for(const m of models){
     for(let attempt=0; attempt<2; attempt++){
+      if(Date.now()-t0>30000){ last=last||'timeout'; break; }
       let r;
       try{ r=await gemFetch(m, JSON.stringify({ systemInstruction:{parts:[{text:sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mt,data:data64}},{text:user}]}],
-          generationConfig:{ responseMimeType:'application/json', temperature:0, maxOutputTokens:400 } }), key, 'chk'); }
+          generationConfig:{ responseMimeType:'application/json', temperature:0, maxOutputTokens:1024, ...thinkCfg(m,'low') } }), key, 'chk'); }
       catch(e){ if(e instanceof SpkFatal) throw e; last='network'; await sleep(800); continue; }
       if(r.ok){ const j=await r.json(), c=j.candidates?.[0], txt=(c?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
         trackUsage(m,'chk',j.usageMetadata,r._tier);
