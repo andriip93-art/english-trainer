@@ -26,7 +26,7 @@ the old `phr:` / `voc:` rows in Progress are kept untouched for the `/v2/` rollb
 - **Stages**: Mode 2 chunks start with recognition (EN -> RU); production (RU -> EN) opens once recognition holds for 3+ days.
   Mode 1 phrases get a short intro, then production. Alternatives become a "say it another way" stage once the main phrase
   reaches 21+ days (level Main + Alternatives).
-- **Answering production cards**: type (checked locally, typo tolerant, alternatives accepted) or tap the mic and say it
+- **Answering production cards**: type (checked locally, typo tolerant, alternatives accepted; a wrong preposition is not a typo, see v3.5) or tap the mic and say it
   (a short clip checked by Gemini Flash-Lite, kind `chk` in the spend line), or "Show answer" and grade yourself.
 - **New per day**: 10 phrases + 15 chunks (Settings), "+10 new cards" for more.
 - **Daily goal**: picked at entry, 10 / 15 / 20 card answers (default from Settings); new cards scale with it (10 = 5 + 8 new). The session stops at the goal, Continue goes on. Counts answers in any mode (cards, browse, drills, bullet). Log fields `c4`, `c4ok`, `d4`, `g4`.
@@ -72,7 +72,7 @@ errors), read the dialogue, fill the gaps in your lines, say them from memory. Y
 
 A grammar unit for each chapter of the adapted textbook: all 50 units, 685 exercises. Per unit: read the rules (tap an italic
 example to hear it), then work through typed exercises: choose the form, type into gaps, put an adverb in the right place, correct a
-sentence. 90% on a full run closes the unit with a tick; a closed unit can be run again and keeps its tick and best score.
+sentence. 70% of the points on a full run closes the unit with a tick (see v3.5); a closed unit can be run again and keeps its tick and best score.
 Missed items are saved and come back after 3 days ("Mistakes to review"). Progress (`bet3.gram`) syncs through the same Apps Script, one row per device (`x8|<device>`) merged on read: the best score is the maximum, a tick is never lost, a corrected item disappears everywhere. No change to the Apps Script is needed.
 
 - Exercise types: choose (also labels like T/I or A/B/C, lettered sentences, options named in the instruction), type into gaps (a whole-answer match such as "must" + "have seen" counts, `–` accepts a hyphen), put an adverb in the right place, correct a sentence, rewrite (exact comparison where punctuation or capitals are the point).
@@ -86,7 +86,7 @@ Missed items are saved and come back after 3 days ("Mistakes to review"). Progre
 
 - **With my cards**: 4 to 6 targets from both decks, a business scene with four parts, 2 to 3 minutes. Review dates update from how each target was used.
 - **Free talk**: any topic (optional topic field and idea chips), no targets, up to 15 minutes, or upload a call/meeting (only the learner is analysed). Same Gemini analysis (audio-tutor rules: patterns before instances, no inflation, hooks, praise as data), no review-date changes. Mistakes go to the error journal with task `Free talk: <topic>`.
-- **Dialogue**: a live voice call with a partner (Gemini Live, model `gemini-4-live`, same Gemini key as the rest of the app). Topic from Roleplay, Everyday English or free text (empty: the partner proposes one); optional "Practise my phrases" toggle (your cards, or 5 collocations of the Everyday topic); cooperative or tough partner. Open mic with Mute, Pause and End, text hidden until you open it, warning at 7:00, the partner wraps up from 9:00, automatic end at 10:00 (up to 25 s later if the partner is mid-sentence). Random skips the last 15 topics; the setup screen shows this month's spend. Connects with the key directly and falls back to a short-lived token. After the call only your own audio is analysed by the same coach (partner text is context only; words per run and words/minute use your own talking time with the partner's turns left out, plus turns, share of words and median reply delay), with a scenario outcome card (goal reached or not, why, a stronger move). A toast warns when the partner keeps cutting itself off (speaker echo) and a note appears before the call if no headphones are listed and errors go to the Errors tab. Cost is tracked as `dialogue` in the spend line, with no blocking. Everyday phrases are reported but do not move review dates.
+- **Dialogue**: a live voice call with a partner (Gemini Live, model `gemini-4-live`, same Gemini key as the rest of the app). Topic from Roleplay, Everyday English or free text (empty: the partner proposes one); optional "Practise my phrases" toggle (your cards, or 5 collocations of the Everyday topic); cooperative or tough partner. Open mic with Mute, Pause and End, text hidden until you open it, warning at 5:00, the partner wraps up from 6:00, automatic end at 7:00 on the paid key (3:00, 4:00 and 5:00 on the free key; up to 25 s later if the partner is mid-sentence). Random skips the last 15 topics; the setup screen shows this month's spend. Connects with the key directly and falls back to a short-lived token. After the call only your own audio is analysed by the same coach (partner text is context only; words per run and words/minute use your own talking time with the partner's turns left out, plus turns, share of words and median reply delay), with a scenario outcome card (goal reached or not, why, a stronger move). A toast warns when the partner keeps cutting itself off (speaker echo) and a note appears before the call if no headphones are listed and errors go to the Errors tab. Cost is tracked as `dialogue` in the spend line, with no blocking. Everyday phrases are reported but do not move review dates.
 - The result screen has **Main menu** next to New set / Talk again.
 - **Don't count this session** (both paths): a finished analysis is counted only when you leave the result screen. Until then the result screen offers a button that keeps the take in the history ("not counted") but applies nothing: no card review dates, no rows in the error journal, no point in Progress or the Mode 4 pattern hints, no activity tick, and the set is not treated as recently practised. "Count it after all" undoes the choice. If the app is closed on the result screen, the session is counted after 30 minutes. Sessions saved before this change count as already counted.
 
@@ -214,3 +214,34 @@ Root = v3 (`index.html`, `fixbank.json`, `roleplay.json`, `sw.js`); the old root
 **Checking.** The Gemini check judges the trained rule and the meaning; another small slip is shown but does not cost points. A correct sentence that avoids the pattern gets one free retry.
 
 `python3 tools/check_fixbank.py` validates the bank.
+
+## v3.5: fair checks everywhere, second take, rules proved in speech
+
+**Checking**
+- Typed answers: letters may slip, small words may not. A wrong, missing or extra preposition, particle or "not" is a mistake in Cards, Recall, Fill the gap,
+  Roleplay and Everyday (`fnSlip`); the message names the word. Placeholders accept real words: "think on [one's] feet" takes "think on your feet".
+- Cards: a phrase with the same meaning (same synonym group or the same Russian cue) is not a miss. The card says so and asks for the other wording.
+- No button plays the answer before the first try.
+- Points are the same in Fix, Grammar, Roleplay and Everyday: 1 at once, half after a hint or on the second try, 0 when the answer is shown.
+- Grammar: 70% closes a unit (it was 90%, one mistake per unit); every item has a one-line reason in Russian (`why`). Units already at 70% or more get their tick.
+- Roleplay: your own line is shown in Russian while you fill and recall. Everyday: recall and cards are typed or dictated and checked by the app.
+
+**Dictionary tags** (`chunkmeta.json`, 864 chunks): type, register with a plainer wording for the board, 51 synonym groups, 140 Russian calques. They bring back
+Synonyms, Board-ready? and RU traps. The app matches them by id and English text and keeps them out of the saved sheet copy; a value typed in the sheet wins.
+New rows in the sheet have no tags until they are added to `tools/chunk_tags.txt` or `tools/chunk_traps.txt`.
+- Both decks are read again in the background once a day (`decksAuto`), never during practice and never when the sheet returns far fewer rows.
+
+**Speech**
+- After a Speak analysis: "Say it again, shorter" repeats the same story at about 70% of the time with the corrections on screen, then compares the takes.
+  The second take does not move card dates.
+- Rule in focus: Speak and Dialogue name one rule from Fix My Errors and the coach counts right and broken uses. After the reviews on days 1, 3 and 7 a rule waits
+  (stage 3) for a take with two or more right uses and no slip; then its errors are fixed. A slip sends it back to the first review. With no speech for 30 days one
+  more written review closes it.
+- Today: the third step takes turns, Speak every second day, Roleplay and Write in between.
+- Progress: rule families per 100 spoken words when both periods have 150 words or more (daily log field `sw`); plain counts without arrows otherwise.
+
+**Private data**: Errors and Progress can move to a private spreadsheet, see "Private storage" at the top of `apps-script/Code.gs`.
+
+**Tools**
+- `python3 tools/patch_grammar.py` after `build_grammar.py`: adds the explanations from `tools/grammar_why.txt`, repairs 16 answer keys, adds more correct answers.
+- `python3 tools/build_chunkmeta.py Eng_Chunks.csv` builds `chunkmeta.json` from the two text files and a CSV export of the tab.

@@ -22,6 +22,16 @@
  * action "errorsGet" returns them. Columns: key | date | mode | task | code | type | wrong | fix | why_ru |
  * context | target | level | status | updated. status: open, drilled, fixed. Safe to filter, sort and pivot.
  *
+ * Private storage (optional, recommended when the spreadsheet is shared by link): the app reads the dictionaries from a sheet that
+ * anyone with the link can open, so the learner's own data (Errors, Progress) should not live there. Steps, in this order:
+ *   1. Paste this file, save, then Deploy > Manage deployments > Edit > Version: New version. The URL stays the same.
+ *   2. Choose the function moveToPrivate and press Run (Google asks for permission once). It creates the private spreadsheet
+ *      "English Trainer private data", copies both tabs, compares every cell and only then switches the app to the copy.
+ *   3. Open the app and let it sync once.
+ *   4. Run removePublicCopy. It refuses to delete anything until it has seen the app write to the private file and has
+ *      brought over whatever is newer in the public tabs.
+ * To go back, delete the script property PRIVATE_ID: the script uses the tabs of this spreadsheet again.
+ *
  * Key vault: action "keys" hands the AI keys to a device that knows the TOKEN, so each phone or laptop
  * gets them automatically and nobody types a key twice. Keys never live in the repo or in the sheet.
  */
@@ -31,8 +41,62 @@ const TAB = 'Progress';
 const ERR_TAB = 'Errors';
 const ERR_COLS = ['key', 'date', 'mode', 'task', 'code', 'type', 'wrong', 'fix', 'why_ru', 'context', 'target', 'level', 'status', 'updated'];
 
+// Where Errors and Progress live: the private spreadsheet after moveToPrivate(), otherwise this one
+const PRIVATE_NAME = 'English Trainer private data';
+function prop_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
+function store_() { const id = prop_('PRIVATE_ID'); return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActive(); }
+
+function moveToPrivate() {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('PRIVATE_ID')) { console.log('Already private: ' + store_().getUrl()); return; }
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const src = SpreadsheetApp.getActive(), dst = SpreadsheetApp.create(PRIVATE_NAME), first = dst.getSheets()[0];
+    [ERR_TAB, TAB].forEach(function (name) {
+      const s = src.getSheetByName(name); if (!s) return;
+      const c = s.copyTo(dst).setName(name);
+      const a = JSON.stringify(s.getDataRange().getValues()), b = JSON.stringify(c.getDataRange().getValues());
+      if (a !== b) throw new Error('The copy of ' + name + ' differs from the original. Nothing was switched; delete the new file and run again.');
+    });
+    if (dst.getSheets().length > 1) dst.deleteSheet(first);
+    SpreadsheetApp.flush();
+    props.deleteProperty('PRIVATE_SEEN');
+    props.setProperty('PRIVATE_ID', dst.getId());
+    console.log('Done. The app now writes to ' + dst.getUrl() + '. Sync the app once, then run removePublicCopy.');
+  } finally { lock.releaseLock(); }
+}
+
+function removePublicCopy() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('PRIVATE_ID')) throw new Error('Run moveToPrivate first.');
+  if (!props.getProperty('PRIVATE_SEEN')) throw new Error('The app has not written to the private file yet. Deploy a New version, sync the app once, then run this again.');
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const src = SpreadsheetApp.getActive(), pub = {}, moved = {};
+    [ERR_TAB, TAB].forEach(function (n) { pub[n] = src.getSheetByName(n); });
+    if (pub[ERR_TAB]) moved.errors = mergeRows_(pub[ERR_TAB], errTab_(), ERR_COLS.length, function (o, n) {
+      const u = ERR_COLS.length - 1, d = function (v) { return v instanceof Date ? v.toISOString().slice(0, 10) : String(v); }; return d(o[u]) > d(n[u]) ? o : null; });
+    if (pub[TAB]) moved.progress = mergeRows_(pub[TAB], tab_(), 4, function (o, n) {
+      if (String(o[0]).indexOf('l|') === 0) { const m = maxMerge_(n[1], o[1]); return m !== n[1] ? [n[0], m, Math.max(Number(o[2]) || 0, Number(n[2]) || 0), Date.now()] : null; }
+      return (Number(o[2]) || 0) > (Number(n[2]) || 0) ? [o[0], o[1], o[2], Date.now()] : null; });
+    SpreadsheetApp.flush();
+    [ERR_TAB, TAB].forEach(function (n) { if (pub[n]) src.deleteSheet(pub[n]); });
+    console.log('Removed from the shared spreadsheet. Rows brought over first: ' + JSON.stringify(moved));
+  } finally { lock.releaseLock(); }
+}
+// Rows of "from" that are missing in "to" are appended; pick(old, new) returns the row to keep when the public one is newer
+function mergeRows_(from, to, cols, pick) {
+  const read = function (s) { const n = s.getLastRow() - 1; return n > 0 ? s.getRange(2, 1, n, cols).getValues() : []; };
+  const a = read(from), b = read(to), idx = {}, add = []; let ch = 0;
+  b.forEach(function (r, i) { idx[r[0]] = i; });
+  a.forEach(function (r) { if (r[0] === '') return; const i = idx[r[0]]; if (i === undefined) { add.push(r); return; } const k = pick(r, b[i]); if (k) { b[i] = k; ch++; } });
+  if (ch) to.getRange(2, 1, b.length, cols).setValues(b);
+  if (add.length) to.getRange(to.getLastRow() + 1, 1, add.length, cols).setValues(add);
+  return add.length + ch;
+}
+
 function errTab_() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = store_();
   let s = ss.getSheetByName(ERR_TAB);
   if (!s) {
     s = ss.insertSheet(ERR_TAB);
@@ -81,7 +145,7 @@ function errorsGet_() {
 }
 
 function tab_() {
-  const ss = SpreadsheetApp.getActive();
+  const ss = store_();
   let s = ss.getSheetByName(TAB);
   if (!s) {
     s = ss.insertSheet(TAB);
@@ -120,6 +184,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
+    if (prop_('PRIVATE_ID') && !prop_('PRIVATE_SEEN')) PropertiesService.getScriptProperties().setProperty('PRIVATE_SEEN', new Date().toISOString());
     if (req.action === 'errors') return json_(errors_(req));
     if (req.action === 'errorsGet') return json_(errorsGet_());
     const s = tab_();
