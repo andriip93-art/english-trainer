@@ -1,0 +1,141 @@
+# id|sentence with ___|what a Russian speaker says|native form|why (ru)
+14|The savings will come ___.|in a perspective|down the line|«В перспективе» не переводится словом perspective: это «точка зрения».
+16|The new plant did not ___.|correspond to expectations|live up to expectations|Correspond: «совпадать» или «переписываться». Ожиданиям live up to.
+18|There is ___ for high energy costs.|no magic tablet|no silver bullet|«Волшебная таблетка» по-английски серебряная пуля.
+42|Investors check ___ first.|the supremacy of right|the rule of law|Верховенство права: только the rule of law.
+48|The deal ___ after the leak.|got under checking|came under scrutiny|Оказаться под проверкой: come under scrutiny.
+52|We expect ___ in the second half.|a restoration of demand|a rebound in demand|Restoration: про здания и картины. Спрос отскакивает: rebound.
+57|She has strong ___.|business grip|business acumen|Деловая хватка: acumen. Grip: физический захват.
+63|It was ___ that pushed prices up.|a coincidence of circumstances|a confluence of factors|Coincidence: случайное совпадение, а не сумма причин.
+74|New rules should create ___.|equal conditions of the game|a level playing field|Равные условия: ровное игровое поле.
+76|The plant needs cash to ___.|hold on the water|stay afloat|Держаться на плаву: stay afloat.
+77|The plan ___, but it won't work.|is smooth on the paper|looks good on paper|On paper без артикля.
+81|Her report ___.|throws a challenge to the common opinion|challenges conventional wisdom|Challenge сам по себе глагол, «бросать» не нужно.
+83|The bonus plan ensures ___.|a synchronization of interests|alignment of interests|Интересы не синхронизируют, а выравнивают: alignment.
+88|Keeping the plant open is a ___.|mistake of unreturned costs|sunk cost fallacy|Устойчивый термин: sunk cost.
+92|The strike had ___ on suppliers.|side consequences|knock-on effects|Цепные последствия: knock-on effects.
+94|Prices rose ___.|on all positions|across the board|«По всем позициям»: across the board.
+97|Give me two days to ___.|enter the course of the matter|get up to speed|Войти в курс дела: набрать общую скорость.
+99|Please ___ on the talks.|keep me in the course|keep me in the loop|Держать в курсе: in the loop.
+101|We still have to ___.|fix the details|nail down the details|Fix the details звучит как «починить». Закрепить: nail down.
+103|We need to get this deal ___.|to the final end|across the finish line|Довести до конца: через финишную черту.
+108|Let's not ___.|put the problem in a long box|kick the can down the road|«В долгий ящик» дословно не поймут.
+109|The regulator is ___.|pulling the rubber|dragging its feet|Тянуть резину: волочить ноги.
+113|We must ___ after a good quarter.|not drop the turns|keep up the momentum|Обороты в этом смысле: momentum.
+119|She will ___ the project.|take the leadership on|take charge of|Take charge OF something.
+120|The Board must ___.|speak by one voice|speak with one voice|«Одним голосом»: with, а не by.
+128|Let's ___.|go directly to the deal|cut to the chase|Deal: «сделка». «К делу» так не сказать.
+130|Calling it a success is ___.|pulled by the ears|a stretch|Притянуто за уши: a stretch.
+140|The talks have ___.|come in a deadlock|reached an impasse|Тупик в переговорах: reach an impasse.
+145|The audit will ___ the losses.|spill light on|shine a light on|Spill: про жидкость.
+146|These numbers were ___.|taken from the ceiling|pulled out of thin air|Цифры берут не с потолка, а из воздуха.
+148|The fourth delay was ___.|the last drop|the final straw|Последняя капля: последняя соломинка.
+156|The company has ___.|got up after a failure|recovered from a setback|Failure: полный провал. Временная неудача: setback.
+157|He has ___ numbers.|a natural inclination to|a natural aptitude for|Способность к чему-то: aptitude FOR.
+158|We can ___ from this data.|do conclusions|draw conclusions|Выводы «вытягивают»: draw.
+159|The Board is ___.|susceptible to ideas|receptive to ideas|Susceptible: «подвержен» риску или болезни.
+161|Thank you for the ___.|open back connection|candid feedback|Обратная связь: feedback.
+171|The date is not ___.|carved on the stone|set in stone|In stone, без артикля.
+176|The launch date is ___.|in a hanging state|up in the air|Подвешенное состояние: в воздухе.
+178|Traders ___ the Fed.|orient on|take their cue from|Orient on не говорят. Брать сигнал: take a cue from.
+184|Cash ___ for the CFO.|stands on the first place|is top of mind|На первом месте в мыслях: top of mind.
+185|We need to ___.|solve a sharp problem|address a pressing challenge|Острая проблема: pressing, не sharp.
+186|Staff have ___ the closure.|resigned with|come to terms with|Resign: «уволиться».
+187|The loan will ___ to the bond issue.|perform as a connecting link|serve as a bridge|Служить связующим звеном: serve as a bridge.
+192|Output will ___ by May.|return in the normal course|get back to normal|Get back TO normal, без course.
+193|The lender keeps ___.|changing the rules on the go|moving the goalposts|Менять правила по ходу: двигать ворота.
+213|Late calls ___.|are costs of the profession|come with the territory|Costs: расходы. Издержки профессии: come with the territory.
+244|There is ___.|no bad without good|a silver lining|Нет худа без добра: у тучи есть серебряный край.
+250|We should ___ until the ruling.|not stick out|keep a low profile|Не высовываться: low profile.
+258|The merger is ___.|a risky rate|a long shot|Rate: процентная ставка, а не ставка в игре.
+259|The new CEO wants to ___.|begin from the white sheet|wipe the slate clean|Чистый лист: clean slate.
+265|The report shows ___ controls.|a terrible deficit of|an appalling lack of|Deficit: про бюджет и торговлю. Нехватка: lack.
+269|Refinancing risk ___.|doesn't give me rest|keeps me up at night|Не даёт покоя: не даёт спать.
+272|The new CFO will ___.|straighten the situation|right the ship|Выправить ситуацию: выровнять корабль.
+280|The waiver gives us ___.|a place for a manoeuvre|breathing room|Пространство: room, а не place.
+303|___: would you buy this bond?|Stand on their place|Put yourself in their shoes|На чьё-то место: в чужие туфли.
+307|If they cut prices, we will ___.|answer with the same|respond in kind|Ответить тем же: in kind.
+308|The banks have ___.|diverging points of sight|divergent views|Точка зрения: view, не point of sight.
+313|Pricing is still ___.|a disputable question|a contentious issue|Спорный вопрос (по которому спорят): contentious issue.
+326|The project is ___.|on the beginning stage|in the early innings|Стадия: AT an early stage или in the early innings.
+327|Let me ___.|put this in the context|put this in context|В этом выражении context без артикля.
+335|The Board wants to ___.|bridle the expenses|rein in spending|Обуздать расходы: rein in spending.
+337|Margins have ___.|got under a strong pressure|come under intense pressure|Pressure неисчисляемое: без a; сильное: intense.
+345|The result is ___ our plan.|cardinally different from|a far cry from|Cardinally так не используют.
+356|The write-down was ___.|a bitter tablet|a bitter pill to swallow|Горькая пилюля: pill, не tablet.
+357|The press ___.|made an elephant from a fly|blew things out of proportion|Слона из мухи по-английски не делают.
+365|Retail is ___.|an absolutely other thing|a different animal|Other с артиклем an не стоит: different.
+366|Before signing, we must ___.|put all the points over the i|dot the i's and cross the t's|И смысл другой: проверить каждую мелочь, а не «прояснить всё».
+368|The buyer ___.|leads hard negotiations|drives a hard bargain|Переговоры не lead, а conduct или hold.
+370|We can only ___.|do a grounded assumption|make an educated guess|Обоснованное предположение: educated guess, глагол make.
+383|The design failed, so we ___.|returned to the drawing stage|went back to the drawing board|Вернуться к началу: к чертёжной доске.
+390|I ___.|allow myself not to agree|beg to differ|Вежливое несогласие: beg to differ.
+395|Please ___.|be open for new ideas|keep an open mind|Open TO ideas, не for.
+397|Let's ___.|stay at our own opinions|agree to disagree|Остаться при своём: agree to disagree.
+401|___ by the covenant.|My hands are bound up|My hands are tied|Руки связаны: tied.
+407|Costs are ___.|going out from control|getting out of hand|Out OF control или out of hand.
+408|A second waiver is ___.|absolutely excluded|out of the question|Исключено (невозможно): out of the question.
+415|We ___ to close in March.|started up all the means|pulled out all the stops|Пустить в ход всё: pull out all the stops.
+424|The talks are ___.|stamping on the place|running in place|Топтаться на месте: бежать на месте.
+426|The launch is ___.|lagging from the schedule|running behind schedule|Behind schedule, без from и the.
+427|We ___ on price.|fully converge in views|see eye to eye|Сходиться во взглядах: see eye to eye.
+432|Let's ___.|divide the difference on two|split the difference|Поделить разницу пополам: split.
+433|We will ___ on the price.|stand hard on ours|stand firm|Твёрдо стоять: firm.
+435|We should ___ that market.|hold far from|steer clear of|Держаться подальше: steer clear OF.
+436|A small tap issue will ___.|probe the soil|test the waters|Прощупать почву: проверить воду.
+437|The result is weak, ___.|softly saying|to put it mildly|Мягко говоря: to put it mildly.
+438|The structure offers ___.|the best from the two worlds|the best of both worlds|The best OF both worlds.
+440|A discount is ___.|the smaller from two evils|the lesser of two evils|The lesser OF two.
+454|The plant ___.|outlived the crisis|made it through the crisis|Outlive: прожить дольше кого-то.
+456|We cannot ___.|miss this possibility|miss out on this opportunity|Possibility: вероятность. Шанс: opportunity.
+459|We can't ___.|hide the head in the sand|bury our heads in the sand|Голову зарывают: bury, и нужно our.
+470|Tariffs had ___ on trade.|a deep influence|a profound impact|Глубокое влияние: profound impact.
+494|Investors ___.|took a waiting position|took a wait-and-see approach|Выжидательная позиция: wait-and-see approach.
+501|The sector is ___.|colliding with contrary winds|facing headwinds|Встречный ветер: headwinds.
+502|The company ___.|got into a closed circle|fell into a vicious circle|Замкнутый круг: vicious circle.
+510|Sales ___.|didn't reach up to the target|fell short of the target|Не дотянуть: fall short OF.
+511|Prices ___.|grew up sharply|rose sharply|Grow up: «взрослеть».
+517|Debt ___ the rating.|presents a threat for|poses a risk to|Pose a risk TO.
+525|We priced the deal ___ falling rates.|on the background of|against the backdrop of|«На фоне»: against the backdrop of.
+534|Exports are ___.|the skeleton of the economy|the backbone of the economy|Костяк экономики: позвоночник.
+537|The plan is ___.|acquiring outlines|taking shape|Приобретать очертания: take shape.
+543|The default is still ___.|fresh in the memory of all|fresh in everyone's minds|Свежо в памяти: fresh in everyone's minds.
+547|The delay ___ us.|has no relation with|has nothing to do with|Relation TO; естественнее: have nothing to do with.
+552|It all ___ price.|is reduced till|boils down to|Сводиться к: boil down TO.
+558|The statement only ___.|poured oil in the fire|added fuel to the fire|Масло в огонь: fuel to the fire.
+560|Holders had to ___.|go on a strong discount|take a steep haircut|Списание для держателей: haircut, глагол take.
+574|They want to ___ with the union.|fix up the relations|mend fences|Наладить отношения: чинить заборы.
+580|She ___.|brings a fresh sight|brings a fresh perspective|Свежий взгляд: perspective. Sight: зрение.
+588|The CFO is ___.|walking on the thin ice|on thin ice|On thin ice, без артикля.
+603|___, the risk remains.|Despite of that|Having said that|Despite без of.
+635|Price was the main ___.|stone of stumbling|stumbling block|Камень преткновения: stumbling block.
+636|They ___.|used a hole in the law|exploited a loophole|Лазейка: loophole.
+654|The strike ___.|put sticks into our wheels|threw a spanner in the works|Палки в колёса: гаечный ключ в механизм.
+657|Good treasurers ___.|hold a hand on the pulse|keep their finger on the pulse|На пульсе держат палец, а не руку.
+661|A rushed deal can ___.|bring more harm than benefit|do more harm than good|Harm и good идут с глаголом do.
+674|Let's ___ for a second round.|leave the door opened|leave the door open|Состояние: open, а не opened.
+683|Leverage ___.|is a stick with two ends|cuts both ways|Палка о двух концах: режет в обе стороны.
+689|The saving is ___.|a drop in the sea|a drop in the bucket|Капля в море: в ведре (брит. in the ocean).
+690|___ the vote, spreads widened.|In the eve of|In the run-up to|В преддверии: in the run-up to; накануне: ON the eve of.
+709|Let me ___.|be the advocate of devil|play devil's advocate|Роль играют: play devil's advocate.
+747|You need to ___.|grow a fat skin|develop a thick skin|Толстая кожа: thick, не fat.
+772|The data ___ the recovery.|puts under a doubt|casts doubt on|Ставить под сомнение: cast doubt ON.
+780|Last year's losses ___.|fade in the comparison|pale in comparison|Меркнуть: pale; comparison без артикля.
+797|The covenant is ___.|an inevitable evil|a necessary evil|Неизбежное зло: necessary evil.
+800|As ___, we keep six months of cash.|a thumb rule|a rule of thumb|Порядок слов: rule of thumb.
+802|___: the budget won't hold.|Let's look in the eyes of truth|Let's face it|Правде в глаза: Let's face it.
+812|___, the plan works.|In the whole|By and large|«В целом»: ON the whole или by and large.
+866|We ___.|learned on a bitter experience|learned the hard way|На горьком опыте: the hard way.
+877|The project has ___.|brought its fruits|come to fruition|Принести плоды: come to fruition.
+886|We need to ___.|break through the paper bureaucracy|cut through red tape|Бюрократия: красная лента, её режут.
+896|Demand has ___.|reached a turning moment|reached a tipping point|Переломный момент: point, не moment.
+899|There is ___ price and demand.|a cause-consequence connection of|a causal link between|Причинно-следственная связь: causal link BETWEEN.
+900|We must ___ growth and debt.|find a balance among|strike a balance between|Два объекта: between; глагол strike.
+902|It was, ___, a mess.|for absence of the better word|for lack of a better word|Устойчиво: for lack of a better word.
+926|We met ___.|by a clean coincidence|by pure happenstance|Чистая случайность: pure, не clean.
+941|That is ___.|easier to say than to do|easier said than done|Устойчивая форма: easier said than done.
+946|The risk ___.|is impossible to overvalue|cannot be overstated|Overvalue: завысить цену. Важность: overstate.
+947|A default would have ___.|far-going consequences|far-reaching consequences|Далеко идущие: far-reaching.
+948|The talks are ___.|in the very heat|in full swing|В разгаре: in full swing.
+950|Pricing is ___.|the essence of problem|the crux of the problem|Суть проблемы: the crux OF THE problem.
+955|The audit helped us ___.|connect the points|connect the dots|Точки соединяют: dots.

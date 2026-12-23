@@ -951,13 +951,37 @@ const norm = s => String(s).toLowerCase().replace(/[’']/g,"'").replace(/[^\p{L
 function lev(a,b){ const m=a.length,n=b.length; if(!m) return n; if(!n) return m; let p=[...Array(n+1).keys()]; for(let i=1;i<=m;i++){ const c=[i]; for(let j=1;j<=n;j++) c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; } return p[n]; }
 // [placeholders] in a phrase are optional when typing: "explain [the concept] to sb" accepts both forms
 const stripBr = t => String(t).replace(/\[[^\]]*\]/g,' ').replace(/\s+/g,' ').trim();
-const variants = t => [...new Set([stripBr(t), String(t).replace(/[\[\]]/g,'')])];
-function check1(input, target){
+// A placeholder also stands for real words: "think on [one's] feet" accepts "think on your feet", "keep [sb] in the loop" accepts "keep me in the loop".
+const SLOTS = { "one's":["one's",'my','your','his','her','our','their','its'], sb:['','sb','somebody','someone','me','you','him','her','us','them'], sth:['','sth','something','it','this','that'],
+  oneself:['oneself','myself','yourself','himself','herself','ourselves','themselves','itself'] };
+const variants = t => { t=String(t); let out=[t];
+  (t.match(/\[[^\]]*\]/g)||[]).forEach(br=>{ const inner=br.slice(1,-1), k=(inner.match(/one's|oneself|\bsb\b|\bsth\b/i)||[])[0], alts=['', inner, ...(k?SLOTS[k.toLowerCase()].map(w=>inner.replace(k,w)):[])];
+    out=out.flatMap(x=>alts.map(a=>x.replace(br,a))).slice(0,160); });
+  return [...new Set(out.map(x=>x.replace(/\s+/g,' ').trim()))]; };
+// A wrong preposition, particle or "not" changes the meaning, so it is a mistake and never a typo ("live up for expectations").
+const FNW = new Set('in on at to for of from with by under over into onto out off up down about against between among through across around behind beyond without within not no never'.split(' '));
+const isFnw = w => FNW.has(w) || /n't$/.test(w);
+const sameLetters = (a,b) => a.length===b.length && [...a].sort().join('')===[...b].sort().join('');
+function fnSlip(input, target){   // null, or { got, want } for the first function word that differs
+  const a=norm(input).split(' ').filter(Boolean), b=norm(target).split(' ').filter(Boolean), n=a.length, m=b.length;
+  if(a.join('')===b.join('')) return null;
+  const typo=(x,y)=>!isFnw(x) && y.length>1 && (lev(x,y)<=1 || (y.length>2 && sameLetters(x,y))), cost=(x,y)=>x===y?0:typo(x,y)?.5:1.2;
+  const M=Array.from({length:n+1},(_,i)=>Array.from({length:m+1},(_,j)=>i&&j?0:i+j));
+  for(let i=1;i<=n;i++) for(let j=1;j<=m;j++) M[i][j]=Math.min(M[i-1][j]+1, M[i][j-1]+1, M[i-1][j-1]+cost(a[i-1],b[j-1]));
+  let i=n, j=m, slip=null;
+  while(i||j){ const x=a[i-1], y=b[j-1];
+    if(i&&j&&M[i][j]===M[i-1][j-1]+cost(x,y)){ if(x!==y && (isFnw(x)||isFnw(y)) && !typo(x,y)) slip={ got:x, want:y }; i--; j--; }
+    else if(j&&M[i][j]===M[i][j-1]+1){ if(isFnw(y)) slip={ got:'', want:y }; j--; }
+    else { if(isFnw(x)) slip={ got:x, want:'' }; i--; } }
+  return slip; }
+const slipText = p => p ? (p.got&&p.want ? `“${p.want}”, not “${p.got}”` : p.want ? `“${p.want}” is missing` : `no “${p.got}” here`) : '';
+function check0(input, target){   // letters only: exact, typo or wrong
   const a=norm(input), b=norm(target);
   if (a===b) return 'exact';
   const tol = b.length>60?Math.min(6,Math.ceil(b.length/20)):b.length>20?3:b.length>8?2:b.length>4?1:0;
   return lev(a.replace(/ /g,''), b.replace(/ /g,'')) <= tol ? 'typo' : 'wrong';
 }
+function check1(input, target){ const r=check0(input, target); return r==='typo' && fnSlip(input, target) ? 'wrong' : r; }
 function check(input, target){ const r=variants(target).map(t=>check1(input,t)); return r.includes('exact')?'exact':r.includes('typo')?'typo':'wrong'; }
 // the variant closest to what was typed, for feedback diffs
 function bestTarget(input, target){ const a=norm(input).replace(/ /g,''); return variants(target).sort((x,y)=>lev(a,norm(x).replace(/ /g,''))-lev(a,norm(y).replace(/ /g,'')))[0]; }
@@ -1048,10 +1072,18 @@ function parseVoc(t){
   }));
 }
 // ---- v2 helpers: status, type priority, synonym groups ----
+// Tags for the chunks (type, register with a plainer wording, synonym group, Russian calque) come from chunkmeta.json, matched by id and
+// English text. They are added in memory only: the saved copy of the sheet stays as it is, and a value typed in the sheet wins.
+let CMETA = LS.get('bet3.cmeta', null);
+const metaKey = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function tagChunks(){ if(!CMETA) return; (data.voc?.items||[]).forEach(it=>{ const m=CMETA.items[it.id]; if(!m || m.e!==metaKey(it.en)) return;
+    it.type=it.type||m.t; it.register=it.register||m.r; it.group=it.group||m.g||''; it.safe=m.s||''; it.regWhy=m.w||'';
+    if(m.x && !it.trap){ it.trap=m.x.bad+' -> '+m.x.ok; it.trapx=m.x; } }); }
+async function metaLoad(){ try{ const r=await fetch('chunkmeta.json',{cache:'no-store'}); if(r.ok){ CMETA=await r.json(); LS.set('bet3.cmeta',CMETA); tagChunks(); if(st.view==='deck') render(); } }catch(e){} }
 const TYPE_RANK = { 'Collocation':0, 'Phrasal / expression':1, 'Discourse marker':1, 'Business idiom':2, 'Colloquial idiom':3 };
 const rank = it => TYPE_RANK[it.type] ?? 2;
 const isLive = it => it.status!=='Drop';                                        // Drop rows stay in the sheet but never show up
-const inScope = it => isLive(it) && (cfg.scope!=='active' || (it.status!=='Passive' && it.status!=='Alt')) && (it.status!=='Alt' || cfg.scope==='alts') && !(cfg.hideCaution && it.register==='Caution');
+const inScope = it => isLive(it) && (cfg.scope!=='active' || (it.status!=='Passive' && it.status!=='Alt')) && (it.status!=='Alt' || cfg.scope==='alts') && !(cfg.hideCaution && it.register==='Caution' && it.status!=='Active');   // a phrase you chose to learn stays, with a warning label
 const sameGroup = (a,b) => !!a.group && a.group===b.group;
 const siblings = it => it.group ? (data[it.deck]?.items||[]).filter(x=>x!==it && isLive(x) && x.group===it.group) : [];
 const synNote = it => [ siblings(it).filter(x=>x.en!==it.altOf).length?`<div class="note"><b>${it.deck==='phr'?'Also say':'Same meaning'}</b>${siblings(it).filter(x=>x.en!==it.altOf).map(x=>esc(x.en)+(x.status==='Passive'?' <span class="muted">(passive)</span>':'')).join(' · ')}</div>`:'',
@@ -1059,8 +1091,11 @@ const synNote = it => [ siblings(it).filter(x=>x.en!==it.altOf).length?`<div cla
 // "wrong -> right" in ru_trap; also accepts → and =>
 const trapParts = it => { const m=String(it.trap||'').split(/\s*(?:->|→|=>)\s*/); return m.length===2&&m[0]&&m[1]?{wrong:m[0],right:m[1]}:null; };
 const NEEDS = { syn:i=>siblings(i).length>0, reg:i=>!!i.register, trap:i=>!!trapParts(i) };
-const REGS = ['Exec-safe','Neutral','Informal','Caution'];
-const REG_HINT = { 'Exec-safe':'Fine with the board or investors', 'Neutral':'Normal business talk', 'Informal':'Colleagues you know well', 'Caution':'Rude or easy to misfire' };
+const REGS = ['Neutral','Informal','Caution'];
+const REG_NAME = { 'Neutral':'Safe with the board', 'Informal':'Colleagues only', 'Caution':'Better not to say it' };
+const REG_HINT = { 'Neutral':'Investors, lenders, a formal email', 'Informal':'People you know well, a relaxed call', 'Caution':'Rude, sarcastic or easy to misread' };
+const regOf = it => it.register==='Exec-safe' ? 'Neutral' : it.register;
+const safeNote = it => it.safe||it.regWhy ? `<div class="note ${it.register==='Caution'?'warn-note':''}"><b>${it.register==='Caution'?'Careful':'With the board, say'}</b>${it.regWhy?esc(it.regWhy)+'<br>':''}${it.safe?`<span class="serif">${esc(it.safe)}</span>`:''}</div>` : '';
 const regPill = it => it.register && it.register!=='Neutral' ? `<span class="pill ${it.register==='Caution'?'due':''}">${esc(it.register)}</span>` : '';
 const CAT_DESC = {
   'Clarification':'Clarifying details and softly requesting elaboration without losing authority.',
@@ -1107,13 +1142,27 @@ async function loadDeck(deck, {force=false}={}){
   try{
     const items = (deck==='phr'?parsePhr:parseVoc)(await fetchDeckText(deck));
     if(!items.length) throw new Error('The source returned no rows');
-    data[deck] = { items, at:Date.now(), src:srcKey(deck) }; LS.set(K.data, data); delete LOAD_ERR[deck];
+    data[deck] = { items, at:Date.now(), src:srcKey(deck) }; LS.set(K.data, data); tagChunks(); delete LOAD_ERR[deck];
     return data[deck];
   }catch(e){
     if (cached){ LOAD_ERR[deck]=e.message; toast('New source not loaded ('+e.message+'). Showing an old copy from '+fmtAgo(cached.at)+'.'); return cached; }
     throw e;
   }
 }
+// Once a day the decks are read again in the background, so new words and corrections in the sheet reach the phone without a tap.
+// Never during practice, never when the answer looks cut (far fewer rows than before), and silent when offline.
+const AUTO_AGE = 20*3600e3, AUTO_TRY = {};
+async function decksAuto(){
+  if(navigator.onLine===false) return; let changed=false;
+  for(const d of ['phr','voc']){ const c=data[d]; if(!c || c.src!==srcKey(d) || Date.now()-(c.at||0)<AUTO_AGE || Date.now()-(AUTO_TRY[d]||0)<3600e3) continue;
+    AUTO_TRY[d]=Date.now();
+    try{ const items=(d==='phr'?parsePhr:parseVoc)(await fetchDeckText(d));
+      if(items.length<c.items.length*.8 || !['home','deck','stats','settings'].includes(st.view)){ if(items.length>=c.items.length*.8) AUTO_TRY[d]=0; continue; }
+      data[d]={ items, at:Date.now(), src:srcKey(d) }; LS.set(K.data,data); tagChunks(); delete LOAD_ERR[d]; changed=true; }
+    catch(e){} }
+  if(changed && ['home','deck'].includes(st.view)) render();
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) decksAuto(); });
 function fmtAgo(ts){ const d=Math.round((Date.now()-ts)/DAY); return d<=0?'today':d===1?'yesterday':d+' days ago'; }
 
 // ---------- 4. Spaced repetition (SM-2 variant, 4 grades) ----------
@@ -1376,7 +1425,10 @@ actions.drill = d => {
   if(!p.length) return toast(d.k==='trap'?'No RU traps yet. Fill the ru_trap column as you catch calques.':'Nothing to practise in this filter.');
   // weakest first: due, then low ease, then random
   const w = it => { const c=card(it); return !c?1.5 : (c.due<=Date.now()?0:1) + c.ease/3; };
-  const items = shuffle(p).sort((a,b)=>w(a)-w(b)).slice(0, d.k==='pairs'?6:10);
+  let items = shuffle(p).sort((a,b)=>w(a)-w(b)).slice(0, d.k==='pairs'?6:10);
+  if(d.k==='reg'){   // a fair mix of the three answers; most phrases are safe, so a random set would teach nothing
+    const all=(data[st.deck]?.items||[]).filter(i=>isLive(i)&&i.status!=='Alt'), take=(r,n,src)=>shuffle(src.filter(i=>regOf(i)===r)).slice(0,n);
+    const c=take('Caution',2,all), f=take('Informal',4,p); items=[...c,...f,...take('Neutral',10-c.length-f.length,p)]; }
   newSession({ kind:'drill', items:shuffle(items), steps:[d.k,'summary'] });
 };
 function nextStep(){
@@ -1402,7 +1454,7 @@ function markActive(){ const t=today(); log[t]=log[t]||{rev:0,ok:0,new:0}; log[t
 function advance(){ const S=st.S; if(!S||st.view!=='session') return; markActive(); S.practised++; S.i++; S.sub=null; if(S.i>=list().length) nextStep(); else { render(); } }
 const front = it => cfg.dir==='en-ru' ? it.en : it.ru;
 const back  = it => cfg.dir==='en-ru' ? it.ru : it.en;
-const notes = it => [synNote(it), it.trap&&`<div class="note"><b>RU trap</b>${esc(it.trap)}</div>`, it.note&&`<div class="note"><b>${it.deck==='phr'?'Strategic intent':'Explanation'}</b>${esc(it.note)}</div>`, (it.examples?.length?`<div class="note"><b>${it.examples.length>1?'Examples':'Example'}</b>${it.examples.map(x=>`<div style="font-family:var(--serif);margin-top:4px">${hl(x,it.en)}</div>`).join('')}</div>`:it.example&&`<div class="note"><b>Example</b><em>${esc(it.example)}</em></div>`)].filter(Boolean).join('');
+const notes = it => [synNote(it), safeNote(it), it.trap&&`<div class="note"><b>RU trap</b>${it.trapx?`<del>${esc(it.trapx.bad)}</del> → <span class="serif">${esc(it.trapx.ok)}</span><br>${esc(it.trapx.why)}`:esc(it.trap)}</div>`, it.note&&`<div class="note"><b>${it.deck==='phr'?'Strategic intent':'Explanation'}</b>${esc(it.note)}</div>`, (it.examples?.length?`<div class="note"><b>${it.examples.length>1?'Examples':'Example'}</b>${it.examples.map(x=>`<div style="font-family:var(--serif);margin-top:4px">${hl(x,it.en)}</div>`).join('')}</div>`:it.example&&`<div class="note"><b>Example</b><em>${esc(it.example)}</em></div>`)].filter(Boolean).join('');
 const stepLabel = { sort:'Review', learn:'Memorise', match:'Match', scramble:'Scramble', cloze:'Fill the gap', dialogue:'Dialogue', spell:'Recall', pairs:'Quick pairs', sentence:'Write the sentence', syn:'Synonyms', reg:'Board-ready?', trap:'RU trap', scrambleEx:'Scramble sentence' };
 function head(){ const S=st.S, L=list(), stepN=S.steps.filter(s=>s!=='summary'), k=stepN.indexOf(S.step);
   const frac = S.kind==='drill'||S.kind==='flash' ? S.i/L.length : (k+S.i/Math.max(1,L.length))/stepN.length; bar(frac*100);
@@ -1514,7 +1566,7 @@ function fmtDialogue(text, mode){ // mode: 'show' | 'blank' | 'reveal'
   h = h.replace(/\*\*(.+?)\*\*/g, (_,m)=> mode==='blank' ? '<span class="blank">&nbsp;?&nbsp;</span>' : `<mark>${m}</mark>`);
   return h.replace(/(^|\s)([AB]):\s*/g, (_,s,w)=>`${s?'<br><br>':''}<span class="sp">${w}</span>`).replace(/\n/g,'<br>');
 }
-function blankByPhrase(it){ return /\*\*/.test(it.dialogue) ? it.dialogue : it.dialogue.replace(new RegExp(it.en.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'), m=>'**'+m+'**'); }
+function blankByPhrase(it){ return /\*\*/.test(it.dialogue) ? it.dialogue : it.dialogue.replace(new RegExp(it.en.replace(/\s*[.…?!]+\s*$/,'').replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'), m=>'**'+m+'**'); }
 const expected = it => (it.dialogue.match(/\*\*(.+?)\*\*/)||[])[1] || it.en;
 function vDialogue(){ const it=cur(); return `<div class="card"><div class="phrase" style="font-size:1.25rem">${esc(it.en)}</div><div class="muted">${esc(it.ru)}</div>
   <div class="dlg note" style="margin-top:14px">${fmtDialogue(blankByPhrase(it),'show')}</div>
@@ -1523,7 +1575,7 @@ function vCloze(){ const it=cur(); return `<div class="card"><div class="dlg not
   <p style="margin:14px 0 8px"><b>Meaning:</b> ${esc(it.ru)}</p>${it.note?`<p class="hint" style="margin:0 0 12px">${esc(it.note)}</p>`:''}
   <form id="typeForm"><input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type the missing phrase"></form>
   <div id="fb" style="margin-top:12px"></div>
-  <div class="actions">${audioBtn(expected(it))}<button class="btn ghost" data-act="giveup" style="flex:0 0 auto">Show</button><button class="btn ghost" data-act="skipItem" style="flex:0 0 auto">Skip</button><button class="btn" data-act="typeCheck">Check</button></div></div>`; }
+  <div class="actions"><button class="btn ghost" data-act="giveup" style="flex:0 0 auto">Show</button><button class="btn ghost" data-act="skipItem" style="flex:0 0 auto">Skip</button><button class="btn" data-act="typeCheck">Check</button></div></div>`; }
 
 // 8f2. Write the sentence (Duolingo-style dictation of a full example)
 function vSentence(){
@@ -1567,20 +1619,28 @@ function vReg(){
   return `<div class="card"><div class="hint" style="margin-bottom:4px">Where can you say this?</div>
   <div class="row" style="justify-content:space-between;align-items:flex-start"><div class="phrase">${showBr(it.en)}</div>${audioBtn(it.en)}</div>
   <div class="muted" style="margin-top:2px">${esc(it.ru)}</div>
-  <div class="stack" style="margin-top:18px;gap:10px">${REGS.map((r,n)=>`<button class="opt" data-act="regPick" data-r="${r}"><span class="k">${n+1}</span><span><b>${r}</b><br><small class="muted">${REG_HINT[r]}</small></span></button>`).join('')}</div>
+  <div class="stack" style="margin-top:18px;gap:10px">${REGS.map((r,n)=>`<button class="opt" data-act="regPick" data-r="${r}"><span class="k">${n+1}</span><span><b>${REG_NAME[r]}</b><br><small class="muted">${REG_HINT[r]}</small></span></button>`).join('')}</div>
   <div id="fb" style="margin-top:12px"></div></div>`;
 }
 actions.regPick = (d, el) => {
   const S=st.S, it=cur(); if(S.sub?.done) return;
-  const ok=d.r===it.register; S.sub={done:true};
-  document.querySelectorAll('.opt').forEach(b=>{ b.disabled=true; if(b.dataset.r===it.register) b.classList.add('right'); });
+  const ok=d.r===regOf(it); S.sub={done:true};
+  document.querySelectorAll('.opt').forEach(b=>{ b.disabled=true; if(b.dataset.r===regOf(it)) b.classList.add('right'); });
   if(!ok){ el.classList.add('wrong','shake'); buzz(); S.misses.add(it); softLapse(it); } else buzz(12);
-  $('#fb').innerHTML=`<div class="fb ${ok?'ok':'warn'}"><span class="ttl">${ok?'Correct':'It is '+esc(it.register)}</span>${it.note?`<div class="hint" style="margin-top:4px">${esc(it.note)}</div>`:''}</div>
+  $('#fb').innerHTML=`<div class="fb ${ok?'ok':'warn'}"><span class="ttl">${ok?'Correct':esc(REG_NAME[regOf(it)]||it.register)}</span>${it.regWhy?`<div style="margin-top:4px">${esc(it.regWhy)}</div>`:''}${it.safe?`<div style="margin-top:4px">With the board, say: <span class="serif">${esc(it.safe)}</span></div>`:it.note?`<div class="hint" style="margin-top:4px">${esc(it.note)}</div>`:''}</div>
     <div class="actions"><button class="btn" data-act="next">Continue</button></div>`;
 };
 
 // 8k. RU trap (ru_trap "wrong -> right"): see the calque, type the native form
-function vTrap(){ const it=cur(), t=trapParts(it);
+function vTrap(){ const it=cur(), t=trapParts(it), x=it.trapx, S=st.S;
+  if(x){ const [a,b]=x.s.split('___');
+    return `<div class="card"><div class="hint" style="margin-bottom:8px">A calque from Russian. Say it the native way</div>
+    <div class="phrase" style="font-size:1.3rem;line-height:1.5">${esc(a)}<del style="color:var(--bad);text-decoration-thickness:2px">${esc(x.bad)}</del>${esc(b)}</div>
+    <p style="margin:12px 0 4px"><b>Meaning:</b> ${esc(it.ru)}</p>
+    <p class="hint" id="trHint" style="margin:0 0 10px;min-height:1.4em">${S.sub?.hint?trapHint(x):''}</p>
+    <form id="typeForm"><input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Replace the crossed-out words"></form>
+    <div id="fb" style="margin-top:12px"></div>
+    <div class="actions"><button class="btn ghost" data-act="giveup" style="flex:0 0 auto">Show</button><button class="btn ghost" data-act="trapHint" style="flex:0 0 auto">Hint</button><button class="btn ghost" data-act="skipItem" style="flex:0 0 auto">Skip</button><button class="btn" data-act="typeCheck">Check</button></div></div>`; }
   return `<div class="card"><div class="hint" style="margin-bottom:6px">Russian speakers often say</div>
   <div class="phrase" style="text-decoration:line-through;text-decoration-color:var(--bad);opacity:.8">${esc(t.wrong)}</div>
   <p class="hint" style="margin:10px 0 4px">Native form · card: <b>${showBr(it.en)}</b> · ${esc(it.ru)}</p>
@@ -1588,28 +1648,32 @@ function vTrap(){ const it=cur(), t=trapParts(it);
   <div id="fb" style="margin-top:12px"></div>
   <div class="actions">${audioBtn(t.right)}<button class="btn ghost" data-act="giveup" style="flex:0 0 auto">Show</button><button class="btn ghost" data-act="skipItem" style="flex:0 0 auto">Skip</button><button class="btn" data-act="typeCheck">Check</button></div></div>`; }
 
+const trapHint = x => { const w=x.ok.split(' '); return `${w.length} word${w.length>1?'s':''}: ${w.map(y=>esc(y[0])+'…').join(' ')}`; };
+actions.trapHint = () => { const S=st.S; S.sub=Object.assign(S.sub||{},{ hint:true }); const el=$('#trHint'); if(el) el.innerHTML=trapHint(cur().trapx); $('#ans')?.focus(); };
+
 // 8f. Recall (type the English)
 function vSpell(){ const it=cur(), core=stripBr(it.en)||it.en, L=core.split(/\s+/).length, opt=/\[/.test(it.en);
   return `<div class="card"><div class="trans" style="font-size:1.3rem;color:var(--fg)">${esc(it.ru)}</div>
   ${it.altOf?`<p class="hint" style="margin:6px 0 0">Another way to say: <b>${esc(it.altOf)}</b></p>`:''}<p class="hint" style="margin:6px 0 14px">${L} word${L>1?'s':''} · starts with “${esc(core[0])}…”${opt?' · [brackets] optional':''}</p>
   <form id="typeForm"><input type="text" id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="English phrase"></form>
   <div id="fb" style="margin-top:12px"></div>
-  <div class="actions">${audioBtn(it.en)}<button class="btn ghost" data-act="giveup" style="flex:0 0 auto">Show</button><button class="btn ghost" data-act="skipItem" style="flex:0 0 auto">Skip</button><button class="btn" data-act="typeCheck">Check</button></div></div>`; }
+  <div class="actions"><button class="btn ghost" data-act="giveup" style="flex:0 0 auto">Show</button><button class="btn ghost" data-act="skipItem" style="flex:0 0 auto">Skip</button><button class="btn" data-act="typeCheck">Check</button></div></div>`; }
 actions.typeCheck = () => {
   const S=st.S, it=cur(), inp=$('#ans'), v=inp.value.trim(); if(!v) return inp.focus();
-  const full=typeTarget(it), r=check(v,full), target=bestTarget(v,full);
+  const full=typeTarget(it), r=S.step==='trap'&&norm(v)===norm(trapParts(it).wrong)?'wrong':check(v,full), target=bestTarget(v,full);
   if(S.sub?.locked) return;
   if(r==='wrong' && S.step==='spell'){ const syn=siblings(it).find(x=>check(v,x.en)!=='wrong');
     if(syn){ $('#fb').innerHTML=`<div class="fb warn"><span class="ttl">Synonym: ${esc(syn.en)}</span><div class="hint" style="margin-top:4px">Right meaning. This card asks for <b>${showBr(it.en)}</b>. Type it to continue.</div></div>`; inp.value=''; inp.focus(); return; } }
-  if(r==='wrong'){ S.misses.add(it); softLapse(it); buzz(); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); $('#fb').innerHTML=`<div class="fb bad"><span class="ttl">Not quite</span><div class="diff">${diff(v,target)}</div>${it.trap?`<div class="hint" style="margin-top:6px"><b>RU trap:</b> ${esc(it.trap)}</div>`:''}<div class="hint" style="margin-top:6px">Type it correctly to continue.</div></div>`; inp.select(); return; }
+  if(r==='wrong'){ S.misses.add(it); softLapse(it); buzz(); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); const slip=check0(v,target)==='typo'?fnSlip(v,target):null;
+    $('#fb').innerHTML=`<div class="fb bad"><span class="ttl">${slip?'Small word, big difference: '+esc(slipText(slip)):'Not quite'}</span><div class="diff">${diff(v,target)}</div>${it.trap&&S.step!=='trap'?`<div class="hint" style="margin-top:6px"><b>RU trap:</b> ${esc(it.trap)}</div>`:''}<div class="hint" style="margin-top:6px">Type it correctly to continue.</div></div>`; inp.select(); return; }
   S.sub=Object.assign(S.sub||{},{locked:true}); inp.disabled=true;
-  $('#fb').innerHTML = r==='exact' ? `<div class="fb ok"><span class="ttl">Correct</span>${S.step==='cloze'?`<div class="dlg" style="margin-top:8px">${fmtDialogue(blankByPhrase(it),'show')}</div>`:''}</div>`
+  $('#fb').innerHTML = r==='exact' ? `<div class="fb ok"><span class="ttl">Correct</span>${S.step==='cloze'?`<div class="dlg" style="margin-top:8px">${fmtDialogue(blankByPhrase(it),'show')}</div>`:S.step==='trap'&&it.trapx?`<div class="hint" style="margin-top:4px">${esc(it.trapx.why)}</div>`:''}</div>`
                                     : `<div class="fb warn"><span class="ttl">Accepted, watch the spelling</span><div class="diff">${diff(v,target)}</div></div>`;
-  if(cfg.autoSpeak) speak(target); setTimeout(advance, S.step==='cloze'?2200:r==='exact'?(S.step==='sentence'?1300:700):2000);
+  if(cfg.autoSpeak) speak(target); setTimeout(advance, S.step==='cloze'?2200:S.step==='trap'?2600:r==='exact'?(S.step==='sentence'?1300:700):2000);
 };
 const typeTarget = it => st.S.step==='trap' ? trapParts(it).right : st.S.step==='cloze' ? expected(it) : st.S.step==='sentence' ? st.S.sub.target : it.en;
 actions.giveup = () => { const S=st.S, it=cur(), target=typeTarget(it); if(S.sub?.locked) return; S.misses.add(it); softLapse(it);
-  $('#fb').innerHTML=`<div class="fb warn"><span class="ttl">Answer</span><div class="diff">${showBr(target)}</div><div class="hint" style="margin-top:4px">Type it once to lock it in.</div></div>`; if(cfg.autoSpeak) speak(target); $('#ans').value=''; $('#ans').focus(); };
+  $('#fb').innerHTML=`<div class="fb warn"><span class="ttl">Answer</span><div class="diff">${showBr(target)}</div>${S.step==='trap'&&it.trapx?`<div class="hint" style="margin-top:4px">${esc(it.trapx.why)}</div>`:''}<div class="hint" style="margin-top:4px">Type it once to lock it in.</div></div>`; if(cfg.autoSpeak) speak(target); $('#ans').value=''; $('#ans').focus(); };
 
 // 8g. Quick pairs (boards of up to 6)
 function vPairs(){
@@ -1736,7 +1800,7 @@ function vSettings(){
       <p class="hint" style="margin:6px 0 0">Used the first time you grade a card and for Again. After that intervals grow from the card's own history. 0 = today.</p>
       <button class="btn ghost small" data-act="ivlReset" style="margin-top:6px">Default 3 · 10 · 20 · 40</button></div>
     <div><div class="eyebrow" style="margin-bottom:6px">Lesson practice set</div>${seg('lessonSize',[[5,'5'],[7,'7'],[10,'10']])}</div>
-    <div><div class="eyebrow" style="margin-bottom:6px">Register: Caution phrases in practice</div>${seg('hideCaution',[[true,'Hide'],[false,'Show']])}</div>
+    <div><div class="eyebrow" style="margin-bottom:6px">Rude or risky phrases from the passive list</div>${seg('hideCaution',[[true,'Hide'],[false,'Show']])}</div>
     <div><div class="eyebrow" style="margin-bottom:6px">Native clips accent</div>${seg('ygAccent',[['us','US'],['uk','UK'],['','All']])}</div>
     <div><div class="eyebrow" style="margin-bottom:6px">Auto-play audio</div>${seg('autoSpeak',[[true,'On'],[false,'Off']])}</div>
     <div><div class="eyebrow" style="margin-bottom:6px">Theme</div>${seg('theme',[['system','System'],['light','Light'],['dark','Dark']])}</div>
@@ -1776,7 +1840,7 @@ actions.saveSrc = async () => { const v=$('#srcS').value.trim(); if(!sheetId(v))
   const bad=r.map((x,k)=>x.status==='rejected'?x.reason.message:'').filter(Boolean); toast(bad.length?bad.join(' | '):'Both tabs loaded.'); };
 actions.resetSrc = () => { cfg.sheet=LIB_URL; LS.set(K.cfg,cfg); render(); };
 function importText(text){ const d=cfg.importDeck||'phr', items=(d==='phr'?parsePhr:parseVoc)(text.includes('\t')?text:text.replace(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/g,'\t').replace(/"/g,''));
-  if(!items.length) return toast('No rows found. Include the header row.'); data[d]={items,at:Date.now()}; LS.set(K.data,data); toast(`Imported ${items.length} ${DECKS[d].short.toLowerCase()} items`); }
+  if(!items.length) return toast('No rows found. Include the header row.'); data[d]={items,at:Date.now()}; LS.set(K.data,data); tagChunks(); toast(`Imported ${items.length} ${DECKS[d].short.toLowerCase()} items`); }
 actions.importTsv = () => importText($('#tsv').value);
 const progressBlob = () => JSON.stringify({v:2, at:Date.now(), srs, log});
 actions.exportP = () => copy(progressBlob(), 'Progress code copied');
@@ -2013,7 +2077,7 @@ function spkPickOne(arr, S){
   return wpick(arr.map((x,k)=>({x,k})), 1, o=>w[o.k])[0]?.x || null;
 }
 function buildSet(){
-  const S=spkSeen(), ok=i=>isLive(i) && !(cfg.hideCaution && i.register==='Caution');
+  const S=spkSeen(), ok=i=>isLive(i) && i.register!=='Caution';
   const P=(data.phr?.items||[]).filter(ok);                                 // Core + Main + Alternatives
   const V=(data.voc?.items||[]).filter(i=>ok(i) && i.status!=='Passive' && i.status!=='Alt');
   const has=c=>P.some(i=>i.cat===c);
@@ -2121,12 +2185,12 @@ function spkFreeScene(topic){
 function spkReadyFree(){
   const K=st.K, ideas=K.ideas||(K.ideas=shuffle([...SPK_IDEAS]).slice(0,3));
   return `<div class="stack">
-    <div><div class="eyebrow">Free talk</div><h2 style="margin-top:4px">Talk about anything</h2>
+    <div><div class="eyebrow">Free talk</div><h2 style="margin-top:4px">${K.again?'Tell it once more':'Talk about anything'}</h2>
     <p class="muted" style="margin:6px 0 0">Pick a topic or just start. The plan below is a loose guide, not a script.</p></div>
     <label class="stack" style="gap:6px"><span class="eyebrow">Topic (optional, helps the coach judge register)</span>
       <input id="spkTopic" class="spk-in spk-topic" maxlength="120" placeholder="e.g. Why we should refinance early" value="${esc(K.scene.topic||'')}"></label>
-    <div class="row" style="gap:6px;flex-wrap:wrap">${ideas.map((x,i)=>`<button class="pill spk-idea" data-act="spkIdea" data-i="${i}">${esc(x)}</button>`).join('')}<button class="pill" data-act="spkIdeas" aria-label="More ideas">↻ More</button></div>
-    ${spkSceneBox(K)}
+    <div class="row" style="gap:6px;flex-wrap:wrap">${K.again?'':ideas.map((x,i)=>`<button class="pill spk-idea" data-act="spkIdea" data-i="${i}">${esc(x)}</button>`).join('')+'<button class="pill" data-act="spkIdeas" aria-label="More ideas">↻ More</button>'}</div>
+    ${againBox(K)}${focusBox(K)}${spkSceneBox(K)}
     <div class="spk-mic-wrap"><button class="spk-mic" data-act="spkRec" aria-label="Start recording">${ICON_MIC}</button><div class="muted" style="font-size:.86rem">Tap to start recording</div></div>
     <label class="spk-upload">Or analyse an existing recording (a call, a meeting)<input type="file" id="spkFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm"></label>
   </div>`;
@@ -2134,9 +2198,9 @@ function spkReadyFree(){
 function spkReady(){
   const K=st.K; if(K.free) return spkReadyFree();
   return `<div class="stack">
-    <div><div class="eyebrow">Your targets</div><h2 style="margin-top:4px">Tell the story out loud</h2>
-    <p class="muted" style="margin:6px 0 0">Two to three minutes. Go part by part; tap a target when you've said it.</p></div>
-    ${spkSceneBox(K)}
+    <div><div class="eyebrow">Your targets</div><h2 style="margin-top:4px">${K.again?'Tell it once more':'Tell the story out loud'}</h2>
+    <p class="muted" style="margin:6px 0 0">${K.again?'The same story, shorter and cleaner.':'Two to three minutes.'} Go part by part; tap a target when you've said it.</p></div>
+    ${againBox(K)}${focusBox(K)}${spkSceneBox(K)}
     <div class="spk-mic-wrap"><button class="spk-mic" data-act="spkRec" aria-label="Start recording">${ICON_MIC}</button><div class="muted" style="font-size:.86rem">Tap to start recording</div></div>
     <label class="spk-upload">Or analyse an existing recording<input type="file" id="spkFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm"></label>
     <button class="btn ghost small" data-act="spkCardsAgain" style="align-self:center">Review the cards again</button>
@@ -2153,6 +2217,7 @@ function spkRec(){
       <button class="spk-stop" data-act="spkStop" aria-label="Stop">${ICON_STOP}</button>
       <button class="spk-side" data-act="spkDiscard" aria-label="Discard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg><small>Discard</small></button>
     </div>
+    ${K.again?`<p class="hint" style="text-align:center;margin:0">Aim for ${fmtSec(againAim(K))}</p>`:''}${K.focus?`<p class="hint" style="text-align:center;margin:0">Rule in focus: ${esc(K.focus.title)}</p>`:''}
     ${spkSceneBox(K,true)}
   </div>`;
 }
@@ -2216,6 +2281,7 @@ function spkResult(){
     </div>
 
     <div class="spk-metrics">${Object.keys(MET).map(k=>`<div class="spk-m ${mTone(k,vals[k])}"><b>${vals[k]==null||isNaN(vals[k])?'–':(k==='lex'||k==='wpm'?Math.round(vals[k]):Number(vals[k]).toFixed(1))}</b><span>${MET[k].l}</span><small>${MET[k].d}</small></div>`).join('')}</div>
+    ${cmpHtml(r,n)}${focusHtml(r)}
     ${m.mlu_src==='audio'?`<p class="hint" style="margin:-4px 0 0">Measured from the audio: ${m.pauses_pm} pauses/min, average ${m.mean_pause} s, ${m.long_pauses} over 1 s, speaking ${m.ptr}% of the time${m.turns?`. Dialogue: ${m.turns} turns, ${fmtSec(m.dur_own||0)} of your own talking time (the partner's turns are left out)${m.talk_share!=null?`, you spoke ${m.talk_share}% of all words`:''}${m.latency!=null?`, median reply delay ${m.latency} s over ${m.lat_n} replies (natives often reply within about half a second)`:''}${K.dEcho?'. The partner was cut off several times, probably by speaker echo: the numbers may include its voice':''}`:''}.</p>`:(K.audio?.src==='file'||r._audio===false?'<p class="hint" style="margin:-4px 0 0">Pause metrics are measured only on takes recorded in the app.</p>':'')}
 
     ${K.free?'':`<section><h3 class="spk-h">Your targets</h3>
@@ -2251,9 +2317,61 @@ function spkResult(){
       :r._state==='pending'
       ?`<div class="note spk-skip"><b>Counts when you leave this screen</b>${n?`Review dates of ${n} cards, the`:'The'} error journal, Progress and activity are updated then. Tried the mode by accident or just testing?<div style="margin-top:8px"><button class="btn ghost small" data-act="spkSkip">Don't count this session</button></div></div>`
       :(r._applied&&n?`<p class="hint" style="text-align:center">Review dates updated for ${n} cards.</p>`:'')}
-    <div class="actions"><button class="btn ghost" data-act="spkHome">Main menu</button><button class="btn" data-act="${K.dialogue?'dNew':K.free?'spkFree':'spkNew'}">${K.dialogue?'New dialogue':K.free?'Talk again':'New set'}</button></div>
+    ${!K.dialogue&&!r._prev&&r._state!=='discarded'?`<button class="btn spk-go" data-act="spkAgain">Say it again, shorter</button><p class="hint" style="text-align:center;margin:-4px 0 0">The same story once more while the corrections are fresh. The app compares the two takes.</p>`:''}
+    <div class="actions"><button class="btn ghost" data-act="spkHome">Main menu</button><button class="btn ${!K.dialogue&&!r._prev?'ghost':''}" data-act="${K.dialogue?'dNew':K.free?'spkFree':'spkNew'}">${K.dialogue?'New dialogue':K.free?'Talk again':'New set'}</button></div>
   </div>`;
 }
+
+// ---- 10c2. Rule in focus: a rule trained in Fix My Errors is checked in live speech ----
+// Order: rules that passed all written reviews and wait for speech, then rules in review, then the top open rule (watch only).
+function focusList(){ if(!BANK) return []; const gs=fixGroups().filter(g=>g.bank && BANK[g.id]?.lesson), c=g=>fixCard(g.id);
+  const wait=gs.filter(g=>c(g)?.stage>=3), tr=gs.filter(g=>c(g)&&c(g).stage<3).sort((a,b)=>c(b).last-c(a).last), rest=gs.filter(g=>!c(g)).slice(0,3);
+  return [...wait,...tr,...rest].map(g=>{ const l=BANK[g.id].lesson; return { id:g.id, title:l.title_ru, en:l.title_en||'', hint:l.hint_en||'', tip:l.hook_ru||l.tip_ru||'', pair:l.pairs?.[0]||null, state:c(g)?.stage>=3?'wait':c(g)?'train':'open' }; }); }
+function focusSet(K, n=0){ const L=focusList(); K.fn=L.length?n%L.length:0; K.focus=L[K.fn]||null; K.fmany=L.length>1; }
+function focusBox(K){
+  if(K.focus===undefined){ if(!BANK) bankLoad().then(()=>{ if(st.K===K && K.focus===undefined && BANK){ focusSet(K); if(st.view==='speak' && ['ready','dready','rec'].includes(K.phase)) render(); } }).catch(()=>{}); else focusSet(K); }
+  const f=K.focus; if(!f) return '';
+  return `<div class="note"><b>Rule in focus · ${esc(f.title)}</b>${f.pair?`<span class="x"><span class="x-w">${esc(f.pair.wrong)}</span><span class="x-a">→</span><span class="x-r">${esc(f.pair.right)}</span></span>`:''}
+    <div class="muted" style="font-size:.9rem">${f.state==='wait'?'The written reviews are done. Use the rule twice or more with no slip and its errors are fixed.':f.state==='train'?'Use it at least twice. A clean take counts for this rule.':'Your most frequent mistake now. Watch it as you speak.'}</div>
+    ${K.fmany&&['ready','dready'].includes(K.phase)?'<button class="linkish" data-act="spkFocus" style="padding:4px 0 0">Another rule</button>':''}</div>`; }
+actions.spkFocus = () => { focusSet(st.K,(st.K.fn||0)+1); render(); };
+{ const _p=spkPrompt; spkPrompt=function(items, audio){ const P=_p(items, audio), f=st.K?.focus; if(!f) return P;
+    P.sys=P.sys.replace('"native_version":"...",','"focus":{"ok":0,"bad":0,"quotes":["..."],"note":"..."},\n"native_version":"...",')
+      +`\n\nRule in focus: "${f.en||f.title}"${f.hint?` (${f.hint})`:''}. Fill "focus" for this rule only, from the learner's own words: ok = how many times the rule was needed and applied correctly, bad = how many times it was needed and broken, quotes = up to 3 exact fragments (broken ones first), note = one short sentence in Russian. Count clear cases only. If the rule was never needed, ok = 0 and bad = 0.`;
+    return P; }; }
+{ const _c=spkClean; spkClean=function(r, items){ r=_c(r, items); const f=st.K?.focus, x=r.focus; if(!f || !x || typeof x!=='object'){ delete r.focus; return r; }
+    const n=v=>Math.max(0,Math.min(99,Math.round(+v)||0)); r.focus={ id:f.id, title:f.title, state:f.state, ok:n(x.ok), bad:n(x.bad), quotes:(Array.isArray(x.quotes)?x.quotes:[]).slice(0,3).map(String), note:String(x.note||'') }; return r; }; }
+const focusClean = f => f && f.bad===0 && f.ok>=2;
+// Applied once, when the session is counted. Clean speech closes a rule that waits for it; a slip sends the rule back to the first review.
+function focusCommit(f, at){ const c=f && fixCard(f.id); if(!c) return;
+  if(focusClean(f)){ if(c.stage>=3){ errSetStatus(errAll().filter(r=>String(r.type).trim()===f.id && r.status==='drilled').map(r=>r.key),'fixed'); fixCardOff(f.id); }
+    else { srs['fix:'+f.id]={ ...c, sp:at, u:Date.now() }; LS.set(K.srs,srs); queueSync(); } }
+  else if(f.bad>0) fixCardSet(f.id, 0); }
+function focusHtml(r){ const f=r.focus; if(!f) return ''; const ok=focusClean(f);
+  return `<section><h3 class="spk-h">Rule in focus</h3><div class="spk-t ${ok?'ok':f.bad?'bad':'warn'}"><div class="spk-ti">${ok?'✓':f.bad?'×':'–'}</div><div class="meta"><b>${esc(f.title)}</b>
+    <div class="muted" style="font-size:.9rem">${f.ok+f.bad?`right ${f.ok} · broken ${f.bad}`:'not needed in this take'}${f.note?' · '+esc(f.note):''}</div>${f.quotes.length?`<div class="spk-q">${f.quotes.map(q=>`“${esc(q)}”`).join(' · ')}</div>`:''}
+    <div class="muted" style="font-size:.86rem;margin-top:4px">${f.state==='open'?(ok?'Clean. Train the rule in Fix My Errors to start closing its errors.':'This rule is not trained yet: open it in Fix My Errors.'):ok?'Counts as proof that the rule works in speech.':f.bad?'If you count this session, the rule goes back to the first review.':'Two clear uses with no slip are needed to count.'}</div></div></div></section>`; }
+
+// ---- 10c3. Second take: the same story again, shorter, right after the feedback ----
+const takeStats = (r, sec, n) => { const m=r?.metrics||{}, w=m.words||0; return { sec:sec||0, epw:w?(m.errors_total||0)/w*100:null, fpw:w&&m.fillers!=null?m.fillers/w*100:null, wpm:m.wpm??null, used:n?spkUsed(r):null, n }; };
+function againAim(K){ const t=Math.max(40, Math.round((K.again?.st.sec||120)*.7/10)*10); return Math.min(t,150); }
+actions.spkAgain = () => { const Q=st.K, r=Q.result; if(!r || Q.dialogue) return;
+  const items=(Q.items||[]).map(i=>(data[i.deck]?.items||[]).find(x=>x.id===i.id)||i), half=Math.ceil(items.length/4)||1;
+  const beats=Q.scene?.beats || spkFreeScene().beats.map((b,k)=>({ ...b, use:items.map((_,i)=>i).slice(k*half,(k+1)*half) }));
+  const again={ st:takeStats(r, Q.audio?.sec||Q.sec, items.length), codes:(r.patterns||[]).map(p=>({ code:p.code, title:p.title })),
+    fixes:(r.patterns||[]).flatMap(p=>(p.examples||[]).slice(0,1)).slice(0,4), native:r.native_version||'' };
+  if(Q.audio?.url) URL.revokeObjectURL(Q.audio.url);
+  st.K={ phase:'ready', free:!!Q.free, items, said:{}, scene:{ ...(Q.free?spkFreeScene(Q.scene?.topic):{}), ...Q.scene, beats }, frame:Q.frame, at:Date.now(), again, ...(Q.focus!==undefined?{ focus:Q.focus, fn:Q.fn, fmany:Q.fmany }:{}) };
+  go('speak'); };
+function againBox(K){ const a=K.again; if(!a) return '';
+  return `<div class="card stack" style="gap:8px"><div class="eyebrow">Second take · aim for ${fmtSec(againAim(K))}</div><div>Tell the same story again, a little faster. Keep the ideas, change these:</div>
+    ${a.fixes.length?`<div class="spk-ex">${a.fixes.map(exPair).join('')}</div>`:'<p class="muted" style="margin:0">No repeated mistakes last time. Work on pace and on longer runs without a pause.</p>'}
+    ${a.native?`<details><summary class="eyebrow" style="cursor:pointer">How a native would tell it</summary><p class="serif" style="margin:8px 0 0">${esc(a.native)}</p></details>`:''}</div>`; }
+function cmpHtml(r, n){ const p=r._prev; if(!p) return ''; const a=p.st, b=takeStats(r, st.K.audio?.sec||st.K.sec, n), f=(v,d=1)=>v==null||isNaN(v)?'–':Number(v).toFixed(d);
+  const row=(l,x,y,low,d)=>{ if(x==null||y==null) return ''; const df=y-x, good=low?df<-.05:df>.05, bad=low?df>.05:df<-.05; return `<div class="s-row"><span>${l}</span><span class="${good?'s-up':bad?'s-down':'muted'}" style="text-align:right">${f(x,d)} → ${f(y,d)}${good?' ✓':''}</span></div>`; };
+  const now=new Set((r.patterns||[]).map(x=>x.code)), gone=p.codes.filter(x=>!now.has(x.code)), still=p.codes.filter(x=>now.has(x.code)), list=z=>z.map(x=>esc(x.title||x.code)).join(', ');
+  return `<div class="card stack" style="gap:8px"><div class="eyebrow">First take → second take</div>${row('Errors / 100 words',a.epw,b.epw,true)}${row('Fillers / 100 words',a.fpw,b.fpw,true)}${row('Words / minute',a.wpm,b.wpm,false,0)}${n?row('Targets used well',a.used,b.used,false,0):''}
+    ${gone.length?`<div style="color:var(--ok)">Gone: ${list(gone)}</div>`:''}${still.length?`<div style="color:var(--bad)">Still there: ${list(still)}</div>`:''}</div>`; }
 
 // ---- 10d. Actions ----
 async function spkEnsureData(){
@@ -2363,6 +2481,7 @@ function spkSaveHist(result, extra={}){
   if(!s){ s={ at, items:K.items.map(i=>({deck:i.deck,id:i.id,en:i.en})), scene:K.free?'Free talk'+(K.scene?.topic?': '+K.scene.topic:''):K.scene?.cat||'' }; h.unshift(s); }
   if(K.dialogue){ s.free=!!K.free; s.dialogue=true; s.dLabel=K.dLabel; s.dCost=K.dCost; s.topic=K.dLabel||''; s.scene='Dialogue: '+(K.dLabel||''); }
   else if(K.free){ s.free=true; s.topic=K.scene?.topic||''; s.scene='Free talk'+(s.topic?': '+s.topic:''); }
+  if(K.again && !/ · take 2$/.test(s.scene)) s.scene+=' · take 2';
   s.sec=K.audio?.sec||s.sec||0; if(result){ s.result=result; Object.assign(s,extra); }
   LS.set(SPK.hist, h.slice(0,20)); K.histAt=at; spkMarkSeen(K);
 }
@@ -2383,8 +2502,12 @@ function spkCommitAt(at){
   if(s.items?.length && !r._applied) spkApplySRS(r, s.items);
   if(!r._logged){ errLog(errFromSpeak(s.at, r, s.scene)); r._logged=true; }
   if(!r._out){ r._out=true; dayLog('out'); dayLog('aud'); }
+  if(!r._w){ r._w=true; spkWords(s); focusCommit(r.focus, s.at); }
   r._state='counted'; LS.set(SPK.hist,h); return true;
 }
+// Words spoken per day (log field "sw"): without them "3 errors, then 34" says nothing, because the second week may simply have more speech.
+function spkWords(s){ const w=Math.round(s.result?.metrics?.words||0); if(!w) return; const d=dstr(s.at); log[d]=log[d]||{rev:0,ok:0,new:0}; log[d].sw=(log[d].sw||0)+w; LS.set(K.log,log); queueSync(); }
+function spkWordsBackfill(){ const h=spkHist(); let ch=false; h.forEach(s=>{ const r=s.result; if(r && !r._w && (!r._state||r._state==='counted')){ r._w=true; spkWords(s); ch=true; } }); if(ch) LS.set(SPK.hist,h); }
 function spkFlushPending(){
   const showing=(st.view==='speak' && st.K?.phase==='result') ? (st.K.histAt||st.K.at) : null;
   if(showing!=null) spkShown.add(showing);
@@ -2603,7 +2726,7 @@ actions.spkAnalyse = async () => {
         let r=await viaGemini(key,a,P);
         // Nothing is counted yet: card dates, error journal and activity are applied by spkCommitAt() when the result screen is left,
         // unless the user taps "Don't count this session" there.
-        r=spkClean(r, K.items); r=spkFluency(r, a.src==='file' ? null : await spkAcoustic(a.blob, a.src==='dialogue'?{turnGap:2, partner:a.partner}:{})); if(a.src==='dialogue') dlgTalkShare(r); r._state='pending'; r._ts=Date.now(); K.result=r; K.phase='result';
+        r=spkClean(r, K.items); r=spkFluency(r, a.src==='file' ? null : await spkAcoustic(a.blob, a.src==='dialogue'?{turnGap:2, partner:a.partner}:{})); if(a.src==='dialogue') dlgTalkShare(r); r._state='pending'; r._ts=Date.now(); if(K.again){ r._prev=K.again; r._applied=true; } K.result=r; K.phase='result';
         spkSaveHist(r,{provider:r._provider}); if(st.view==='speak') go('speak'); return;
       }catch(e){
         if(e instanceof SpkFatal && pass===0 && fromVault()){ await ensureKeys(true); continue; }
@@ -2730,6 +2853,7 @@ function dReady(){
   return `<div class="stack">
     <div><div class="eyebrow">Dialogue · ${c.style==='tough'?'tough':'cooperative'} partner</div><h2 style="margin-top:4px">${esc(Q.dLabel||'')}</h2>
     <p class="muted" style="margin:6px 0 0">${esc(String(Q.dScenario||'').split('\n')[0])}</p></div>
+    ${focusBox(Q)}
     ${Q.items.length?`<div><div class="eyebrow" style="margin-bottom:6px">Your phrases (tap when used)</div>${spkChips(Q,true)}</div>`:''}
     <div class="note"><b>Before you start</b>Headphones work best: the partner hears only you and you can interrupt. At ${dlgWillFree()?'4:00':'6:00'} the partner starts to wrap up, the call ends at ${dlgWillFree()?'5:00':'7:00'}, and the partner speaks first.</div>
     <div id="dHp"></div>
@@ -3660,7 +3784,7 @@ async function errFlush(){
   const q=LS.get(ERR.q,[]).slice(0,300), up=LS.get(ERR.up,[]).slice(0,300); if(!q.length && !up.length) return;
   errBusy=true; let sent=false; const stat=m=>LS.set('bet3.errstat',{ at:Date.now(), ok:sent, msg:m });
   try{ const r=await syncPost({ action:'errors', rows:q, updates:up });
-    if(r.ok && r.added!==undefined){ sent=true; LS.set(ERR.q, LS.get(ERR.q,[]).slice(q.length)); LS.set(ERR.up, LS.get(ERR.up,[]).slice(up.length)); stat(`Sent ${q.length} errors, ${r.added} new in the sheet`); }
+    if(r.ok && r.added!==undefined){ sent=true; LS.set(ERR.q, LS.get(ERR.q,[]).slice(q.length)); const done=new Set(up.map(u=>u.key+'|'+u.status)); LS.set(ERR.up, LS.get(ERR.up,[]).filter(u=>!done.has(u.key+'|'+u.status))); stat(`Sent ${q.length} errors, ${r.added} new in the sheet`); }
     else stat('The Apps Script answered, but it is the old version without the Errors tab. Paste the new Code.gs and deploy a New version.'); }
   catch(e){ stat('Could not send: '+e.message); }
   errBusy=false;
@@ -4090,16 +4214,35 @@ function fixBack(){
 //   contrast pairs, fine points, a text in context, lines to say aloud), your own errors as tasks, missed tasks come
 //   back at the end of the set (mastery), and a spaced schedule per rule: reviews after 1, 3 and 7 days, then fixed.
 // · Stutter filter for the error journal, offline app shell (service worker).
-const V3 = '3.4';
+const V3 = '3.5';
 const FIX_STEPS = [1, 3, 7];            // days until the review after: the lesson, review 1, review 2. Passing the last review marks the errors fixed.
 FTYPE.mine = 'Your own words';
+// The same scale in every exercise with typed answers: 1 point at once, half after a hint or on the second try, 0 when the answer is shown.
+const halfPt = x => x.hint||x.tr ? .5 : 1;
+const pctOf = (p,n) => n ? Math.round(p/n*100) : 0;
+// One dictation helper for every box with a microphone next to it
+let micRec=null;
+function micStop(){ try{ micRec?.stop(); }catch(e){} micRec=null; document.querySelectorAll('.c-mic').forEach(b=>b.classList.remove('on')); }
+function micTo(sel, onText){
+  if(micRec) return micStop(); const ta=$(sel); if(!ta||!SR) return; speechSynthesis?.cancel();
+  const r=new SR(); r.lang=cfg.ygAccent==='uk'?'en-GB':'en-US'; r.interimResults=true; r.continuous=true; const base=ta.value.trim(); let fin='';
+  r.onresult=e=>{ let tmp=''; for(let i=e.resultIndex;i<e.results.length;i++){ const x=e.results[i]; if(x.isFinal) fin+=x[0].transcript+' '; else tmp+=x[0].transcript; }
+    const el=$(sel); if(el){ el.value=(base?base+' ':'')+(fin+tmp).replace(/\s+/g,' ').trim(); onText?.(el.value); } };
+  r.onerror=e=>{ if(e.error==='not-allowed') toast('Microphone access was blocked.'); micStop(); };
+  r.onend=()=>{ if(micRec===r) micStop(); };
+  try{ r.start(); micRec=r; document.querySelectorAll('.c-mic').forEach(b=>b.classList.add('on')); buzz(20); }catch(e){ toast('Dictation is not available here.'); } }
+// Is a phrase inside a longer answer? A misspelled word is fine, a wrong preposition is not.
+function phraseIn(phrase, text){ const p=norm(phrase), t=norm(text), n=p.split(' ').length, w=t.split(' '); if(!p||!t) return false; if((' '+t+' ').includes(' '+p+' ')) return true;
+  for(let k=Math.max(1,n-1);k<=n+1;k++) for(let i=0;i+k<=w.length;i++) if(check1(w.slice(i,i+k).join(' '),p)!=='wrong') return true; return false; }
 const dayLog = f => { const t=today(); log[t]=log[t]||{rev:0,ok:0,new:0}; log[t][f]=(log[t][f]||0)+1; LS.set(K.log,log); queueSync(); };
 const md = s => esc(s).replace(/\*\*(.+?)\*\*/g,'<b class="f-t">$1</b>');
 const plain = s => String(s||'').replace(/\*\*/g,'');
 
 // ---- 17a. Spaced schedule per rule. Stored next to the cards ("fix:<topic id>"), so it syncs with the existing script.
 const fixCard = id => { const c=srs['fix:'+id]; return c && c.stage>=0 ? c : null; };
-function fixCardSet(id, stage){ const now=Date.now(); srs['fix:'+id]={ stage, due:startOfDay(now+FIX_STEPS[Math.min(stage,FIX_STEPS.length-1)]*DAY), last:now, u:now }; LS.set(K.srs,srs); queueSync(); }
+// Stage 3 = all written reviews passed, the rule waits for a clean use in Speak or Dialogue. With no speech for 30 days one more written review closes it.
+const FIX_WAIT = 30;
+function fixCardSet(id, stage){ const now=Date.now(), sp=stage>0?srs['fix:'+id]?.sp:0; srs['fix:'+id]={ stage, due:startOfDay(now+(stage>=FIX_STEPS.length?FIX_WAIT:FIX_STEPS[stage])*DAY), last:now, u:now, ...(sp?{ sp }:{}) }; LS.set(K.srs,srs); queueSync(); }
 function fixCardOff(id){ if(!srs['fix:'+id]) return; srs['fix:'+id]={ stage:-1, due:0, last:Date.now(), u:Date.now() }; LS.set(K.srs,srs); queueSync(); }
 const dueIn = c => Math.max(0, Math.ceil((c.due-Date.now())/DAY));
 // Rules whose review is due. Rules drilled in v2 (no schedule yet) are due from the next day, as before.
@@ -4225,9 +4368,10 @@ fixFinish = function(){
   if(F.mix){ F.mixRes=[];
     [...new Set(base.map(t=>t.topic))].forEach(id=>{ const ls=BANK?.[id]?.lesson||{}, R=fixScore(base.filter(t=>t.topic===id)), pass=R.pct>=REV_PASS-1e-9, back=R.pct<REV_BACK;
       const dr=live.filter(r=>String(r.type).trim()===id && r.status==='drilled').map(r=>r.key), c=fixCard(id), stage=c?c.stage:0, m={ id, title:ls.title_ru||id, ok:pass, pts:R.pts, n:R.n, fixed:0, back:0, next:0 };
-      if(pass && stage+1>=FIX_STEPS.length){ errSetStatus(dr,'fixed'); fixCardOff(id); m.fixed=dr.length; }
+      if(pass && (stage>=FIX_STEPS.length || (stage+1>=FIX_STEPS.length && c?.sp))){ errSetStatus(dr,'fixed'); fixCardOff(id); m.fixed=dr.length; }
+      else if(pass && stage+1>=FIX_STEPS.length){ fixCardSet(id, FIX_STEPS.length); m.speech=true; m.next=FIX_WAIT; }
       else if(pass){ fixCardSet(id, stage+1); m.next=FIX_STEPS[stage+1]; }
-      else if(!back){ const s1=Math.max(0,stage-1); fixCardSet(id, s1); m.next=FIX_STEPS[s1]; m.again=true; }
+      else if(!back){ const s1=Math.max(0,Math.min(stage,FIX_STEPS.length)-1); fixCardSet(id, s1); m.next=FIX_STEPS[s1]; m.again=true; }
       else { errSetStatus(dr,'open'); fixCardOff(id); m.back=dr.length; }
       F.promoted.fixed+=m.fixed; F.promoted.back+=m.back; F.mixRes.push(m); });
     F.pass=F.mixRes.every(m=>m.ok);
@@ -4253,9 +4397,9 @@ fixSum = function(){
   const F=st.F, n=F.n, P=F.promoted||{}, pass=F.pass, pct=Math.round(F.pct*100), base=F.tasks.filter(t=>!t.retry), again=F.tasks.filter(t=>t.retry), won=again.filter(t=>t.res?.ok).length, almost=!F.mix&&!pass&&F.weak?.length;
   const days=d=>`${d} day${d===1?'':'s'}`;
   const note = F.mix
-    ? `<div class="note ${P.back?'warn-note':''}"><b>${P.fixed?P.fixed+' errors fixed':'Review done'}${P.back?` · ${P.back} back to training`:''}</b>A rule passes at ${REV_PASS*100}% of its points and moves to a longer gap (1, 3, then 7 days); after the last one its errors are fixed. Just below that it repeats a shorter gap. Only under ${REV_BACK*100}% does it return for a fresh lesson.</div>
-       <section><h3 class="spk-h">By rule</h3>${(F.mixRes||[]).map(m=>`<div class="spk-t ${m.ok?'ok':m.again?'warn':'bad'}"><div class="spk-ti">${m.ok?'✓':m.again?'½':'×'}</div><div class="meta"><span>${esc(m.title)}</span><div class="muted" style="font-size:.85rem">${ptsStr(m.pts)} of ${m.n} · ${m.fixed?m.fixed+' errors fixed':m.back||!m.next?m.back+' back to training':(m.again?'once more in ':'next review in ')+days(m.next)}</div></div></div>`).join('')}</section>`
-    : `<div class="note ${pass?'':'warn-note'}"><b>${pass?(F.fromBank?`${F.pct>=FIX_STRONG&&!F.repair?'Strong':'Passed'} · review in ${days(F.next||1)}`:(P.fixed?`${P.fixed} errors marked fixed`:`${P.drilled||0} errors marked drilled`)):almost?`Almost · ${pct}%, ${FIX_PASS*100}% needed`:`Not yet · ${pct}%, ${FIX_PASS*100}% needed`}</b>${pass?(F.fromBank?`${P.drilled?P.drilled+' errors marked drilled. ':''}The rule comes back in Review, mixed with other rules and with no hint which one applies. Pass the reviews and the errors are fixed.`:'They are confirmed on another day.'):almost?'You know most of this rule. Four more tasks on what went wrong are enough to close it.':'Go through the rule once more, then take a new set.'}</div>`;
+    ? `<div class="note ${P.back?'warn-note':''}"><b>${P.fixed?P.fixed+' errors fixed':'Review done'}${P.back?` · ${P.back} back to training`:''}</b>A rule passes at ${REV_PASS*100}% of its points and moves to a longer gap (1, 3, then 7 days); after the last one it needs one clean use in Speak, and its errors are fixed. Just below that it repeats a shorter gap. Only under ${REV_BACK*100}% does it return for a fresh lesson.</div>
+       <section><h3 class="spk-h">By rule</h3>${(F.mixRes||[]).map(m=>`<div class="spk-t ${m.ok?'ok':m.again?'warn':'bad'}"><div class="spk-ti">${m.ok?'✓':m.again?'½':'×'}</div><div class="meta"><span>${esc(m.title)}</span><div class="muted" style="font-size:.85rem">${ptsStr(m.pts)} of ${m.n} · ${m.fixed?m.fixed+' errors fixed':m.speech?'now use it in Speak':m.back||!m.next?m.back+' back to training':(m.again?'once more in ':'next review in ')+days(m.next)}</div></div></div>`).join('')}</section>`
+    : `<div class="note ${pass?'':'warn-note'}"><b>${pass?(F.fromBank?`${F.pct>=FIX_STRONG&&!F.repair?'Strong':'Passed'} · review in ${days(F.next||1)}`:(P.fixed?`${P.fixed} errors marked fixed`:`${P.drilled||0} errors marked drilled`)):almost?`Almost · ${pct}%, ${FIX_PASS*100}% needed`:`Not yet · ${pct}%, ${FIX_PASS*100}% needed`}</b>${pass?(F.fromBank?`${P.drilled?P.drilled+' errors marked drilled. ':''}The rule comes back in Review, mixed with other rules and with no hint which one applies. Pass the reviews, use it cleanly in Speak, and the errors are fixed.`:'They are confirmed on another day.'):almost?'You know most of this rule. Four more tasks on what went wrong are enough to close it.':'Go through the rule once more, then take a new set.'}</div>`;
   const row=t=>{ const p=fixPts(t); return `<div class="spk-t ${p===1?'ok':p?'warn':'bad'}"><div class="spk-ti">${p===1?'✓':p?'½':'×'}</div><div class="meta"><div class="muted" style="font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase">${FTYPE[kindOf(t)]}${t.type==='mine'?' · bonus':''}${F.mix?' · '+esc(lsOf(t).title_ru||''):''}</div>
       <span class="serif">${esc(t.type==='choose'?t.options[t.answer]:t.type==='gap'?fillGap(t.q,t.answers[0]):t.answers[0])}</span></div></div>`; };
   return `<div class="stack spk-res">
@@ -4289,7 +4433,7 @@ fixStart = function(){
     <div class="hero spk-hero">
       <div class="lbl">Mode 5 · Fix My Errors</div>
       <div class="q">Your own mistakes, one rule at a time.</div>
-      <ol class="spk-how"><li>Repair your own sentences first, then read the rule: steps, contrasts, a text, lines to say aloud</li><li>A set of about ten tasks, two of them your own errors. A hint or a second try gives half a point, 70% passes</li><li>Review after 1, 3 and 7 days, rules mixed with no hint. Pass all three and the errors are fixed</li></ol>
+      <ol class="spk-how"><li>Repair your own sentences first, then read the rule: steps, contrasts, a text, lines to say aloud</li><li>A set of about ten tasks, two of them your own errors. A hint or a second try gives half a point, 70% passes</li><li>Review after 1, 3 and 7 days, rules mixed with no hint. Then one clean use in Speak, and the errors are fixed</li></ol>
     </div>
     ${mx.length?`<button class="btn spk-go" data-act="fixMix">${ICON_FIX} Review due · ${Math.min(4,mx.length)} rule${Math.min(4,mx.length)===1?'':'s'}</button>`:''}
     ${top?`<button class="btn ${mx.length?'ghost':'spk-go'}" data-act="fixGo" data-c="${esc(top.id)}">${mx.length?'':ICON_FIX+' '}Train: ${esc(top.title)} · ${top.n}</button>`
@@ -4310,7 +4454,14 @@ fixStart = function(){
 };
 
 // ---- 17j. Today: one guided path. Review what is due, repair one rule, then produce (speak and write on alternate days).
-{ const _cs=coachSRS; coachSRS=function(t){ _cs(t); const C=st.C; if(C && !C._out){ C._out=true; dayLog('out'); } }; }
+{ const _cs=coachSRS; coachSRS=function(t){ _cs(t); const C=st.C; if(C && !C._out){ C._out=true; dayLog('out'); dayLog('wr'); } }; }
+// The third step changes from day to day: Speak every second day, Roleplay and Write in between. A recorded take always counts.
+const OUT_TURN = [
+  { k:'aud', act:'openSpeak', h:'Speak', s:'Cards, free talk or a live dialogue · 2 to 5 minutes' },
+  { k:'rp', act:'openTalk', h:'Roleplay', s:'Read, fill, then say your lines · 5 to 7 minutes' },
+  { k:'aud', act:'openSpeak', h:'Speak', s:'Cards, free talk or a live dialogue · 2 to 5 minutes' },
+  { k:'wr', act:'openCoach', h:'Write', s:'Context drills: reply, translate, upgrade · 5 minutes' } ];
+const outTurn = () => OUT_TURN[Math.floor(Date.now()/DAY)%OUT_TURN.length];
 function todayPlan(){
   const t=log[today()]||{}, items=k=>(data[k]?.items||[]).filter(inScope), dP=items('phr').filter(isDue).length, dV=items('voc').filter(isDue).length, due=dP+dV;
   const mx=mixTopics(), top=topRule(), odd=Math.floor(Date.now()/DAY)%2===1;
@@ -4472,6 +4623,9 @@ function vStats(){
   // 3. rule families: last 14 days vs the 14 before
   const inWin=(r,a,b)=>{ const t=(now-new Date(r.date).getTime())/DAY; return t>=a && t<b; };
   const fam=FIX_CATS.slice(1).map(([c,l,re])=>({ l, now:errs.filter(r=>re.test(r.code)&&inWin(r,0,14)).length, was:errs.filter(r=>re.test(r.code)&&inWin(r,14,28)).length, live:errs.filter(r=>re.test(r.code)&&r.status!=='fixed').length }));
+  const spoken=(a,b)=>Object.entries(log).reduce((t,[d,x])=>{ const n=(now-new Date(d).getTime())/DAY; return n>=a&&n<b?t+(x.sw||0):t; },0), w1=spoken(0,14), w0=spoken(14,28), fair=w1>=150&&w0>=150;
+  const said=r=>r.mode==='speak', per=(re,a,b,w)=>errs.filter(r=>said(r)&&re.test(r.code)&&inWin(r,a,b)).length/w*100;
+  if(fair) FIX_CATS.slice(1).forEach(([c,l,re],i)=>{ fam[i].r1=per(re,0,14,w1); fam[i].r0=per(re,14,28,w0); });
   // 4. rules pipeline
   const cnt=s=>errs.filter(r=>r.status===s).length, cards=Object.entries(srs).filter(([k,c])=>k.startsWith('fix:')&&c.stage>=0), stg=n=>cards.filter(([k,c])=>c.stage===n).length;
   // 5. cards + activity
@@ -4487,11 +4641,12 @@ function vStats(){
        :`<div class="note"><b>Not enough recordings yet</b>Two Speak or Roleplay sessions are needed for a trend.</div>`}</div>
     <div class="card stack"><div class="eyebrow">New errors logged per week</div>${bars(perW,weeks.map(w=>w.slice(8)+'.'+w.slice(5,7)))}
       <p class="hint" style="margin:0">Depends on how much you speak and write, so read it together with the rate above.</p></div>
-    <div class="card stack"><div class="eyebrow">Rule families · last 14 days vs the 14 before</div>
-      ${fam.map(f=>`<div class="s-row"><span>${f.l}</span><span class="muted">${f.live} live</span><span class="${f.now<f.was?'s-up':f.now>f.was?'s-down':'muted'}" style="min-width:5.2em;text-align:right">${f.was} → ${f.now} ${f.now<f.was?'▼':f.now>f.was?'▲':''}</span></div>`).join('')}</div>
+    <div class="card stack"><div class="eyebrow">Rule families · ${fair?'errors per 100 spoken words':'errors logged'}, last 14 days vs the 14 before</div>
+      ${fam.map(f=>{ const d=fair?f.r1-f.r0:0, up=d<-.05, dn=d>.05; return `<div class="s-row"><span>${f.l}</span><span class="muted">${f.live} live</span><span class="${up?'s-up':dn?'s-down':'muted'}" style="min-width:5.2em;text-align:right">${fair?`${f.r0.toFixed(1)} → ${f.r1.toFixed(1)} ${up?'▼':dn?'▲':''}`:`${f.was} → ${f.now}`}</span></div>`; }).join('')}
+      <p class="hint" style="margin:0">${fair?`${w0} words, then ${w1} words. Lower is better.`:`Counts only: the app needs 150 spoken words in each period to compare fairly (now ${w0} and ${w1}). More speech means more logged errors, so a rise here is not a step back.`}</p></div>
     <div class="card stack"><div class="eyebrow">Errors by stage</div>
       <div class="c-keys" style="grid-template-columns:repeat(3,1fr)"><div><span>Open</span><b>${cnt('open')}</b></div><div><span>Drilled</span><b>${cnt('drilled')}</b></div><div><span>Fixed</span><b class="ok">${cnt('fixed')}</b></div></div>
-      <div><div class="s-sub">Rules waiting for a review</div><div class="c-keys" style="grid-template-columns:repeat(3,1fr)">${FIX_STEPS.map((d,i)=>`<div><span>in ${d} day${d===1?'':'s'}</span><b>${stg(i)}</b></div>`).join('')}</div></div></div>
+      <div><div class="s-sub">Rules waiting for a review</div><div class="c-keys" style="grid-template-columns:repeat(3,1fr)">${FIX_STEPS.map((d,i)=>`<div><span>in ${d} day${d===1?'':'s'}</span><b>${stg(i)}</b></div>`).join('')}</div>${stg(3)?`<p class="hint" style="margin:8px 0 0">${stg(3)} rule${stg(3)===1?'':'s'} passed all reviews and wait${stg(3)===1?'s':''} for a clean use in Speak.</p>`:''}</div></div>
     <div class="card stack"><div class="eyebrow">Cards</div>${dk('phr')}${dk('voc')}
       <div class="s-line" style="border-top:1px solid var(--line);padding-top:10px"><span>Recall, last 30 days</span><b>${rev?Math.round(ok/rev*100)+'%':'–'}</b></div>${rev?`<p class="hint" style="margin:0">${rev} reviews in 30 days.</p>`:''}</div>
     <div class="card stack"><div class="eyebrow">Activity · last 6 weeks</div>
@@ -4528,6 +4683,8 @@ const rpOpen = (T,n) => true;
 const rpDoneCount = () => Object.keys(rpProg().done).length;
 const rpFind = id => { for(const T of rpTopics()){ const r=T.rps.find(x=>x.id===id); if(r) return { T, rp:r }; } return null; };
 function rpItem(id){ const [k,i]=String(id).split(':'); const a=(k==='p'?data.phr:data.voc)?.items||[]; return a.find(x=>x.id===i); }
+const rpHintOf = t => t.split(' ').map(w=>w[0]+'…').join(' ');
+const rpGap = (s,v) => { if(!String(v||'').trim()) return 'wrong'; const r=rpVariants(s).map(x=>check1(v,x)); return r.includes('exact')?'exact':r.includes('typo')?'typo':'wrong'; };
 const rpLine = (R,i) => { const L=R.rp.lines[i]; return L.fork ? (R.branch ? L.fork[R.branch] : null) : L; };
 const rpKey = (R,i) => R.rp.id+'.'+i+(R.rp.lines[i].fork?'.'+R.branch:'');
 // A phrase has a main wording and variants. A variant is a string, or { t, post?, id? }: post replaces the text right after the phrase
@@ -4546,7 +4703,7 @@ function rpPopHtml(R,i){ const p=R.pop; if(!p) return ''; const x=rpSegs(R,i).fi
   return `<div class="rp-pop"><div class="eyebrow">${deck} · ${esc(it?.cat||it?.context||'phrase')}</div>${it?`<div class="serif" style="font-size:1.02rem">${esc(it.en)}</div><div class="muted" style="font-size:.9rem">${esc(it.ru||'')}</div>`:''}
     ${vs.length>1?`<div class="eyebrow" style="margin-top:8px">Say it another way</div><div class="rp-chips">${vs.map((v,n)=>`<button class="chip ${v===x.s?'on':''}" data-act="rpAlt" data-k="${esc(x.k)}" data-j="${x.j}" data-n="${n}">${esc(v)}</button>`).join('')}</div>`:''}</div>`; }
 function rpBubble(R,i,o={}){ const L=rpLine(R,i), me=R.rp.lines[i].w==='Y', plain=rpPlain(R,i);
-  return `<div class="t-msg ${me?'me':'ai'}"><div>${o.gap?o.gap:rpHtml(R,i)}${o.ru&&L.ru&&R.ru?`<div class="muted rp-ru">${esc(L.ru)}</div>`:''}</div>${o.gap?'':audioBtn(plain)}</div>${R.pop&&R.pop.i===i?rpPopHtml(R,i):''}`; }
+  return `<div class="t-msg ${me?'me':'ai'}"><div>${o.gap?o.gap:rpHtml(R,i)}${o.gap&&L.ru?`<div class="muted rp-ru">${esc(L.ru)}</div>`:''}${o.ru&&L.ru&&R.ru?`<div class="muted rp-ru">${esc(L.ru)}</div>`:''}</div>${o.gap?'':audioBtn(plain)}</div>${R.pop&&R.pop.i===i?rpPopHtml(R,i):''}`; }
 const rpYs = R => R.rp.lines.map((l,i)=>l.w==='Y'?i:-1).filter(i=>i>=0);
 
 function vTalk(){ const R=st.R||(st.R={phase:'home'}); if(!rpTopics().length){ rpLoad(); return `<div class="stack"><p class="hint">Loading dialogues…</p></div>`; }
@@ -4585,15 +4742,17 @@ function rpRead(){ const R=st.R, lines=R.rp.lines, last=Math.min(R.i,lines.lengt
   return `<div class="stack">${rpHead(R)}<div class="t-chat">${out}</div>
     ${waiting?'':end?`<button class="btn spk-go" data-act="rpPass" data-v="fill">Next: fill the gaps</button><button class="btn ghost" data-act="rpPass" data-v="recall">Skip fill</button>`:`<button class="btn" data-act="rpNext">Next line</button>`}</div>`; }
 function rpGapLine(R,i){ const L=rpLine(R,i); let g=0;
-  return L.t.map((s,j)=> typeof s==='string' ? esc(s) : `<input class="rp-gap ${R.chk?(R.gres[g]?'ok':'bad'):''}" data-g="${g++}" size="${Math.max(5,Math.min(30,Math.round(s.t.length*0.8)))}" autocomplete="off" autocapitalize="off" spellcheck="false" ${R.chk?'disabled':''} value="${esc(R.gv?.[g-1]||'')}" aria-label="phrase ${g}">`).join(''); }
+  return L.t.map((s,j)=> typeof s==='string' ? esc(s) : `<input class="rp-gap ${R.chk||R.tr?(R.gres[g]?'ok':'bad'):''}" data-g="${g++}" size="${Math.max(5,Math.min(30,Math.round(s.t.length*0.8)))}" autocomplete="off" autocapitalize="off" spellcheck="false" ${R.chk?'disabled':''} value="${esc(R.gv?.[g-1]||'')}" aria-label="phrase ${g}">`).join(''); }
 function rpFill(){ const R=st.R, i=R.i, lines=R.rp.lines; let out='';
   for(let k=0;k<i;k++) out+=rpBubble(R,k,{ru:true});
   out+=rpBubble(R,i,{gap:rpGapLine(R,i)});
-  const hint=R.chk?'':`<div class="muted" style="font-size:.88rem">Type each underlined phrase. Any synonym from the list is accepted.</div>`;
-  const fb=R.chk?`<div class="note ${R.gres.every(Boolean)?'':'warn-note'}"><b>${R.gres.every(Boolean)?'Right':'Check the model'}</b><div class="serif">${rpHtml(R,i)}</div><div class="muted" style="font-size:.88rem">${esc(rpLine(R,i).ru||'')}</div></div>`:'';
+  const segs=rpLine(R,i).t.filter(q=>typeof q!=='string');
+  const hint=R.chk?'':(R.hint||R.tr?`<div class="note ${R.tr?'warn-note':''}"><b>${R.tr?'One more try for half a point':'Hint'}</b>${segs.map((q,g)=>R.tr&&R.gres[g]?'':`<div>${segs.length>1?`${g+1}. `:''}${esc(rpItem(q.id)?.ru||'')} · <span class="serif">${esc(rpHintOf(q.t))}</span></div>`).join('')}</div>`
+    :`<div class="muted" style="font-size:.88rem">Fill the gaps so that the line means what the Russian says. Any wording from the phrase bank counts.</div>`);
+  const fb=R.chk?`<div class="note ${R.gres.every(Boolean)?'':'warn-note'}"><b>${R.gres.every(Boolean)?(R.tr||R.hint?'Right · half a point':R.typo?'Right, watch the spelling':'Right'):'Check the model'}</b><div class="serif">${rpHtml(R,i)}</div><div class="muted" style="font-size:.88rem">${esc(rpLine(R,i).ru||'')}</div></div>`:'';
   return `<div class="stack">${rpHead(R)}<div class="t-chat">${out}</div>${hint}${fb}
     <div class="actions">${R.chk?`<button class="btn" data-act="rpFillNext">${rpYs(R).indexOf(i)===rpYs(R).length-1?'Next: recall':'Continue'}</button>`
-      :`<button class="btn ghost" data-act="rpShow" style="flex:0 0 auto">Show</button><button class="btn" data-act="rpCheck">Check</button>`}</div>
+      :`<button class="btn ghost" data-act="rpShow" style="flex:0 0 auto">Show</button>${R.hint?'':'<button class="btn ghost" data-act="rpHint" style="flex:0 0 auto">Hint</button>'}<button class="btn" data-act="rpCheck">${R.tr?'Check again':'Check'}</button>`}</div>
     <button class="btn ghost" data-act="rpPass" data-v="recall" style="width:100%">Skip fill</button></div>`; }
 function rpRecall(){ const R=st.R, i=R.i, lines=R.rp.lines; let out='';
   for(let k=Math.max(0,i-2);k<i;k++){ if(lines[k].w==='B'||k===i-1) out+=rpBubble(R,k,{ru:true}); }
@@ -4602,15 +4761,15 @@ function rpRecall(){ const R=st.R, i=R.i, lines=R.rp.lines; let out='';
       <div class="serif" style="margin:4px 0">${rpHtml(R,i)}</div><div class="muted" style="font-size:.88rem">${esc(L.ru||'')}</div>${audioBtn(rpPlain(R,i))}
       ${R.res.list.map(x=>`<div class="spk-t ${x.ok?'ok':'bad'}"><div class="spk-ti">${x.ok?'✓':'×'}</div><div class="meta"><span class="serif">${esc(x.s)}</span></div></div>`).join('')}</div>`:'';
   return `<div class="stack">${rpHead(R)}<div class="t-chat">${out}${R.pop&&R.pop.i===i?rpPopHtml(R,i):''}</div>
-    <div class="muted" style="font-size:.9rem">Your line, from memory. Aim to use the phrases you studied.</div>
-    ${R.res?'':`<div class="c-in"><textarea id="rAns" rows="3" spellcheck="false" autocomplete="off" placeholder="${SR?'Tap the mic and say it, or type':'Type your line'}">${esc(R.draft||'')}</textarea>${SR?`<button class="c-mic ${R.dict?'on':''}" data-act="rpDict" aria-label="Dictate">${ICON.mic||'●'}</button>`:''}</div>`}
+    ${R.res?'':`<div class="note"><b>Your line, say it in English</b>${esc(L.ru||'')}${R.rh?`<div class="serif" style="margin-top:6px">${L.t.filter(q=>typeof q!=='string').map(q=>esc(rpHintOf(q.t))).join(' · ')}</div>`:''}</div>`}
+    ${R.res?'':`<div class="c-in"><textarea id="rAns" rows="3" spellcheck="false" autocomplete="off" placeholder="${SR?'Tap the mic and say it, or type':'Type your line'}">${esc(R.draft||'')}</textarea>${SR?`<button class="c-mic ${R.dict?'on':''}" data-act="rpDict" aria-label="Dictate">${ICON_MIC}</button>`:''}</div>`}
     ${res}
     <div class="actions">${R.res?`<button class="btn" data-act="rpRecNext">${rpYs(R).indexOf(i)===rpYs(R).length-1?'Finish':'Continue'}</button>`
-      :`<button class="btn ghost" data-act="rpGiveUp" style="flex:0 0 auto">Show line</button><button class="btn" data-act="rpRecCheck">Check</button>`}</div>
+      :`<button class="btn ghost" data-act="rpGiveUp" style="flex:0 0 auto">Show line</button>${R.rh?'':'<button class="btn ghost" data-act="rpRecHint" style="flex:0 0 auto">Hint</button>'}<button class="btn" data-act="rpRecCheck">Check</button>`}</div>
     <button class="btn ghost" data-act="rpSkipRecall" style="width:100%">Skip recall</button></div>`; }
 function rpEnd(){ const R=st.R, T=R.T, d=rpProg().done[R.rp.id]||{}, nx=T.rps[R.rp.n], other=R.branch==='agree'?'push':'agree';
   return `<div class="stack spk-res"><div class="summary-hero spk-sum"><div class="eyebrow">Role play · ${esc(R.rp.t)}</div><div class="n">${R.tot?R.acc+'<small>% of phrases recalled</small>':'<small>Recall skipped</small>'}</div>
-      <div class="muted">${R.tot?R.hits+' of '+R.tot+' · ':''}route: ${R.branch==='agree'?'agree':'push back'}</div></div>
+      <div class="muted">${R.tot?ptsStr(R.hits)+' of '+R.tot+' · ':''}${R.ft?`fill ${pctOf(R.fp,R.ft)}% · `:''}route: ${R.branch==='agree'?'agree':'push back'}</div></div>
     <section><h3 class="spk-h">Phrases in this dialogue</h3>${R.ph.map(x=>`<div class="spk-t ${x.ok?'ok':'bad'}"><div class="spk-ti">${x.ok?'✓':'×'}</div><div class="meta"><span class="serif">${esc(x.s)}</span><div class="muted" style="font-size:.85rem">${esc(x.ru||'')}</div></div></div>`).join('')}</section>
     <div class="actions">${nx?`<button class="btn" data-act="rpStart" data-id="${nx.id}" ${nx.ready?'':'disabled'}>+ ${nx.ready?'Next role play':'Next one soon'}</button>`:''}<button class="btn ghost" data-act="rpOther" data-v="${other}">${other==='agree'?'Try: agree':'Try: push back'}</button></div>
     <button class="btn ghost" data-act="rpTopic" data-id="${T.id}" style="width:100%">Back to the topic</button></div>`; }
@@ -4619,8 +4778,7 @@ function talkAfter(){ const R=st.R; if(!R) return; bar(R.phase==='read'?R.i/Math
   const a=$('#rAns'); if(a){ a.oninput=()=>{ R.draft=a.value; }; a.onkeydown=e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); actions.rpRecCheck(); } }; }
   if(R.phase==='fill'&&!R.chk) document.querySelector('.rp-gap')?.focus();
   document.querySelector('.t-chat')?.lastElementChild?.scrollIntoView({ block:'nearest' }); }
-let rpRec=null;
-function rpDictStop(){ try{ rpRec?.stop(); }catch(e){} rpRec=null; if(st.R) st.R.dict=false; document.querySelectorAll('.c-mic').forEach(b=>b.classList.remove('on')); }
+function rpDictStop(){ micStop(); if(st.R) st.R.dict=false; }
 function talkBack(){ const R=st.R||{}; rpDictStop(); speechSynthesis?.cancel();
   if(['read','fill','recall','end'].includes(R.phase)){ st.R={ phase:'topic', topic:R.T.id }; return go('talk'); }
   if(R.phase==='topic'){ st.R={ phase:'home' }; return go('talk'); } go('home'); }
@@ -4636,33 +4794,32 @@ actions.rpShuffle = () => { const R=st.R, P=rpProg(); Object.keys(P.alt).filter(
 actions.rpBank = () => { st.R.bank=!rpBankOpen(st.R); render(); };
 actions.rpFork = d => { const R=st.R; R.branch=d.v; R.pop=null; render(); if(cfg.autoSpeak) speak(rpPlain(R,R.i)); };
 actions.rpNext = () => { const R=st.R; R.pop=null; R.i=Math.min(R.i+1,R.rp.lines.length-1); render(); if(cfg.autoSpeak&&R.rp.lines[R.i].w==='B') speak(rpPlain(R,R.i)); };
-actions.rpPass = d => { const R=st.R; rpDictStop(); R.pop=null; R.bank=false; R.phase=d.v; R.chk=false; R.res=null; R.gv=[]; R.draft='';
+actions.rpPass = d => { const R=st.R; rpDictStop(); R.pop=null; R.bank=false; if(d.v==='fill'){ R.ft=0; R.fp=0; } if(d.v==='recall'){ R.hits=0; R.tot=0; R.ph=[]; }
+  R.phase=d.v; R.chk=false; R.tr=0; R.hint=false; R.typo=false; R.rh=false; R.res=null; R.gv=[]; R.draft='';
   if(d.v==='read'){ R.i=R.branch?R.rp.lines.length-1:0; } else { R.i=rpYs(R)[0]; R.maxPass=Math.max(R.maxPass,d.v==='fill'?2:3); }
   if(d.v==='fill') R.maxPass=Math.max(R.maxPass,2); render(); };
 actions.rpCheck = () => { const R=st.R, L=rpLine(R,R.i), segs=L.t.filter(s=>typeof s!=='string'), vals=[...document.querySelectorAll('.rp-gap')].map(e=>e.value);
-  if(vals.some((v,n)=>!v.trim()&&false)) return; R.gv=vals; R.gres=segs.map((s,n)=>rpVariants(s).includes(norm(vals[n]||''))); R.chk=true;
-  buzz(R.gres.every(Boolean)?15:[30,40,30]); render(); };
-actions.rpShow = () => { const R=st.R, L=rpLine(R,R.i), segs=L.t.filter(s=>typeof s!=='string'); R.gv=segs.map(()=>''); R.gres=segs.map(()=>false); R.chk=true; render(); };
-actions.rpFillNext = () => { const R=st.R, ys=rpYs(R), n=ys.indexOf(R.i); R.chk=false; R.gv=[]; if(n>=ys.length-1){ return actions.rpPass({v:'recall'}); } R.i=ys[n+1]; render(); };
-actions.rpDict = () => { if(rpRec) return rpDictStop(); const ta=$('#rAns'); if(!ta||!SR) return; speechSynthesis?.cancel();
-  const r=new SR(); r.lang=cfg.ygAccent==='uk'?'en-GB':'en-US'; r.interimResults=true; r.continuous=true; const base=ta.value.trim(); let fin='';
-  r.onresult=e=>{ let tmp=''; for(let i=e.resultIndex;i<e.results.length;i++){ const x=e.results[i]; if(x.isFinal) fin+=x[0].transcript+' '; else tmp+=x[0].transcript; }
-    const el=$('#rAns'); if(el){ el.value=(base?base+' ':'')+(fin+tmp).replace(/\s+/g,' ').trim(); st.R.draft=el.value; } };
-  r.onerror=e=>{ if(e.error==='not-allowed') toast('Microphone access was blocked.'); rpDictStop(); };
-  r.onend=()=>{ if(rpRec===r) rpDictStop(); };
-  try{ r.start(); rpRec=r; st.R.dict=true; document.querySelectorAll('.c-mic').forEach(b=>b.classList.add('on')); buzz(20); }catch(e){ toast('Dictation is not available here.'); } };
-function rpScore(R, answer, i){ const L=rpLine(R,i), segs=L.t.filter(s=>typeof s!=='string'), a=' '+norm(answer)+' ';
-  const list=segs.map(s=>({ s:rpSegs(R,i).find(x=>x.seg===s).s, ru:rpItem(s.id)?.ru||'', ok:rpVariants(s).some(v=>a.includes(' '+v+' ')) }));
+  if(!vals.some(v=>v.trim())) return toast('Fill the gaps, or tap Hint.');
+  const g=segs.map((s,n)=>rpGap(s,vals[n])), all=g.every(x=>x!=='wrong'); R.gv=vals; R.gres=g.map(x=>x!=='wrong'); R.typo=g.includes('typo');
+  if(!all && !R.tr){ R.tr=1; buzz([30,40,30]); render(); document.querySelector('.rp-gap.bad')?.focus(); return; }
+  R.chk=true; segs.forEach((s,n)=>{ R.ft=(R.ft||0)+1; R.fp=(R.fp||0)+(R.gres[n]?halfPt(R):0); }); buzz(all?15:[30,40,30]); render(); };
+actions.rpHint = () => { const R=st.R; R.gv=[...document.querySelectorAll('.rp-gap')].map(e=>e.value); R.hint=true; render(); };
+actions.rpRecHint = () => { const R=st.R; R.draft=$('#rAns')?.value||R.draft||''; R.rh=true; render(); };
+actions.rpShow = () => { const R=st.R, L=rpLine(R,R.i), segs=L.t.filter(s=>typeof s!=='string'); R.gv=segs.map(()=>''); R.gres=segs.map(()=>false); R.ft=(R.ft||0)+segs.length; R.chk=true; render(); };
+actions.rpFillNext = () => { const R=st.R, ys=rpYs(R), n=ys.indexOf(R.i); R.chk=false; R.tr=0; R.hint=false; R.typo=false; R.gv=[]; if(n>=ys.length-1){ return actions.rpPass({v:'recall'}); } R.i=ys[n+1]; render(); };
+actions.rpDict = () => micTo('#rAns', v=>{ if(st.R) st.R.draft=v; });
+function rpScore(R, answer, i){ const L=rpLine(R,i), segs=L.t.filter(s=>typeof s!=='string'), a=String(answer||'');
+  const list=segs.map(s=>({ s:rpSegs(R,i).find(x=>x.seg===s).s, ru:rpItem(s.id)?.ru||'', ok:!!a && rpVariants(s).some(v=>phraseIn(v,a)) }));
   return { list, hits:list.filter(x=>x.ok).length, tot:list.length, score:sayScore(rpPlain(R,i), answer||'') }; }
 actions.rpRecCheck = () => { const R=st.R, ans=($('#rAns')?.value||R.draft||'').trim(); if(!ans) return toast('Say or type your line first.'); rpDictStop(); R.res=rpScore(R,ans,R.i); rpTally(R); render(); };
 actions.rpGiveUp = () => { const R=st.R; rpDictStop(); R.res=rpScore(R,'',R.i); rpTally(R); render(); };
-function rpTally(R){ R.hits+=R.res.hits; R.tot+=R.res.tot; R.res.list.forEach(x=>{ const o=R.ph.find(y=>y.s===x.s); if(o) o.ok=o.ok&&x.ok; else R.ph.push({ s:x.s, ru:x.ru, ok:x.ok }); }); }
+function rpTally(R){ R.hits+=R.res.hits*(R.rh?.5:1); R.tot+=R.res.tot; R.res.list.forEach(x=>{ const o=R.ph.find(y=>y.s===x.s); if(o) o.ok=o.ok&&x.ok; else R.ph.push({ s:x.s, ru:x.ru, ok:x.ok }); }); }
 function rpFinish(){ const R=st.R; rpDictStop(); R.res=null; R.draft=''; R.pop=null; const P=rpProg(), old=P.done[R.rp.id];
   R.acc=R.tot?Math.round(R.hits/R.tot*100):(old?.acc||0);
-  P.done[R.rp.id]={ at:Date.now(), acc:Math.max(R.acc,old?.acc||0), branches:[...new Set([...(old?.branches||[]),R.branch])] }; LS.set(RPK,P); dayLog('out'); markActive(); queueSync();
+  P.done[R.rp.id]={ at:Date.now(), acc:Math.max(R.acc,old?.acc||0), branches:[...new Set([...(old?.branches||[]),R.branch])] }; LS.set(RPK,P); dayLog('out'); dayLog('rp'); markActive(); queueSync();
   R.phase='end'; render(); }
 actions.rpSkipRecall = () => rpFinish();
-actions.rpRecNext = () => { const R=st.R, ys=rpYs(R), n=ys.indexOf(R.i); R.res=null; R.draft=''; R.pop=null;
+actions.rpRecNext = () => { const R=st.R, ys=rpYs(R), n=ys.indexOf(R.i); R.res=null; R.draft=''; R.pop=null; R.rh=false;
   if(n>=ys.length-1) return rpFinish();
   R.i=ys[n+1]; render(); };
 
@@ -4740,6 +4897,7 @@ const edT = () => engTopics().find(x=>x.id===st.E.topic);
 const edPrev = (T,idx) => idx>0 && T.dialogue[idx-1].w!==st.E.role ? T.dialogue[idx-1] : null;
 const edBubble = (L,o={}) => `<div class="t-msg ${L.w===st.E.role?'me':'ai'}"><div>${engMark(L.t)}${o.ru&&st.E.ru&&L.ru?`<div class="muted rp-ru">${esc(L.ru)}</div>`:''}</div>${audioBtn(engPlain(L.t))}</div>`;
 const edTop = () => window.scrollTo(0,0);
+const edGap = (t,v) => { if(!String(v||'').trim()) return 'wrong'; return edNorm(v)===edNorm(t) ? 'exact' : check1(edNorm(v),edNorm(t)); };   // a missing article is not a mistake here
 
 function vEveryday(){ const E=st.E||(st.E={phase:'home'});
   if(!engTopics().length){ engLoad(); return '<div class="stack"><p class="hint">Loading…</p></div>'; }
@@ -4789,23 +4947,29 @@ function edRead(){ const E=st.E, T=edT(); bar(32);
     <div class="actions"><button class="btn" data-act="edReadNext">Next: fill the gaps</button></div></div>`; }
 
 function edFill(){ const E=st.E, T=edT(), idx=E.fl[E.fi], L=T.dialogue[idx], prev=edPrev(T,idx); bar(40+E.fi/E.fl.length*25); let n=0;
-  const line=lsParts(L.t).map((x,i)=>{ if(i%2===0) return esc(x); const k=n++, a=E.fa&&E.fa[k];
-    return `<input class="ed-in ${a?(a.ok?'ok':'bad'):''}" data-k="${k}" ${a?'disabled':''} value="${a?esc(a.v):''}" style="--w:${Math.max(5,Math.round(x.length*0.62))}em" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="gap ${k+1}">`; }).join('');
+  const line=lsParts(L.t).map((x,i)=>{ if(i%2===0) return esc(x); const k=n++, a=E.fa&&E.fa[k], p=!a&&E.f1&&E.f1[k];
+    return `<input class="ed-in ${a?(a.ok?'ok':'bad'):p?(p.ok?'ok':'bad'):''}" data-k="${k}" ${a?'disabled':''} value="${a?esc(a.v):p?esc(p.v):esc(E.fd?.[k]||'')}" style="--w:${Math.max(5,Math.round(x.length*0.62))}em" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="gap ${k+1}">`; }).join('');
   const tg=engTargets(L.t);
   return `<div class="stack"><div class="eyebrow">Step 4 of 5 · Fill the gaps · ${E.fi+1}/${E.fl.length}</div>
     ${prev?edBubble(prev,{ru:true}):''}
-    <div class="t-msg me"><div>${line}${st.E.ru&&L.ru?`<div class="muted rp-ru">${esc(L.ru)}</div>`:''}</div>${audioBtn(engPlain(L.t))}</div>
-    ${E.fa?(E.fa.every(a=>a.ok)?'<p class="hint" style="margin:0;color:var(--ok)">All correct.</p>':`<p class="hint" style="margin:0">Answer: ${E.fa.filter(a=>!a.ok).map(a=>`<span class="ed-ans">${esc(a.t)}</span>`).join(' · ')}</p>`)
-      :`<p class="hint" style="margin:0">First letters: ${tg.map(x=>esc(engHint(x))).join(' · ')}</p>`}
-    <div class="actions">${E.fa?`<button class="btn" data-act="edFillNext">${E.fi+1<E.fl.length?'Next':'Next: say it from memory'}</button>`:`<button class="btn" data-act="edCheck">Check</button>`}</div></div>`; }
+    <div class="t-msg me"><div>${line}${L.ru?`<div class="muted rp-ru">${esc(L.ru)}</div>`:''}</div>${E.fa?audioBtn(engPlain(L.t)):''}</div>
+    ${E.fa?(E.fa.every(a=>a.ok)?`<p class="hint" style="margin:0;color:var(--ok)">${E.f1||E.fh?'Right · half a point.':E.fa.some(a=>a.typo)?'Right. Watch the spelling: '+E.fa.filter(a=>a.typo).map(a=>esc(a.t)).join(', '):'All correct.'}</p>`:`<p class="hint" style="margin:0">Answer: ${E.fa.filter(a=>!a.ok).map(a=>`<span class="ed-ans">${esc(a.t)}</span>`).join(' · ')}</p>`)
+      :E.f1||E.fh?`<div class="note ${E.f1?'warn-note':''}"><b>${E.f1?'One more try for half a point':'First letters'}</b>${tg.map(x=>esc(engHint(x))).join(' · ')}</div>`:'<p class="hint" style="margin:0">Fill the gap so that the line means what the Russian says.</p>'}
+    <div class="actions">${E.fa?`<button class="btn" data-act="edFillNext">${E.fi+1<E.fl.length?'Next':'Next: say it from memory'}</button>`:`${E.f1||E.fh?'':'<button class="btn ghost" data-act="edFillHint" style="flex:0 0 auto">Hint</button>'}<button class="btn" data-act="edCheck">Check</button>`}</div></div>`; }
 
 function edRecall(){ const E=st.E, T=edT(), idx=E.rl[E.ri], L=T.dialogue[idx], prev=edPrev(T,idx); bar(68+E.ri/E.rl.length*28);
   return `<div class="stack"><div class="eyebrow">Step 5 of 5 · Say it from memory · ${E.ri+1}/${E.rl.length}</div>
     ${prev?edBubble(prev,{ru:true}):''}
     <div class="card stack"><div class="eyebrow">Your line, in Russian</div><div class="serif" style="font-size:1.1rem">${esc(L.ru)}</div></div>
-    ${E.rs?`<div class="t-msg me"><div>${engMark(L.t)}</div>${audioBtn(engPlain(L.t))}</div>
-      <div class="grades" style="grid-template-columns:1fr 1fr"><button class="grade again" data-act="edRecall" data-v="0">Not yet</button><button class="grade easy" data-act="edRecall" data-v="1">Got it</button></div>`
-     :`<p class="hint" style="margin:0">Say the line out loud, then check yourself.</p><div class="actions"><button class="btn" data-act="edShow">Show the line</button></div>`}</div>`; }
+    ${E.rs?`${E.rv?`<div class="note ${E.rv.ok?'':'warn-note'}"><b>${E.rv.ok?'Got it':'Not yet'}${E.rv.miss.length?' · missing: '+esc(E.rv.miss.join(', ')):''}</b><span class="serif">${esc(E.rv.v)}</span></div>`:''}
+      <div class="t-msg me"><div>${engMark(L.t)}</div>${audioBtn(engPlain(L.t))}</div>
+      <div class="grades" style="grid-template-columns:1fr 1fr"><button class="grade again ${E.rv&&!E.rv.ok?'c4-sug':''}" data-act="edRecall" data-v="0">Not yet</button><button class="grade easy ${E.rv?.ok?'c4-sug':''}" data-act="edRecall" data-v="1">Got it</button></div>`
+     :`<div class="c-in"><textarea id="edAns" rows="2" spellcheck="false" autocomplete="off" placeholder="${SR?'Tap the mic and say it, or type':'Say it aloud, then type it'}">${esc(E.rd||'')}</textarea>${SR?`<button class="c-mic" data-act="edDict" aria-label="Dictate">${ICON_MIC}</button>`:''}</div>
+      <div class="actions"><button class="btn ghost" data-act="edShow" style="flex:0 0 auto">Show the line</button><button class="btn" data-act="edRecCheck">Check</button></div>`}</div>`; }
+// Recall is checked by the app: every collocation of the line is there and most of the other words too. The learner has the last word.
+actions.edDict = () => micTo('#edAns', v=>{ if(st.E) st.E.rd=v; });
+actions.edRecCheck = () => { const E=st.E, L=edT().dialogue[E.rl[E.ri]], v=($('#edAns')?.value||'').trim(); if(!v) return toast('Say or type the line first.'); micStop();
+  const miss=engTargets(L.t).filter(t=>!phraseIn(edNorm(t),edNorm(v))), sc=sayScore(engPlain(L.t),v); E.rv={ v, miss, ok:!miss.length && sc>=60 }; E.rs=true; buzz(E.rv.ok?15:[30,40,30]); render(); };
 
 function edEnd(){ const E=st.E, T=edT(), pf=E.ftot?Math.round(E.fhit/E.ftot*100):100, pr=E.rl.length?Math.round(E.rh/E.rl.length*100):100, other=E.role==='Y'?(T.partner||'Dan'):'You'; bar(100);
   return `<div class="stack"><div class="summary-hero"><div class="n">${pf}%</div><h2 style="margin:10px 0 4px;font-size:1.25rem">of gaps filled correctly</h2>
@@ -4818,12 +4982,13 @@ function edEnd(){ const E=st.E, T=edT(), pf=E.ftot?Math.round(E.fhit/E.ftot*100)
 function edCards(){ const E=st.E, C=E.c; if(!C) return '';
   if(C.i>=C.q.length){ bar(100); return `<div class="stack"><div class="summary-hero"><div class="n">${C.n}</div><h2 style="margin:10px 0 4px;font-size:1.25rem">cards reviewed</h2><p class="muted" style="margin:0">Next ones come back on schedule.</p></div>
     <div class="actions"><button class="btn" data-act="edHome">Back to Everyday English</button></div></div>`; }
-  const it=C.q[C.i]; bar(C.i/C.q.length*100); const gb=(g,l)=>`<button class="grade ${g}" data-act="edGrade" data-g="${g}">${l}<small>${preview(it,g)}</small></button>`;
+  const it=C.q[C.i]; bar(C.i/C.q.length*100); const sug=C.v?(C.v.ok?(C.h?'hard':'good'):'again'):'', gb=(g,l)=>`<button class="grade ${g} ${sug===g?'c4-sug':''}" data-act="edGrade" data-g="${g}">${l}<small>${preview(it,g)}</small></button>`;
   return `<div class="stack"><div class="eyebrow">Everyday cards · ${C.i+1}/${C.q.length}${card(it)?'':' · new'}</div>
-    <div class="card stack"><div class="serif" style="font-size:1.2rem">${C.f?engMark(it.ex):engBlank(it.ex)}</div><div class="muted">${esc(it.ex_ru)}</div>
+    <div class="card stack">${C.f&&C.v?`<div style="font-weight:700;color:${C.v.ok?'var(--ok)':'var(--bad)'}">${C.v.ok?(C.v.typo?'Right, watch the spelling':'Right'):'Not this time: '+esc(C.v.v)}</div>`:''}
+      <div class="serif" style="font-size:1.2rem;line-height:1.9">${C.f?engMark(it.ex):lsParts(it.ex).map((x,i)=>i%2?`<input class="ed-in" data-k="${(i-1)/2}" style="--w:${Math.max(5,Math.round(x.length*.62))}em" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="gap" value="${esc(C.d?.[(i-1)/2]||'')}">`:esc(x)).join('')}</div><div class="muted">${esc(it.ex_ru)}</div>
       ${C.f?`<div class="row" style="justify-content:space-between;gap:10px"><b>${esc(it.en)}</b>${audioBtn(engPlain(it.ex))}</div><div class="muted" style="font-size:.9rem">${esc(it.def)}</div>`
-        :`<div class="hint" style="margin:0">Fill the gap from memory. Meaning: ${esc(it.ru)}</div>`}</div>
-    ${C.f?`<div class="grades">${gb('again','Again')}${gb('hard','Hard')}${gb('good','Good')}${gb('easy','Easy')}</div>`:`<div class="actions"><button class="btn" data-act="edReveal">Show answer</button></div>`}</div>`; }
+        :`<div class="hint" style="margin:0">Meaning: ${esc(it.ru)}${C.h?` · ${engTargets(it.ex).map(x=>esc(engHint(x))).join(' · ')}`:''}</div>`}</div>
+    ${C.f?`<div class="grades">${gb('again','Again')}${gb('hard','Hard')}${gb('good','Good')}${gb('easy','Easy')}</div>`:`<div class="actions"><button class="btn ghost" data-act="edReveal" style="flex:0 0 auto">Show</button>${C.h?'':'<button class="btn ghost" data-act="edCardHint" style="flex:0 0 auto">Hint</button>'}<button class="btn" data-act="edCheck">Check</button></div>`}</div>`; }
 
 actions.openEveryday = () => { st.E={ phase:'home' }; go('everyday'); };
 actions.edHome = () => { speechSynthesis?.cancel(); st.E={ phase:'home' }; render(); edTop(); };
@@ -4837,14 +5002,19 @@ actions.edTrapPick = d => { const E=st.E; if(E.tp!==undefined) return; E.tp=+d.n
 actions.edTrapNext = () => { const E=st.E; E.ti++; E.to=null; E.tp=undefined; if(E.ti>=E.tq.length) E.phase='read'; render(); edTop(); };
 actions.edRu = () => { st.E.ru=!st.E.ru; render(); };
 actions.edReadNext = () => { const E=st.E, T=edT(), mine=T.dialogue.map((L,i)=>L.w===E.role?i:-1).filter(i=>i>=0);
-  E.fl=mine.filter(i=>engTargets(T.dialogue[i].t).length); E.fi=0; E.fa=null; E.fhit=0; E.ftot=0; E.rl=mine; E.ri=0; E.rs=false; E.rh=0;
+  E.fl=mine.filter(i=>engTargets(T.dialogue[i].t).length); E.fi=0; E.fa=null; E.f1=null; E.fh=false; E.fd=null; E.rv=null; E.fhit=0; E.ftot=0; E.rl=mine; E.ri=0; E.rs=false; E.rh=0;
   E.phase=E.fl.length?'fill':'recall'; render(); edTop(); setTimeout(()=>$('.ed-in')?.focus(),40); };
-actions.edCheck = () => { const E=st.E; if(E.fa) return; const T=edT(), L=T.dialogue[E.fl[E.fi]], ins=[...document.querySelectorAll('.ed-in')];
-  E.fa=engTargets(L.t).map((t,k)=>{ const v=(ins[k]?.value||'').trim(); return { v, t, ok:edNorm(v)===edNorm(t) }; });
-  E.fa.forEach(a=>{ E.ftot++; if(a.ok) E.fhit++; }); render(); };
-actions.edFillNext = () => { const E=st.E; E.fi++; E.fa=null; if(E.fi>=E.fl.length) E.phase='recall'; render(); edTop(); setTimeout(()=>$('.ed-in')?.focus(),40); };
-actions.edShow = () => { const E=st.E; E.rs=true; render(); };
-actions.edRecall = d => { const E=st.E; if(d.v==='1') E.rh++; E.ri++; E.rs=false;
+actions.edCardHint = () => { const C=st.E.c; C.d=[...document.querySelectorAll('.ed-in')].map(x=>x.value); C.h=true; render(); $('.ed-in')?.focus(); };
+function edCardCheck(){ const C=st.E.c, it=C.q[C.i], ins=[...document.querySelectorAll('.ed-in')], g=engTargets(it.ex).map((t,k)=>edGap(t,ins[k]?.value)); if(!ins.some(x=>x.value.trim())) return toast('Type the missing words, or tap Show.');
+  C.v={ ok:g.every(x=>x!=='wrong'), typo:g.includes('typo'), v:ins.map(x=>x.value.trim()).join(' … ') }; buzz(C.v.ok?15:[30,40,30]); actions.edReveal(); }
+actions.edCheck = () => { const E=st.E; if(E.phase==='cards') return edCardCheck(); if(E.fa) return; const T=edT(), L=T.dialogue[E.fl[E.fi]], ins=[...document.querySelectorAll('.ed-in')];
+  const res=engTargets(L.t).map((t,k)=>{ const v=(ins[k]?.value||'').trim(), g=edGap(t,v); return { v, t, ok:g!=='wrong', typo:g==='typo' }; });
+  if(!E.f1 && res.some(a=>!a.ok)){ if(!res.some(a=>a.v)) return toast('Fill the gap, or tap Hint.'); E.f1=res; buzz(); render(); $('.ed-in.bad')?.focus(); return; }
+  E.fa=res; E.fa.forEach(a=>{ E.ftot++; if(a.ok) E.fhit+=halfPt({ tr:E.f1, hint:E.fh }); }); buzz(res.every(a=>a.ok)?15:[30,40,30]); render(); };
+actions.edFillHint = () => { const E=st.E; E.fd=[...document.querySelectorAll('.ed-in')].map(x=>x.value); E.fh=true; render(); $('.ed-in')?.focus(); };
+actions.edFillNext = () => { const E=st.E; E.fi++; E.fa=null; E.f1=null; E.fh=false; E.fd=null; if(E.fi>=E.fl.length) E.phase='recall'; render(); edTop(); setTimeout(()=>$('.ed-in')?.focus(),40); };
+actions.edShow = () => { const E=st.E; micStop(); E.rv=null; E.rs=true; render(); };
+actions.edRecall = d => { const E=st.E; if(d.v==='1') E.rh++; E.ri++; E.rs=false; E.rv=null; E.rd='';
   if(E.ri>=E.rl.length){ const T=edT(), pf=E.ftot?Math.round(E.fhit/E.ftot*100):100, pr=E.rl.length?Math.round(E.rh/E.rl.length*100):100;
     engSet(p=>{ p.done[T.id]={ fill:pf, recall:pr, ts:Date.now() }; }); E.phase='end'; }
   render(); edTop(); };
@@ -4852,7 +5022,7 @@ actions.edOther = () => { const E=st.E; E.role=E.role==='Y'?'B':'Y'; E.phase='re
 actions.edCards = () => { const Q=engQueue(); if(!Q.due.length&&!Q.fresh.length) return toast(Q.pool.length?'Nothing due or new today. Come back tomorrow.':'Learn a topic first to unlock its cards.');
   st.E={ phase:'cards', c:{ q:[...Q.due,...Q.fresh], i:0, f:false, n:0 } }; go('everyday'); };
 actions.edReveal = () => { const C=st.E.c; C.f=true; render(); if(cfg.autoSpeak) speak(engPlain(C.q[C.i].ex)); };
-actions.edGrade = d => { const C=st.E.c, it=C.q[C.i]; if(!card(it)) engSet(p=>{ const ids=engIntro(p); p.intro={ d:today(), ids:[...ids,it.id] }; }); grade(it,d.g); if(d.g==='again'&&!it._r) C.q.push({ ...it, _r:1 }); C.i++; C.f=false; C.n++; render(); edTop(); };
+actions.edGrade = d => { const C=st.E.c, it=C.q[C.i]; if(!card(it)) engSet(p=>{ const ids=engIntro(p); p.intro={ d:today(), ids:[...ids,it.id] }; }); grade(it,d.g); if(d.g==='again'&&!it._r) C.q.push({ ...it, _r:1 }); C.i++; C.f=false; C.v=null; C.h=false; C.d=null; C.n++; render(); edTop(); };
 document.addEventListener('keydown', e => { if(e.key!=='Enter'||!e.target.classList?.contains('ed-in')) return; e.preventDefault();
   const ins=[...document.querySelectorAll('.ed-in')], n=ins.indexOf(e.target); if(n<ins.length-1) ins[n+1].focus(); else actions.edCheck(); });
 
@@ -4883,16 +5053,19 @@ X_VIEWS.everyday = { title:'Everyday English', v:()=>vEveryday() };
 
 // ---- 20. Mode 8 · Business Grammar (prototype)
 // One unit of the adapted textbook at a time: read the rules (tap an example to hear it), then work through typed exercises.
-// 90% on a full run closes the unit with a tick; a closed unit can be run again and keeps its tick and best score.
-// Wrong items are saved for a review after 3 days. Data: grammar.json (built from the textbook by tools/build_grammar.py).
+// 70% of the points on a full run closes the unit with a tick; a closed unit can be run again and keeps its tick and best score.
+// A right first answer is 1 point; a hint or the second try gives half. Every answer comes with a one-line reason in Russian ("why").
+// Items with 0 points are saved for a review after 3 days. Data: grammar.json (built from the textbook by tools/build_grammar.py).
 // Progress (bet3.gram) stays on this device.
-const GRK = 'bet3.gram', GR_PASS = 90;
+const GRK = 'bet3.gram', GR_PASS = 70;
 let GRD = null, GRD_TRIED = false;
 const grProg = () => LS.get(GRK, { u:{}, miss:{} });
 const grSet = f => { const p=grProg(); f(p); p.ut=Date.now(); LS.set(GRK,p); queueSync(); return p; };
 // a missed item is { due, u }; a corrected one stays as { gone, u } so that the deletion also reaches other devices
 const grMiss = P => Object.entries(P.miss).filter(([k,m])=>!m.gone);
-async function grLoad(){ try{ const r=await fetch('grammar.json',{cache:'no-store'}); if(r.ok) GRD=await r.json(); }catch(e){} GRD_TRIED=true; if(st.view==='grammar') render(); }
+// The bar was 90% before v3.5. A unit that already reached the new bar gets its tick.
+function grOldPass(){ if(Object.values(grProg().u).some(u=>!u.passed&&u.best>=GR_PASS)) grSet(p=>{ Object.values(p.u).forEach(u=>{ if(u.best>=GR_PASS) u.passed=true; }); }); }
+async function grLoad(){ grOldPass(); try{ const r=await fetch('grammar.json',{cache:'no-store'}); if(r.ok) GRD=await r.json(); }catch(e){} GRD_TRIED=true; if(st.view==='grammar') render(); }
 const grUnit = n => GRD?.units?.[String(n)];
 const grItems = n => grUnit(n).ex.flatMap(e=>e.items.map(it=>({ ...it, exh:e.h, key:n+':'+it.n })));
 const grFind = key => { const [n,i]=key.split(':'); const u=grUnit(n); return u ? grItems(+n).find(x=>x.key===key) : null; };
@@ -4918,12 +5091,24 @@ function grCheck(it, a){
 const GR_CAP = ['We','He','She','It','They','You','The','Our','My','His','Her','Their','This','That','There'];
 function grFull(it){
   if(it.t==='choose'){ const o=it.opts[Array.isArray(it.ans)?it.ans[0]:it.ans]; if(it.lettered) return o; return it.q.includes('___') ? it.q.replace('___', o.replace(/ \(no article\)$/,'')) : it.q+' → '+o; }
-  if(it.t==='type'){ let g=0; return it.q.replace(/___/g,()=>it.ans[g++][0]).replace(/\s*\([a-z-]+\)/g,''); }
+  if(it.t==='type'){ let g=0; const q=it.q.includes('→')?it.q.split('→').pop().trim():it.q; return q.replace(/___/g,()=>it.ans[g++][0]).replace(/\s*\([a-z-]+\)/g,''); }
   if(it.t==='place'){ const p=it.ans[0], w=[...it.words]; let adv=it.adv;
     if(p===0){ adv=adv[0].toUpperCase()+adv.slice(1); if(GR_CAP.includes(w[0])) w[0]=w[0][0].toLowerCase()+w[0].slice(1); }
     w.splice(p,0,adv); return w.join(' ')+it.end; }
   return it.ans[0];
 }
+// Hint: where to look, never the whole answer
+function grHint(it){
+  if(it.t==='type') return it.ans.map((al,g)=>{ const a=al[0]; return (it.ans.length>1?`${g+1}) `:'')+(grIsZero(a)?'maybe no word is needed here':a.split(' ').length>3?a.split(' ').slice(0,2).join(' ')+'…':a.split(' ').map(w=>w[0]+'…').join(' ')+` (${a.split(' ').length} word${a.includes(' ')?'s':''})`); }).join(' · ');
+  if(it.t==='rewrite' && /^[\d.,]+$/.test(it.ans[0])) return 'Count the digits in threes, from the right.';
+  if(it.t==='rewrite' && it.ans[0].split(' ').length<4) return 'First letters: '+it.ans[0].split(' ').map(w=>w[0]+'…').join(' ');
+  if(it.t==='rewrite') return 'Starts with: '+it.ans[0].split(' ').slice(0,2).join(' ')+'…';
+  if(it.t==='fix'){ const A=it.q.trim().split(/\s+/), B=it.ans[0].trim().split(/\s+/); let i=0; while(i<A.length&&i<B.length&&norm(A[i])===norm(B[i])) i++;
+    let j=0; while(j<A.length-i&&j<B.length-i&&norm(A[A.length-1-j])===norm(B[B.length-1-j])) j++;
+    const from=Math.max(0,i-1), to=Math.min(A.length,Math.max(A.length-j,i+1)), part=A.slice(from,to); return part.length>6 ? 'Check the word order and the verb.' : `Look here: “${part.join(' ')}”`; }
+  return ''; }
+const grRetry2 = it => it.t!=='choose' || it.opts.length>2;   // with two options a second try is a free point
+const grPts = r => !r?.ok ? 0 : r.self ? 1 : r.pts ?? 1;
 const grBlank = '<span class="ed-blank">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>';
 
 function vGrammar(){ const G=st.G||(st.G={ phase:'home' });
@@ -4958,38 +5143,41 @@ function grRules(){ const G=st.G; bar(5);
     <div class="actions"><button class="btn" data-act="grRun">Next: exercises</button></div></div>`; }
 
 function grRun(){ const G=st.G, it=G.items[G.i], total=G.items.length, r=G.res[G.i]; bar(G.i/total*100);
+  const T=G.tr||{}, bad1=!r&&T.tr;   // bad1: the first try was wrong, one more is left
   let body='';
   if(it.t==='choose'){
     body=`<div class="card stack"><div class="serif" style="font-size:1.15rem">${esc(it.q).replace('___',grBlank)}</div></div>`
-      +it.opts.map((o,n)=>`<button class="opt ${r?(grIsAns(it,n)?'right':r.given===n?'wrong':''):''}" data-act="grChoose" data-n="${n}">${esc(o)}</button>`).join('');
+      +it.opts.map((o,n)=>`<button class="opt ${r?(grIsAns(it,n)?'right':r.given===n?'wrong':''):bad1&&T.given===n?'wrong':''}" ${bad1&&T.given===n?'disabled':''} data-act="grChoose" data-n="${n}">${esc(o)}</button>`).join('');
   } else if(it.t==='type'){
     let g=0; const parts=it.q.split('___');
-    const line=parts.map((p,i)=>esc(p)+(i<parts.length-1?(()=>{ const k=g++, ok=r?.gaps?.[k]; return `<input class="gr-in ${r?(ok?'ok':'bad'):''}" data-k="${k}" ${r?'disabled':''} value="${r?esc(r.given[k]||''):''}" style="--w:${Math.max(5,(it.ans[k][0].length)*0.7)}em" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="gap ${k+1}">`; })():'')).join('');
+    const line=parts.map((p,i)=>esc(p)+(i<parts.length-1?(()=>{ const k=g++, z=r||(bad1?T:null), ok=z?.gaps?.[k]; return `<input class="gr-in ${z?(ok?'ok':'bad'):''}" data-k="${k}" ${r?'disabled':''} value="${z?esc(z.given[k]||''):esc(T.draft?.[k]||'')}" style="--w:${Math.max(5,(it.ans[k][0].length)*0.7)}em" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="gap ${k+1}">`; })():'')).join('');
     body=`<div class="card stack"><div class="serif" style="font-size:1.15rem;line-height:2">${line}</div></div>`;
   } else if(it.t==='place'){
-    const ins=i=>`<button class="gr-ins ${r?(it.ans.includes(i)?'right':r.given===i?'wrong':''):''}" data-act="grPlace" data-n="${i}" aria-label="insert here">${r&&(it.ans.includes(i)||r.given===i)?esc(it.adv):'+'}</button>`;
+    const ins=i=>`<button class="gr-ins ${r?(it.ans.includes(i)?'right':r.given===i?'wrong':''):bad1&&T.given===i?'wrong':''}" ${bad1&&T.given===i?'disabled':''} data-act="grPlace" data-n="${i}" aria-label="insert here">${r&&(it.ans.includes(i)||r.given===i)?esc(it.adv):'+'}</button>`;
     body=`<div class="card stack"><div class="row" style="gap:8px"><span class="muted">Where does</span><span class="chip on">${esc(it.adv)}</span><span class="muted">go?</span></div>
       <div class="serif" style="font-size:1.15rem;line-height:2.3">${it.words.map((w,i)=>ins(i)+' '+esc(w)).join(' ')} ${ins(it.words.length)}${esc(it.end)}</div></div>`;
   } else {
     body=`<div class="card stack"><div class="muted" style="font-size:.85rem">${it.t==='rewrite'?'Type your answer.':'Edit the sentence so that it is correct.'}</div>
-      <textarea id="grFix" class="gr-fix" rows="2" ${r?'disabled':''} autocapitalize="off" spellcheck="false">${esc(r?r.given:(it.t==='fix'?it.q:''))}</textarea></div>`;
+      <textarea id="grFix" class="gr-fix" rows="2" ${r?'disabled':''} autocapitalize="off" spellcheck="false">${esc(r?r.given:bad1?T.given:T.draft!==undefined?T.draft:(it.t==='fix'?it.q:''))}</textarea></div>`;
   }
   const done=!!r, last=G.i+1>=total, full=grFull(it);
-  const fb=done?`<div class="card stack" style="border-color:${r.ok?'var(--ok)':'var(--bad)'}"><div style="font-weight:700;color:${r.ok?'var(--ok)':'var(--bad)'}">${r.ok?(r.self?'Right (your own check).':'Right.'):'Not quite.'}</div>
+  const fb=done?`<div class="card stack" style="border-color:${r.ok?'var(--ok)':'var(--bad)'}"><div style="font-weight:700;color:${r.ok?'var(--ok)':'var(--bad)'}">${r.ok?(r.self?'Right (your own check).':grPts(r)<1?'Right · half a point':'Right.'):'Not quite.'}</div>
       <div class="row" style="justify-content:space-between;gap:10px;flex-wrap:nowrap"><div class="serif" style="font-size:1.05rem">${r.ok&&!r.self?'':(it.t==='rewrite'?'Model answer: ':'Correct: ')}${esc(full)}</div>${audioBtn(full)}</div>
+      ${it.why?`<div class="muted" style="font-size:.95rem">${esc(it.why)}</div>`:''}
       ${!r.ok&&(it.t==='fix'||it.t==='rewrite')?`<button class="btn ghost small" data-act="grSelfOk" style="align-self:flex-start">My answer is also correct</button>`:''}</div>`:'';
   const needsCheck=it.t==='type'||it.t==='fix'||it.t==='rewrite';
+  const help=done?'':bad1?`<div class="note warn-note"><b>Not quite. One more try for half a point</b>${esc(grHint(it)||'Think about the rule, then choose again.')}</div>`:T.hint?`<div class="note"><b>Hint</b>${esc(grHint(it))}</div>`:'';
   return `<div class="stack"><div class="eyebrow">${G.mode==='review'?'Review':'Unit '+G.n} · ${G.i+1}/${total}</div><p class="hint" style="margin:0">${esc(it.exh)}</p>
-    ${G.showRules?grRulesHtml(G.n):''}${body}${fb}
-    <div class="actions">${done?`<button class="btn" data-act="grNext">${last?'Finish':'Next'}</button>`:needsCheck?`<button class="btn" data-act="grCheck">Check</button>`:''}
+    ${G.showRules?grRulesHtml(G.n):''}${body}${help}${fb}
+    <div class="actions">${done?`<button class="btn" data-act="grNext">${last?'Finish':'Next'}</button>`:needsCheck?`${bad1||T.hint?'':'<button class="btn ghost" data-act="grHintGo" style="flex:0 0 auto">Hint</button>'}<button class="btn" data-act="grCheck">Check</button>`:''}
       ${G.mode==='review'?'':`<button class="btn ghost small" data-act="grRulesToggle">${G.showRules?'Hide rules':'Show rules'}</button>`}</div></div>`; }
 
-function grResult(){ const G=st.G, total=G.items.length, ok=G.res.filter(r=>r.ok).length, pct=Math.round(ok/total*100), P=grProg(), U=P.u[G.n], wrong=G.items.filter((it,i)=>!G.res[i].ok); bar(100);
+function grResult(){ const G=st.G, total=G.items.length, pts=G.res.reduce((a,r)=>a+grPts(r),0), pct=pctOf(pts,total), P=grProg(), U=P.u[G.n], wrong=G.items.filter((it,i)=>!G.res[i].ok), half=G.items.filter((it,i)=>G.res[i].ok&&grPts(G.res[i])<1).length; bar(100);
   const full=G.mode==='run';
   return `<div class="stack"><div class="summary-hero"><div class="n">${pct}%</div>
     <h2 style="margin:10px 0 4px;font-size:1.25rem">${full?(pct>=GR_PASS?(G.wasPassed?'Unit passed again ✓':'Unit closed ✓'):(U?.passed?`Below ${GR_PASS}%, the tick stays`:`Below ${GR_PASS}%: not closed yet`)):(G.mode==='review'?'Review done':'Practice done')}</h2>
-    <p class="muted" style="margin:0">${ok} of ${total} right${full&&U?` · best ${U.best}%`:''}${wrong.length?' · missed items come back in 3 days':''}</p></div>
-    ${wrong.length?`<div class="card stack"><h3>Missed</h3>${wrong.map(it=>`<div><div class="muted" style="font-size:.8rem">${esc(it.exh)}</div><div class="serif">${esc(grFull(it))}</div></div>`).join('')}</div>`:''}
+    <p class="muted" style="margin:0">${ptsStr(pts)} of ${total} points${half?` · ${half} at half`:''}${full&&U?` · best ${U.best}%`:''}${wrong.length?' · missed items come back in 3 days':''}</p></div>
+    ${wrong.length?`<div class="card stack"><h3>Missed</h3>${wrong.map(it=>`<div><div class="muted" style="font-size:.8rem">${esc(it.exh)}</div><div class="serif">${esc(grFull(it))}</div>${it.why?`<div class="muted" style="font-size:.9rem">${esc(it.why)}</div>`:''}</div>`).join('')}</div>`:''}
     <div class="actions" style="flex-direction:column">${wrong.length&&G.mode!=='review'?`<button class="btn" data-act="grRetry">Practise the ${wrong.length} missed now</button>`:''}
       ${G.n&&G.mode!=='review'?`<button class="btn ${wrong.length?'ghost':''}" data-act="grAgain">Start a new full run</button><button class="btn ghost" data-act="grRulesGo">Read the rules again</button>`:''}
       <button class="btn ghost" data-act="grHome">Back to units</button></div></div>`; }
@@ -4998,22 +5186,25 @@ actions.openGrammar = () => { st.G={ phase:'home' }; go('grammar'); };
 actions.grHome = () => { st.G={ phase:'home' }; render(); edTop(); };
 actions.grUnit = d => { st.G={ phase:'unit', n:+d.n }; render(); edTop(); };
 actions.grRulesGo = () => { st.G={ phase:'rules', n:st.G.n }; render(); edTop(); };
-function grBegin(n, mode, items){ st.G={ phase:'run', n, mode, items, i:0, res:[], showRules:false, wasPassed:!!grProg().u[n]?.passed }; render(); edTop(); }
+function grBegin(n, mode, items){ st.G={ phase:'run', n, mode, items, i:0, res:[], tr:{}, showRules:false, wasPassed:!!grProg().u[n]?.passed }; render(); edTop(); }
 actions.grRun = () => grBegin(st.G.n, 'run', grItems(st.G.n));
 actions.grAgain = () => grBegin(st.G.n, 'run', grItems(st.G.n));
 actions.grRetry = () => { const G=st.G; grBegin(G.n, 'retry', G.items.filter((it,i)=>!G.res[i].ok)); };
 actions.grReview = () => { const due=grDue(grProg()).map(([k])=>grFind(k)).filter(Boolean);
   if(!due.length) return toast('Nothing due yet. Missed items come back after 3 days.'); grBegin(0, 'review', shuffle(due)); };
-actions.grRulesToggle = () => { st.G.showRules=!st.G.showRules; render(); };
-function grAnswer(a){ const G=st.G, it=G.items[G.i]; if(G.res[G.i]) return; const ok=grCheck(it,a);
-  G.res[G.i]={ ok, given:a, gaps:it.t==='type'?grGaps(it,a):undefined }; render(); }
-actions.grSelfOk = () => { const r=st.G.res[st.G.i]; if(!r||r.ok) return; r.ok=true; r.self=true; render(); };
+const grRead = it => it.t==='type'?[...document.querySelectorAll('.gr-in')].map(x=>x.value):it.t==='fix'||it.t==='rewrite'?(document.getElementById('grFix')?.value||''):undefined;
+actions.grHintGo = () => { const G=st.G, it=G.items[G.i]; G.tr={ ...G.tr, hint:true, draft:grRead(it) }; render(); };
+actions.grRulesToggle = () => { const G=st.G, it=G.items[G.i]; if(!G.res[G.i]&&!G.tr?.tr) G.tr={ ...G.tr, draft:grRead(it) }; st.G.showRules=!st.G.showRules; render(); };
+function grAnswer(a){ const G=st.G, it=G.items[G.i]; if(G.res[G.i]) return; const ok=grCheck(it,a), T=G.tr||(G.tr={}), gaps=it.t==='type'?grGaps(it,a):undefined;
+  if(!ok && !T.tr && grRetry2(it)){ G.tr={ ...T, tr:1, given:a, gaps }; buzz(); render(); setTimeout(()=>document.querySelector('.gr-in.bad')?.focus(),40); return; }
+  G.res[G.i]={ ok, given:a, gaps, pts:ok?halfPt(T):0 }; buzz(ok?15:[30,40,30]); render(); }
+actions.grSelfOk = () => { const r=st.G.res[st.G.i]; if(!r||r.ok) return; r.ok=true; r.self=true; r.pts=1; render(); };
 actions.grChoose = d => grAnswer(+d.n);
 actions.grPlace = d => grAnswer(+d.n);
 actions.grCheck = () => { const G=st.G, it=G.items[G.i]; if(G.res[G.i]) return;
   grAnswer(it.t==='type'?[...document.querySelectorAll('.gr-in')].map(x=>x.value):(document.getElementById('grFix')?.value||'')); };
-actions.grNext = () => { const G=st.G; G.i++; if(G.i<G.items.length){ render(); edTop(); setTimeout(()=>document.querySelector('.gr-in:not([disabled])')?.focus(),40); return; }
-  const now=Date.now(), pct=Math.round(G.res.filter(r=>r.ok).length/G.items.length*100);
+actions.grNext = () => { const G=st.G; G.i++; G.tr={}; if(G.i<G.items.length){ render(); edTop(); setTimeout(()=>document.querySelector('.gr-in:not([disabled])')?.focus(),40); return; }
+  const now=Date.now(), pct=pctOf(G.res.reduce((a,r)=>a+grPts(r),0),G.items.length);
   grSet(p=>{ G.items.forEach((it,i)=>{ if(G.res[i].ok){ if(p.miss[it.key]&&!p.miss[it.key].gone) p.miss[it.key]={ gone:true, u:now }; } else p.miss[it.key]={ due:now+3*DAY, u:now }; });
     if(G.mode==='run'){ const u=p.u[G.n]||(p.u[G.n]={ best:0, passed:false, runs:0 }); u.runs++; u.last=pct; u.best=Math.max(u.best,pct); u.ts=now; if(pct>=GR_PASS) u.passed=true; } });
   markActive(); G.phase='result'; render(); edTop(); };
@@ -5041,7 +5232,7 @@ X_VIEWS.grammar = { title:'Business Grammar', v:()=>vGrammar() };
     st.G = (G.phase==='run'||G.phase==='result')&&G.n ? { phase:'unit', n:G.n } : { phase:'home' }; render(); edTop(); }; }
 { const _home=vHome; vHome=function(){ const P=grProg(), closed=GRD?GRD.index.filter(x=>P.u[x.n]?.passed).length:0, due=grDue(P).length,
     tile=`<button class="deck" data-act="openGrammar"><div class="ico" style="background:var(--mint);color:var(--ok)">${ICON.book}</div>
-      <div class="meta"><h3>Business Grammar</h3><div class="muted" style="font-size:.85rem">Mode 8 · rules and exercises, 90% closes a unit</div>
+      <div class="meta"><h3>Business Grammar</h3><div class="muted" style="font-size:.85rem">Mode 8 · rules and exercises, ${GR_PASS}% closes a unit</div>
       <div class="row" style="margin-top:8px;gap:6px"><span class="pill ${closed?'ok':''}">${closed} of ${GRD?GRD.index.length:50} closed</span>${due?`<span class="pill due">${due} to review</span>`:''}</div></div></button>`,
     h=_home(), m='<button class="deck" data-act="openStats"';
     return h.includes(m) ? h.replace(m, tile+m) : h.replace('<p class="hint">', tile+'<p class="hint">'); }; }
@@ -5187,18 +5378,30 @@ function c4Browse(decks){
 
 // ---- 19d. Checking an answer: typed text locally, speech with Gemini (the phone keyboard's dictation is not reliable enough)
 const c4Targets = (it, s) => s==='a' ? (it.alts||[]) : it.deck==='phr' ? [it.en, ...(it.alts||[])] : [it.en];
+const c4Letters = (v,t) => { const r=variants(t).map(x=>check0(v,x)); return r.includes('exact')?'exact':r.includes('typo')?'typo':'wrong'; };
 function c4Judge(input, targets){
   let best=null;
-  targets.forEach(t=>{ const r=check(input,t), sc=r==='exact'?2:r==='typo'?1:0, d=lev(norm(input).replace(/ /g,''), norm(stripBr(t)).replace(/ /g,''));
+  targets.forEach(t=>{ const r=c4Letters(input,t), sc=r==='exact'?2:r==='typo'?1:0, d=lev(norm(input).replace(/ /g,''), norm(stripBr(t)).replace(/ /g,''));
     if(!best || sc>best.sc || (sc===best.sc && d<best.d)) best={ sc, d, t }; });
-  return { verdict:best.sc===2?'right':best.sc===1?'close':'wrong', target:best.t };
+  const slip = best.sc===1 && check(input,best.t)==='wrong' ? fnSlip(input, bestTarget(input,best.t)) : null;
+  return { verdict:best.sc===2?'right':best.sc===1?'close':'wrong', target:best.t, slip };
 }
+const c4Sug = R => !R ? null : R.verdict==='wrong' || R.slip ? 'again' : 'good';
+// Another phrase of the deck with the same meaning (same group or the same Russian cue): not a miss, the card asks for the other wording.
+const ruParts = s => String(s||'').toLowerCase().replace(/ё/g,'е').replace(/\([^)]*\)/g,' ').split('/').map(x=>x.replace(/[^а-яa-z ]+/g,' ').replace(/\s+/g,' ').trim()).filter(x=>x.length>3);
+function c4Syn(v, it, s){
+  if(s==='a') return check(v,it.en)!=='wrong' ? { en:it.en, main:true } : null;
+  const mine=new Set(ruParts(it.ru));
+  return (data[it.deck]?.items||[]).find(x=>x.id!==it.id && isLive(x) && x.status!=='Alt' && (sameGroup(x,it) || ruParts(x.ru).some(p=>mine.has(p))) && check(v,x.en)!=='wrong') || null; }
+function c4TrySyn(S, e, v){ const y=c4Syn(v, e.it, e.s); if(!y) return false;
+  S.syn=y.main ? `“${y.en}” is the main phrase. Say it another way.` : `“${y.en}” fits too. This card wants another phrase with the same meaning.`;
+  S.hint=true; S.typed=''; S.res=null; S.ph='q'; S.rec=null; buzz(15); render(); return true; }
 async function c4Listen(blob, mime, it, s){
   await ensureKeys(); const key=aiKey(); if(!key && !freeKey()) throw new Error('No Gemini key. Connect sync or add a key in Settings > AI coach.');
   const tg=c4Targets(it,s);
   const sys='You check one spoken answer in a phrase-recall drill. The learner (Russian native speaker, B2+ English) saw a Russian cue and had to say an English phrase from memory.\n'+
     '1) heard: write down exactly what the learner said in English, word for word, without correcting anything. Leave out fillers (uh, um) and false starts that the learner repaired.\n'+
-    '2) verdict: compare with the accepted answers. Parts in [square brackets] are optional or stand for any suitable words. "right" = one of the accepted answers, small slips allowed (a/the, contractions, singular/plural, one extra or missing function word). "close" = most key words are there, but a content word, a preposition or the word order is wrong. "wrong" = another phrase, a literal translation that misses the expression, or nothing audible.\n'+
+    '2) verdict: compare with the accepted answers. Parts in [square brackets] are optional or stand for any suitable words. "right" = one of the accepted answers, small slips allowed (a/the, contractions, singular/plural). A wrong, extra or missing preposition or particle is never "right". "close" = most key words are there, but a content word, a preposition or the word order is wrong. "wrong" = another phrase, a literal translation that misses the expression, or nothing audible.\n'+
     '3) note_ru: one short sentence in Russian on what differed. Empty if right.\n'+
     'Return only JSON: {"heard":"...","verdict":"right|close|wrong","note_ru":"..."}';
   const user=`Russian cue: ${it.ru}\nAccepted answers:\n- ${tg.join('\n- ')}`;
@@ -5213,8 +5416,8 @@ async function c4Listen(blob, mime, it, s){
       if(r.ok){ const j=await r.json(), c=j.candidates?.[0], txt=(c?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
         trackUsage(m,'chk',j.usageMetadata,r._tier);
         try{ const o=parseJSON(txt); const loc=o.heard?c4Judge(o.heard,tg):null;
-          const rank={wrong:0,close:1,right:2}, v=loc && rank[loc.verdict]>(rank[o.verdict]??0) ? loc.verdict : (o.verdict in rank ? o.verdict : 'wrong');
-          return { heard:String(o.heard||''), verdict:v, note:v==='right'?'':String(o.note_ru||''), target:(loc||c4Judge(o.heard||'',tg)).target }; }
+          const rank={wrong:0,close:1,right:2}, v0=loc && rank[loc.verdict]>(rank[o.verdict]??0) ? loc.verdict : (o.verdict in rank ? o.verdict : 'wrong'), v=loc?.slip&&v0==='right'?'close':v0;
+          return { slip:v==='right'?null:loc?.slip||null, heard:String(o.heard||''), verdict:v, note:v==='right'?'':String(o.note_ru||''), target:(loc||c4Judge(o.heard||'',tg)).target }; }
         catch(e){ last=m+': bad JSON'; break; } }
       const body=await r.text(); last=`${m}: HTTP ${r.status}`;
       if(r.status===401||r.status===403) throw new Error('Gemini rejected the key.');
@@ -5242,7 +5445,7 @@ async function c4RecDone(mime){
   const blob=new Blob(C4R.chunks,{ type:(mime||'audio/webm').split(';')[0] });
   if(Date.now()-C4R.at<600 || blob.size<1500){ S.rec=null; render(); return toast('Too short. Hold on a moment longer.'); }
   S.rec='wait'; render();
-  try{ const r=await c4Listen(blob, blob.type, e.it, e.s); if(st.S!==S || S.q[S.i]!==e) return; S.res={ ...r, how:'voice' }; S.ph='a'; }
+  try{ const r=await c4Listen(blob, blob.type, e.it, e.s); if(st.S!==S || S.q[S.i]!==e) return; if(r.verdict==='wrong' && r.heard && c4TrySyn(S,e,r.heard)) return; S.res={ ...r, how:'voice' }; S.ph='a'; }
   catch(err){ if(st.S!==S) return; toast(err.message+' Showing the answer.'); S.ph='a'; S.res=null; }
   S.rec=null; render();
 }
@@ -5302,7 +5505,8 @@ function vC4(){
   const cue=`<div class="row" style="justify-content:space-between">${c4Pill(c)}<span class="pill">${esc(it.deck==='phr'?it.cat:short(it.type||it.cat))}</span></div>
     <div class="trans" style="font-size:1.4rem;color:var(--fg);margin-top:10px">${esc(it.ru)}</div>
     ${s==='a'?`<div class="note" style="margin-top:8px"><b>Another way than</b>${esc(it.en)}</div>`:it.deck==='phr'&&it.note?`<p class="hint" style="margin:6px 0 0">${esc(it.note)}</p>`:''}
-    ${S.hint&&S.ph==='q'?`<p class="hint" style="margin:8px 0 0">Starts with: <b>${esc(stripBr(tg[0]).split(' ').slice(0,2).join(' '))}…</b> (${stripBr(tg[0]).split(' ').length} words)</p>`:''}`;
+    ${S.syn&&S.ph==='q'?`<div class="note" style="margin-top:10px"><b>Right meaning</b>${esc(S.syn)}</div>`:''}
+    ${S.hint&&S.ph==='q'?`<p class="hint" style="margin:8px 0 0">Starts with: <b>${esc(stripBr(tg[0]).split(' ').slice(0,stripBr(tg[0]).split(' ').length>3?2:1).join(' '))}…</b> (${stripBr(tg[0]).split(' ').length} words)</p>`:''}`;
   if(S.ph==='q'){
     const rec=S.rec;
     return c4Head(S,lbl)+`<div class="card keep">${cue}
@@ -5313,8 +5517,8 @@ function vC4(){
         <button class="c4-mic ${rec==='on'?'on':''}" data-act="${rec==='on'?'c4stop':'c4mic'}" ${rec==='wait'?'disabled':''} aria-label="${rec==='on'?'Stop and check':'Say it'}">${rec==='wait'?'<span class="spin" style="width:22px;height:22px;margin:0"></span>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>'}</button>
         <button class="btn" data-act="c4check" ${rec?'disabled':''}>Check</button></div></div>`;
   }
-  const sug = R ? (R.verdict==='wrong' ? 'again' : 'good') : null;
-  const fb = R ? `<div class="fb ${R.verdict==='right'?'ok':R.verdict==='close'?'warn':'bad'}" style="margin-top:12px"><span class="ttl">${R.verdict==='right'?'Right':R.verdict==='close'?'Almost':'Not this time'}${R.how==='voice'?' · heard':''}</span>
+  const sug = c4Sug(R);
+  const fb = R ? `<div class="fb ${R.verdict==='right'?'ok':R.verdict==='close'?'warn':'bad'}" style="margin-top:12px"><span class="ttl">${R.verdict==='right'?'Right':R.slip?'Almost: '+esc(slipText(R.slip)):R.verdict==='close'?'Almost':'Not this time'}${R.how==='voice'?' · heard':''}</span>
     ${R.how==='voice'?`<div class="serif">“${esc(R.heard||'…')}”</div>`:''}
     ${R.verdict!=='right'&&(R.how==='type'?R.typed:R.heard)?`<div class="diff" style="margin-top:6px">${diff((R.how==='type'?R.typed:R.heard)||'', stripBr(R.target))}</div>`:''}
     ${R.verdict==='right'&&R.target!==it.en&&s!=='a'?`<div class="muted" style="margin-top:4px;font-size:.9rem">Also right. Main phrase: ${esc(it.en)}</div>`:''}
@@ -5332,7 +5536,7 @@ actions.c4hint = () => { const S=st.S; S.typed=$('#c4In')?.value||''; S.hint=tru
 actions.c4show = () => { const S=st.S; S.typed=$('#c4In')?.value||''; S.res=null; S.ph='a'; render(); const e=S.q[S.i]; if(cfg.autoSpeak && e) speak(e.it.en); };
 actions.c4check = () => { const S=st.S, e=S.q[S.i], v=($('#c4In')?.value||'').trim();
   if(!v) return toast('Type the phrase, or tap the mic and say it.');
-  const j=c4Judge(v, c4Targets(e.it,e.s)); S.typed=v; S.res={ ...j, how:'type', typed:v }; S.ph='a'; buzz(j.verdict==='wrong'?[30,40,30]:15); render(); if(cfg.autoSpeak) speak(e.it.en); };
+  const j=c4Judge(v, c4Targets(e.it,e.s)); if((j.verdict==='wrong'||j.slip) && c4TrySyn(S,e,v)) return; S.typed=v; S.res={ ...j, how:'type', typed:v }; S.ph='a'; buzz(j.verdict==='wrong'?[30,40,30]:15); render(); if(cfg.autoSpeak) speak(e.it.en); };
 actions.c4mic = () => { const S=st.S; S.typed=$('#c4In')?.value||''; c4RecStart(); };
 actions.c4stop = () => c4RecStop();
 const c4Reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -5349,7 +5553,7 @@ actions.c4g = d => {
   if(g==='again') S.misses.set(stageKey(e.it,e.s), e.it); else { S.ok++; dayLog('c4ok'); }
   if(c && (c.st==='learn'||c.st==='relearn')){ const gap=c.step===0?4:10, rest=S.q.length-S.i-1;
     if(c.step===0 || rest>=6) S.q.splice(Math.min(S.q.length, S.i+1+gap), 0, e); }
-  S.i++; S.ph='q'; S.res=null; S.typed=''; S.hint=false; S.seen=false; S.peek=false;
+  S.i++; S.ph='q'; S.res=null; S.typed=''; S.hint=false; S.syn=''; S.seen=false; S.peek=false;
   if(S.i>=S.q.length || hitGoal) S.step='summary';
   render(); window.scrollTo(0,0);
 };
@@ -5366,7 +5570,7 @@ actions.c4undo = () => {
     LS.set(K.srs,srs); }
   log[t]=L; LS.set(K.log,log); queueSync();
   S.done=Math.max(0,S.done-1); if(h.g!=='again' && h.g!=='0') S.ok=Math.max(0,S.ok-1); else S.misses.delete(h.misKey);
-  S.i=h.i; S.step=S.kind; S.ph='q'; S.res=null; S.typed=''; S.hint=false; S.seen=false; S.peek=false;
+  S.i=h.i; S.step=S.kind; S.ph='q'; S.res=null; S.typed=''; S.hint=false; S.syn=''; S.seen=false; S.peek=false;
   render(); window.scrollTo(0,0);
 };
 function vC4Sum(){
@@ -5402,7 +5606,7 @@ document.addEventListener('keydown', e => {
   if(S.kind==='c4b'){ if(ready && (k==='1'||k==='2')) actions.c4b({ g:k==='2'?'1':'0' }); return; }
   if(!ready && (k==='1'||k==='2')) return;
   if(k==='1') actions.c4g({ g:'again' }); else if(k==='2') actions.c4g({ g:'good' });
-  else if(e.key==='Enter' && S.ph==='a'){ e.preventDefault(); actions.c4g({ g:S.res?.verdict==='wrong'?'again':'good' }); }
+  else if(e.key==='Enter' && S.ph==='a'){ e.preventDefault(); actions.c4g({ g:c4Sug(S.res)||'good' }); }
 }, true);
 { const _ar=afterRender; afterRender=function(){ _ar(); const S=st.S; if(st.view==='session' && S && S.kind==='c4' && S.ph==='q' && !S.rec){ const t=$('#c4In'); if(t && !('ontouchstart' in window)) t.focus(); } }; }
 
@@ -5460,17 +5664,17 @@ function c4Summary(){
   return { due, nl, unloaded:['phr','voc'].some(d=>!data[d]) };
 }
 todayPlan = function(){
-  const t=log[today()]||{}, mx=mixTopics(), top=topRule(), day=Math.floor(Date.now()/DAY), n4=c4Count(), goal=c4Goal(), sm=c4Summary(), rev=reviewTurn(mx, top);
+  const t=log[today()]||{}, mx=mixTopics(), top=topRule(), day=Math.floor(Date.now()/DAY), n4=c4Count(), goal=c4Goal(), sm=c4Summary(), rev=reviewTurn(mx, top), out=outTurn();
   const cardsDone=n4>=goal;
   const steps=[
     { done:cardsDone, act:sm.due||sm.nl||sm.unloaded?'todayCards':'todayBrowse', h:'Cards', s:sm.unloaded&&!sm.due?`${Math.min(n4,goal)} of ${goal} today · tap to load your decks`:`${Math.min(n4,goal)} of ${goal} today · ${sm.due} due · ${sm.nl} new left${!sm.due&&!sm.nl&&!cardsDone?' · browse to reach the goal':''}` },
     { done:(t.fix||0)>0, act:rev?'todayFixMix':top?'todayFix':'openFix', h:'Fix one rule', s:rev?`Review · ${mx.length} rule${mx.length===1?'':'s'} due`:top?`New · ${top.title}${mx.length?' · review tomorrow':''}`:'All rules on schedule' },
-    { done:(t.aud||0)>0, act:'openSpeak', h:'Speak', s:'Cards, free talk or a live dialogue · 2 to 5 minutes' }
+    { done:(t[out.k]||0)>0||(t.aud||0)>0, act:out.act, h:out.h, s:out.s }
   ];
   const n=steps.filter(x=>x.done).length, next=steps.findIndex(x=>!x.done);
   return `<div class="card t-plan"><div class="row" style="justify-content:space-between"><span class="eyebrow">Today</span><span class="hint" style="margin:0">${n===3?'Done for today':n+' of 3 · about 15 minutes'}</span></div>
     ${steps.map((x,i)=>`<button class="t-step ${x.done?'done':i===next?'next':''}" data-act="${x.act}"><span class="t-n">${x.done?'✓':i+1}</span><span class="t-m"><b>${x.h}</b><small>${esc(x.s)}</small></span><span class="t-go">${x.done?'':i===next?'Start':''}</span></button>`).join('')}
-    <div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="margin:0;align-self:center">Extra:</span><button class="btn ghost small" data-act="openCoach">Write</button><button class="btn ghost small" data-act="openTalk">Roleplay</button></div>
+    <div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="margin:0;align-self:center">Extra:</span>${[['openSpeak','Speak'],['openCoach','Write'],['openTalk','Roleplay']].filter(x=>x[0]!==out.act).map(x=>`<button class="btn ghost small" data-act="${x[0]}">${x[1]}</button>`).join('')}</div>
     ${cardsDone&&(sm.due||sm.nl)?`<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost small" data-act="todayCards">More cards · ${sm.due} due, ${sm.nl} new</button></div>`:''}
     ${cardsDone&&!sm.due&&!sm.nl?`<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost small" data-act="c4extraHome">+10 new cards</button><button class="btn ghost small" data-act="todayBrowse">Browse</button></div>`:''}</div>`;
 };
@@ -5498,11 +5702,13 @@ actions.c4goal = d => { cfg.c4goal=+d.v; touchCfg(); render(); };
     return _set().replace(/<div><div class="eyebrow" style="margin-bottom:6px">Days until next review<\/div>[\s\S]*?Default 3 · 10 · 20 · 40<\/button><\/div>/, block)
       .replace('<h3>Scheduler</h3>','<h3>Scheduler · Everyday English</h3>'); }; }
 
+tagChunks(); metaLoad();
+setTimeout(decksAuto, 2500);
 rpLoad();
 engLoad();
 grLoad();
 bankLoad().then(()=>{ if(st.view==='home') render(); });   // rule titles on the Today plan need the bank
-errBackfill();
+errBackfill(); spkWordsBackfill();
 LS.set(SPK.hist, spkHist().filter(s=>s.result));   // one-off clean-up: drop takes that were saved without an analysis
 // Outermost render wrapper: a finished Speak session is counted before any other screen (Progress, home, decks) is drawn
 { const _r=render; render=function(){ spkFlushPending(); return _r(); }; }

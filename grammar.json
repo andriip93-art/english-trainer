@@ -1,5 +1,5 @@
 {
- "v": 1,
+ "v": 2,
  "parts": [
   {
    "id": "I",
@@ -358,7 +358,8 @@
         "prepares",
         "is preparing"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Регулярное действие по графику (on the third working day of each month) → Present Simple."
       },
       {
        "n": 2,
@@ -368,7 +369,8 @@
         "review",
         "are reviewing"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Now: действие идёт прямо сейчас → are reviewing."
       },
       {
        "n": 3,
@@ -378,7 +380,8 @@
         "Do you know",
         "Know you"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Вопрос в Present Simple строится с do: Do you know…? Инверсия «Know you» невозможна."
       },
       {
        "n": 4,
@@ -388,7 +391,8 @@
         "don't affect",
         "doesn't affect"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "The price = it: в отрицании doesn't, а у глагола нет -s."
       },
       {
        "n": 5,
@@ -398,7 +402,8 @@
         "are falling",
         "fall"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "These days: временная тенденция, процесс ещё идёт → are falling."
       }
      ]
     },
@@ -415,7 +420,8 @@
         [
          "travels"
         ]
-       ]
+       ],
+       "why": "Usually + подлежащее he → Present Simple с -s: travels."
       },
       {
        "n": 7,
@@ -428,7 +434,8 @@
         [
          "using"
         ]
-       ]
+       ],
+       "why": "«Почему сейчас используешь?»: ситуация момента → are you using."
       },
       {
        "n": 8,
@@ -438,7 +445,8 @@
         [
          "publishes"
         ]
-       ]
+       ],
+       "why": "Never + the agency (it) → publishes: после sh добавляется -es."
       },
       {
        "n": 9,
@@ -448,7 +456,8 @@
         [
          "is recalculating"
         ]
-       ]
+       ],
+       "why": "Look! указывает на действие прямо сейчас → is recalculating."
       },
       {
        "n": 10,
@@ -461,7 +470,8 @@
         [
          "use"
         ]
-       ]
+       ],
+       "why": "Общий факт, department = it → Does … use; -s уже ушло в does."
       }
      ]
     },
@@ -491,7 +501,8 @@
        "ans": [
         1,
         0
-       ]
+       ],
+       "why": "Наречие частоты стоит перед смысловым глаголом: I usually check. В начале фразы тоже можно."
       },
       {
        "n": 12,
@@ -507,7 +518,8 @@
        "end": ".",
        "ans": [
         2
-       ]
+       ],
+       "why": "С глаголом be наречие частоты стоит после него: is never available."
       },
       {
        "n": 13,
@@ -525,7 +537,8 @@
        "ans": [
         0,
         6
-       ]
+       ],
+       "why": "Длинное выражение (once a quarter) ставят в начало или конец, не перед глаголом."
       }
      ]
     },
@@ -540,7 +553,8 @@
        "q": "He work in the DCM team.",
        "ans": [
         "He works in the DCM team."
-       ]
+       ],
+       "why": "He/she/it в Present Simple: глагол получает -s → works."
       },
       {
        "n": 15,
@@ -548,7 +562,8 @@
        "q": "Always I send the summary on Friday.",
        "ans": [
         "I always send the summary on Friday."
-       ]
+       ],
+       "why": "Always стоит перед смысловым глаголом: I always send. Начать фразу с always нельзя."
       },
       {
        "n": 16,
@@ -556,7 +571,8 @@
        "q": "Does your analyst prepares the comps?",
        "ans": [
         "Does your analyst prepare the comps?"
-       ]
+       ],
+       "why": "После does глагол без окончания: Does he prepare?"
       }
      ]
     }
@@ -597,7 +613,8 @@
         "live",
         "am living"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Only for the duration of the project: временно → am living."
       },
       {
        "n": 2,
@@ -607,7 +624,8 @@
         "don't understand",
         "am not understanding"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Understand: глагол состояния, в Continuous не ставится."
       },
       {
        "n": 3,
@@ -617,7 +635,8 @@
         "do you think",
         "are you thinking"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Think = «считать, иметь мнение» → Simple. Continuous только для «обдумываю сейчас»."
       },
       {
        "n": 4,
@@ -627,7 +646,8 @@
         "belongs",
         "is belonging"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Belong: глагол состояния → только Simple."
       },
       {
        "n": 5,
@@ -637,7 +657,8 @@
         "starts",
         "is starting"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Расписание (as the schedule says) → Present Simple о будущем."
       }
      ]
     },
@@ -654,7 +675,8 @@
         [
          "have"
         ]
-       ]
+       ],
+       "why": "Have = «иметь, числиться» → состояние → have."
       },
       {
        "n": 7,
@@ -664,7 +686,8 @@
         [
          "are having"
         ]
-       ]
+       ],
+       "why": "Have difficulties = «испытывать»: это процесс, at the moment → are having."
       },
       {
        "n": 8,
@@ -674,7 +697,8 @@
         [
          "expects"
         ]
-       ]
+       ],
+       "why": "Expect здесь = официальная позиция агентства → Simple, it → expects."
       },
       {
        "n": 9,
@@ -684,7 +708,8 @@
         [
          "costs"
         ]
-       ]
+       ],
+       "why": "Cost: глагол состояния → costs."
       },
       {
        "n": 10,
@@ -694,7 +719,8 @@
         [
          "am thinking"
         ]
-       ]
+       ],
+       "why": "Think about = «обдумываю», процесс → am thinking."
       }
      ]
     },
@@ -708,8 +734,9 @@
        "t": "fix",
        "q": "I am wanting to discuss the revolver margin.",
        "ans": [
-        "I I want to discuss... the revolver margin."
-       ]
+        "I want to discuss the revolver margin."
+       ],
+       "why": "Want: глагол состояния → I want, без -ing."
       },
       {
        "n": 12,
@@ -717,7 +744,8 @@
        "q": "This fund is owning 5% of the notes.",
        "ans": [
         "This fund owns 5% of the notes."
-       ]
+       ],
+       "why": "Own: глагол состояния → owns."
       },
       {
        "n": 13,
@@ -725,15 +753,18 @@
        "q": "Our CFO always is complaining about the delays.",
        "ans": [
         "Our CFO is always complaining about the delays."
-       ]
+       ],
+       "why": "Always + Continuous = жалоба. Always стоит после is: is always complaining."
       },
       {
        "n": 14,
        "t": "fix",
        "q": "He lives in Rotterdam these three months.",
        "ans": [
-        "He has been living in Rotterdam for three months."
-       ]
+        "He has been living in Rotterdam for three months.",
+        "He has lived in Rotterdam for three months."
+       ],
+       "why": "Срок от прошлого до сейчас (for three months) → Present Perfect Continuous, не Present Simple."
       }
      ]
     },
@@ -752,7 +783,8 @@
         "C · complaint"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "Расчёт по правилу T+2: расписание → Present Simple."
       },
       {
        "n": 16,
@@ -764,7 +796,8 @@
         "C · complaint"
        ],
        "ans": 0,
-       "label": true
+       "label": true,
+       "why": "Подписание назначено на пятницу: личная договорённость → Present Continuous."
       },
       {
        "n": 17,
@@ -776,7 +809,8 @@
         "C · complaint"
        ],
        "ans": 2,
-       "label": true
+       "label": true,
+       "why": "Always + Continuous выражает раздражение: «вечно меняет»."
       }
      ]
     }
@@ -829,7 +863,8 @@
         "signed",
         "were signing"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Three weeks ago: точное время в прошлом, завершённое действие → signed."
       },
       {
        "n": 2,
@@ -839,7 +874,8 @@
         "Did you receive",
         "Received you"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Вопрос в прошлом строится с did, глагол в начальной форме."
       },
       {
        "n": 3,
@@ -849,7 +885,8 @@
         "didn't published",
         "didn't publish"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "После didn't глагол без -ed: didn't publish."
       },
       {
        "n": 4,
@@ -859,7 +896,8 @@
         "priced",
         "was pricing"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "While + фоновый процесс → was pricing; рынок сдвинулся на его фоне."
       },
       {
        "n": 5,
@@ -869,7 +907,8 @@
         "called",
         "was calling"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Короткое завершённое действие → called."
       }
      ]
     },
@@ -889,7 +928,8 @@
         [
          "stopped"
         ]
-       ]
+       ],
+       "why": "Длинное действие прервано коротким: was presenting … stopped."
       },
       {
        "n": 7,
@@ -899,7 +939,8 @@
         [
          "didn't finish"
         ]
-       ]
+       ],
+       "why": "Завершение к моменту, один результат → didn't finish."
       },
       {
        "n": 8,
@@ -909,7 +950,8 @@
         [
          "was working"
         ]
-       ]
+       ],
+       "why": "All morning: процесс, занявший время и объясняющий результат → was working."
       },
       {
        "n": 9,
@@ -922,7 +964,8 @@
         [
          "were already waiting"
         ]
-       ]
+       ],
+       "why": "Start: точка → started; wait: фон, который уже шёл → were already waiting."
       },
       {
        "n": 10,
@@ -935,7 +978,8 @@
         [
          "attend"
         ]
-       ]
+       ],
+       "why": "Last month → Past Simple, вопрос с did + начальная форма."
       }
      ]
     },
@@ -950,7 +994,8 @@
        "q": "Did the company paid the coupon on time?",
        "ans": [
         "Did the company pay the coupon on time?"
-       ]
+       ],
+       "why": "После did глагол в начальной форме: pay."
       },
       {
        "n": 12,
@@ -958,7 +1003,8 @@
        "q": "I didn't saw the email yesterday.",
        "ans": [
         "I didn't see the email yesterday."
-       ]
+       ],
+       "why": "После didn't начальная форма: see."
       },
       {
        "n": 13,
@@ -966,7 +1012,8 @@
        "q": "Two years ago we were issuing our first Eurobond.",
        "ans": [
         "Two years ago we issued our first Eurobond."
-       ]
+       ],
+       "why": "Two years ago: завершённый факт → issued. Процесс тут не нужен."
       },
       {
        "n": 14,
@@ -974,7 +1021,8 @@
        "q": "Last year we were organising three roadshows.",
        "ans": [
         "Last year we organised three roadshows."
-       ]
+       ],
+       "why": "Three roadshows: завершённые события, которые можно посчитать → organised."
       }
      ]
     }
@@ -1019,7 +1067,8 @@
         "left",
         "had left"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Участник ушёл раньше, чем мы дошли до data room → had left."
       },
       {
        "n": 2,
@@ -1029,7 +1078,8 @@
         "tightened",
         "had tightened"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "By the time + Past Simple → к этому моменту уже had tightened."
       },
       {
        "n": 3,
@@ -1039,7 +1089,8 @@
         "didn't attach",
         "hadn't attached"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Забыл прикрепить раньше, чем понял → hadn't attached."
       },
       {
        "n": 4,
@@ -1049,7 +1100,8 @@
         "used to",
         "would"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Own: состояние. Would годится только для повторных действий → used to."
       },
       {
        "n": 5,
@@ -1059,7 +1111,8 @@
         "Did you use to",
         "Did you used to"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "После did форма без -d: Did you use to?"
       }
      ]
     },
@@ -1079,7 +1132,8 @@
         [
          "signed"
         ]
-       ]
+       ],
+       "why": "Процесс до другого события в прошлом (for three months) → had been negotiating; само событие: signed."
       },
       {
        "n": 7,
@@ -1089,7 +1143,8 @@
         [
          "had been working"
         ]
-       ]
+       ],
+       "why": "Усталость в прошлом вызвана процессом до неё → had been working."
       },
       {
        "n": 8,
@@ -1099,7 +1154,8 @@
         [
          "had already sent"
         ]
-       ]
+       ],
+       "why": "Отправили раньше, чем юристы попросили → had already sent."
       },
       {
        "n": 9,
@@ -1109,7 +1165,8 @@
         [
          "had repaid"
         ]
-       ]
+       ],
+       "why": "By + момент в прошлом → Past Perfect: had repaid."
       },
       {
        "n": 10,
@@ -1120,7 +1177,8 @@
          "would spend",
          "used to spend"
         ]
-       ]
+       ],
+       "why": "Повторная привычка в прошлом: would spend или used to spend."
       }
      ]
     },
@@ -1135,7 +1193,8 @@
        "q": "I used to attend the conference last year.",
        "ans": [
         "I attended the conference last year."
-       ]
+       ],
+       "why": "Одно событие last year → Past Simple. Used to только про привычку."
       },
       {
        "n": 12,
@@ -1143,7 +1202,8 @@
        "q": "After the board had approved the budget, we have started the work.",
        "ans": [
         "After the board had approved the budget, we started the work."
-       ]
+       ],
+       "why": "Вся история в прошлом, после had approved идёт Past Simple: started. Perfect с have здесь не нужен."
       },
       {
        "n": 13,
@@ -1151,7 +1211,8 @@
        "q": "We would own two plants in the region before 2015.",
        "ans": [
         "We used to own two plants in the region before 2015."
-       ]
+       ],
+       "why": "Own: состояние, поэтому used to own, а не would."
       },
       {
        "n": 14,
@@ -1159,7 +1220,8 @@
        "q": "Did you used to work in banking?",
        "ans": [
         "Did you use to work in banking?"
-       ]
+       ],
+       "why": "После did пишем use to без -d."
       }
      ]
     }
@@ -1200,7 +1262,8 @@
         "issued",
         "has issued"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Since 2018: период тянется до сейчас → has issued."
       },
       {
        "n": 2,
@@ -1210,7 +1273,8 @@
         "Did you",
         "Have you"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Ever = «когда-либо в жизни» → Have you ever…?"
       },
       {
        "n": 3,
@@ -1220,7 +1284,8 @@
         "signed",
         "have signed"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Last Tuesday: точная дата в прошлом → Past Simple."
       },
       {
        "n": 4,
@@ -1230,7 +1295,8 @@
         "didn't finish",
         "haven't finished"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Yet + результат к текущему моменту → haven't finished."
       },
       {
        "n": 5,
@@ -1240,7 +1306,8 @@
         "know",
         "have known"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "For ten years и до сих пор → have known. Know не ставят в Continuous."
       }
      ]
     },
@@ -1257,7 +1324,8 @@
         [
          "since"
         ]
-       ]
+       ],
+       "why": "2021: точка начала → since."
       },
       {
        "n": 7,
@@ -1267,7 +1335,8 @@
         [
          "for"
         ]
-       ]
+       ],
+       "why": "Three weeks: длительность → for."
       },
       {
        "n": 8,
@@ -1277,7 +1346,8 @@
         [
          "since"
         ]
-       ]
+       ],
+       "why": "The beginning of the year: точка начала → since."
       },
       {
        "n": 9,
@@ -1287,7 +1357,8 @@
         [
          "for"
         ]
-       ]
+       ],
+       "why": "The last few months: отрезок времени → for."
       }
      ]
     },
@@ -1304,7 +1375,8 @@
         [
          "gone"
         ]
-       ]
+       ],
+       "why": "Её сейчас нет, она ещё там → gone."
       },
       {
        "n": 11,
@@ -1314,7 +1386,8 @@
         [
          "been"
         ]
-       ]
+       ],
+       "why": "Съездила и вернулась → been."
       }
      ]
     },
@@ -1329,7 +1402,8 @@
        "q": "I have signed the agreement yesterday.",
        "ans": [
         "I signed the agreement yesterday."
-       ]
+       ],
+       "why": "Yesterday: завершённое время → Past Simple: signed."
       },
       {
        "n": 13,
@@ -1337,7 +1411,8 @@
        "q": "We are in this market since 2015.",
        "ans": [
         "We have been in this market since 2015."
-       ]
+       ],
+       "why": "Since 2015 и до сих пор → have been, не are."
       },
       {
        "n": 14,
@@ -1345,7 +1420,8 @@
        "q": "Did you ever see a covenant like this?",
        "ans": [
         "Have you ever seen a covenant like this?"
-       ]
+       ],
+       "why": "Ever про опыт до сейчас → Have you ever seen (третья форма)."
       }
      ]
     }
@@ -1390,7 +1466,8 @@
         "lived",
         "have lived"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "When I was a student: период закончен → lived."
       },
       {
        "n": 2,
@@ -1400,7 +1477,8 @@
         "has had",
         "had"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Since 2022 → Present Perfect: has had."
       },
       {
        "n": 3,
@@ -1410,7 +1488,8 @@
         "reduced",
         "has reduced"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "In 2020: дата в прошлом → reduced."
       },
       {
        "n": 4,
@@ -1420,7 +1499,8 @@
         "has been falling",
         "fell"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "For three weeks и процесс ещё виден → has been falling."
       },
       {
        "n": 5,
@@ -1430,7 +1510,8 @@
         "have lived",
         "live"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Since I started → период до сейчас → have lived."
       }
      ]
     },
@@ -1447,7 +1528,8 @@
         [
          "have been working"
         ]
-       ]
+       ],
+       "why": "Видимый след процесса (усталый вид) → have been working."
       },
       {
        "n": 7,
@@ -1457,7 +1539,8 @@
         [
          "have written"
         ]
-       ]
+       ],
+       "why": "Количество (three memos) = результат → have written."
       },
       {
        "n": 8,
@@ -1470,7 +1553,8 @@
         [
          "been waiting"
         ]
-       ]
+       ],
+       "why": "Интересует длительность процесса до сейчас → Have you been waiting."
       },
       {
        "n": 9,
@@ -1480,7 +1564,8 @@
         [
          "has finished"
         ]
-       ]
+       ],
+       "why": "Готовый результат: Here it is → has finished."
       },
       {
        "n": 10,
@@ -1490,7 +1575,8 @@
         [
          "have been negotiating"
         ]
-       ]
+       ],
+       "why": "For months и процесс не закончен → have been negotiating."
       }
      ]
     },
@@ -1505,7 +1591,8 @@
        "q": "I'm waiting for the rating agency since Monday.",
        "ans": [
         "I've been waiting for the rating agency since Monday."
-       ]
+       ],
+       "why": "Since Monday требует Perfect: I've been waiting, не I'm waiting."
       },
       {
        "n": 12,
@@ -1513,7 +1600,8 @@
        "q": "I've been writing five emails this morning.",
        "ans": [
         "I've written five emails this morning."
-       ]
+       ],
+       "why": "Five emails: результат в штуках → have written, не been writing."
       },
       {
        "n": 13,
@@ -1521,7 +1609,8 @@
        "q": "How long are you working in this team?",
        "ans": [
         "How long have you been working in this team?"
-       ]
+       ],
+       "why": "How long + до сих пор → have you been working."
       },
       {
        "n": 14,
@@ -1529,7 +1618,8 @@
        "q": "I have lived in Rotterdam for four years when I was a child.",
        "ans": [
         "I lived in Rotterdam for four years when I was a child."
-       ]
+       ],
+       "why": "When I was a child: период закончен → Past Simple."
       }
      ]
     }
@@ -1574,7 +1664,8 @@
         "will",
         "am going to"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Решение принято прямо в разговоре → will."
       },
       {
        "n": 2,
@@ -1584,7 +1675,8 @@
         "will",
         "are going to"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "План уже утверждён → are going to."
       },
       {
        "n": 3,
@@ -1594,7 +1686,8 @@
         "will",
         "are going to"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Прогноз по явным признакам (Look at these numbers) → are going to."
       },
       {
        "n": 4,
@@ -1604,7 +1697,8 @@
         "will",
         "is going to"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "I'm sure + прогноз-мнение, срок неизвестен → will."
       },
       {
        "n": 5,
@@ -1614,7 +1708,8 @@
         "meet",
         "am meeting"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Встреча назначена: время и место → am meeting."
       }
      ]
     },
@@ -1631,7 +1726,8 @@
         [
          "will widen"
         ]
-       ]
+       ],
+       "why": "I think + прогноз → will widen."
       },
       {
        "n": 7,
@@ -1641,7 +1737,8 @@
         [
          "are signing"
         ]
-       ]
+       ],
+       "why": "Дата и место согласованы → are signing."
       },
       {
        "n": 8,
@@ -1652,7 +1749,8 @@
          "will call",
          "'ll call"
         ]
-       ]
+       ],
+       "why": "Предложение помощи на месте → I'll call."
       },
       {
        "n": 9,
@@ -1661,9 +1759,10 @@
        "ans": [
         [
          "won't agree",
-         "He probably won't agree."
+         "will not agree"
         ]
-       ]
+       ],
+       "why": "Probably + прогноз → won't agree; probably стоит перед won't."
       },
       {
        "n": 10,
@@ -1673,7 +1772,8 @@
         [
          "are going to restructure"
         ]
-       ]
+       ],
+       "why": "Решение уже принято, это намерение → are going to restructure."
       }
      ]
     },
@@ -1687,8 +1787,10 @@
        "t": "fix",
        "q": "He won't probably approve it.",
        "ans": [
-        "He probably won't approve it."
-       ]
+        "He probably won't approve it.",
+        "He will probably not approve it."
+       ],
+       "why": "В отрицании probably стоит перед won't: probably won't."
       },
       {
        "n": 12,
@@ -1697,7 +1799,8 @@
        "ans": [
         "It's hot here. – Wait, I'll open the window.",
         "I'll open the window."
-       ]
+       ],
+       "why": "Решение в момент речи → I'll open, не going to."
       },
       {
        "n": 13,
@@ -1705,7 +1808,8 @@
        "q": "I think I will to leave now.",
        "ans": [
         "I think I'll leave now."
-       ]
+       ],
+       "why": "После will глагол без to: I'll leave."
       }
      ]
     }
@@ -1754,7 +1858,8 @@
         "will end",
         "ends"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "После as soon as о будущем → Present Simple, will не ставят."
       },
       {
        "n": 2,
@@ -1764,7 +1869,8 @@
         "will send",
         "send"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "После after о будущем → Present Simple: send."
       },
       {
        "n": 3,
@@ -1774,7 +1880,8 @@
         "will repay",
         "will have repaid"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "By the end of this year: завершится к сроку → will have repaid."
       },
       {
        "n": 4,
@@ -1784,7 +1891,8 @@
         "will present",
         "will be presenting"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "This time next week: процесс в точке будущего → will be presenting."
       },
       {
        "n": 5,
@@ -1794,7 +1902,8 @@
         "was going to",
         "will"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Намерение, которое не сбылось → was going to."
       }
      ]
     },
@@ -1811,7 +1920,8 @@
         [
          "approves"
         ]
-       ]
+       ],
+       "why": "После until будущее выражает Present Simple: approves."
       },
       {
        "n": 7,
@@ -1821,7 +1931,8 @@
         [
          "will have invested"
         ]
-       ]
+       ],
+       "why": "By 2030: итог к сроку → will have invested."
       },
       {
        "n": 8,
@@ -1831,7 +1942,8 @@
         [
          "will have been producing"
         ]
-       ]
+       ],
+       "why": "Процесс будет длиться к моменту (for twenty years) → will have been producing."
       },
       {
        "n": 9,
@@ -1841,7 +1953,8 @@
         [
          "will be"
         ]
-       ]
+       ],
+       "why": "Be: состояние, поэтому просто will be."
       },
       {
        "n": 10,
@@ -1851,7 +1964,8 @@
         [
          "due"
         ]
-       ]
+       ],
+       "why": "Be due to = «должно произойти по графику»."
       }
      ]
     },
@@ -1866,23 +1980,28 @@
        "q": "When the notes will be listed, we will announce it.",
        "ans": [
         "When the notes are listed, we will announce it."
-       ]
+       ],
+       "why": "После when о будущем → Present: are listed."
       },
       {
        "n": 12,
        "t": "fix",
        "q": "I'll tell you as soon as I will know the result.",
        "ans": [
-        "... as soon as I know the result."
-       ]
+        "I'll tell you as soon as I know the result."
+       ],
+       "why": "После as soon as → I know, без will."
       },
       {
        "n": 13,
        "t": "fix",
        "q": "We are about to announce the results next year.",
        "ans": [
-        "We are due to announce the results next year."
-       ]
+        "We are due to announce the results next year.",
+        "We are going to announce the results next year.",
+        "We will announce the results next year."
+       ],
+       "why": "About to = «вот-вот», с next year не сочетается → due to."
       }
      ]
     }
@@ -1925,7 +2044,8 @@
        "q": "The Treasury team approves the payments.",
        "ans": [
         "The payments are approved by the Treasury team."
-       ]
+       ],
+       "why": "Дополнение (the payments) становится подлежащим: are + approved. Исполнитель через by."
       },
       {
        "n": 2,
@@ -1933,7 +2053,8 @@
        "q": "Someone has sent the draft to the lawyers.",
        "ans": [
         "The draft has been sent to the lawyers."
-       ]
+       ],
+       "why": "Has sent → has been sent. «Someone» не упоминают."
       },
       {
        "n": 3,
@@ -1941,7 +2062,8 @@
        "q": "They will publish the results on Monday.",
        "ans": [
         "The results will be published on Monday."
-       ]
+       ],
+       "why": "Will publish → will be published."
       },
       {
        "n": 4,
@@ -1950,7 +2072,8 @@
        "ans": [
         "The rating was being reviewed.",
         "The rating was being reviewed by the agency."
-       ]
+       ],
+       "why": "Was reviewing → was being reviewed: being показывает процесс."
       },
       {
        "n": 5,
@@ -1958,7 +2081,8 @@
        "q": "We can arrange the loan within six days.",
        "ans": [
         "The loan can be arranged within six days."
-       ]
+       ],
+       "why": "Can arrange → can be arranged."
       }
      ]
     },
@@ -1975,7 +2099,8 @@
         "listed",
         "were listed"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Notes сами себя не листят → were listed."
       },
       {
        "n": 7,
@@ -1985,7 +2110,8 @@
         "raised",
         "were raised"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Raise требует, чтобы кто-то поднимал; ставки подняли → were raised."
       },
       {
        "n": 8,
@@ -1995,7 +2121,8 @@
         "were fallen",
         "fell"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Fall непереходный, пассива нет → fell."
       },
       {
        "n": 9,
@@ -2005,7 +2132,8 @@
         "is being priced",
         "is pricing"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Бонд прайсят другие, прямо сейчас → is being priced."
       },
       {
        "n": 10,
@@ -2015,7 +2143,8 @@
         "will sign",
         "will be signed"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Соглашение подпишут → will be signed."
       }
      ]
     },
@@ -2032,7 +2161,8 @@
         [
          "is crushed"
         ]
-       ]
+       ],
+       "why": "Описание процесса, the iron ore = it → is crushed."
       },
       {
        "n": 12,
@@ -2042,7 +2172,8 @@
         [
          "is transported"
         ]
-       ]
+       ],
+       "why": "Следующий шаг процесса → is transported."
       }
      ]
     },
@@ -2057,7 +2188,8 @@
        "q": "The coupon has paid on 15 June.",
        "ans": [
         "The coupon was paid on 15 June."
-       ]
+       ],
+       "why": "Купон не платит сам → was paid; дата требует Past Simple."
       },
       {
        "n": 14,
@@ -2065,7 +2197,8 @@
        "q": "The meeting was happened yesterday.",
        "ans": [
         "The meeting happened yesterday."
-       ]
+       ],
+       "why": "Happen непереходный, пассива не бывает → happened."
       },
       {
        "n": 15,
@@ -2073,7 +2206,8 @@
        "q": "Interest rates were gone up last month.",
        "ans": [
         "Interest rates went up last month."
-       ]
+       ],
+       "why": "Go up непереходный → went up, без were."
       }
      ]
     }
@@ -2120,7 +2254,8 @@
        "q": "People believe that the issuer has breached the covenant.",
        "ans": [
         "The issuer is believed to have breached the covenant."
-       ]
+       ],
+       "why": "Нарушение раньше, чем мнение → is believed to have breached."
       },
       {
        "n": 2,
@@ -2128,7 +2263,8 @@
        "q": "Analysts expect that the agency will upgrade the outlook.",
        "ans": [
         "The agency is expected to upgrade the outlook."
-       ]
+       ],
+       "why": "Ожидание о будущем → is expected to upgrade."
       },
       {
        "n": 3,
@@ -2136,7 +2272,8 @@
        "q": "They say that the CEO is negotiating with the lenders.",
        "ans": [
         "The CEO is said to be negotiating with the lenders."
-       ]
+       ],
+       "why": "Переговоры идут сейчас → is said to be negotiating."
       },
       {
        "n": 4,
@@ -2144,7 +2281,8 @@
        "q": "People think that the buyer offered eight times EBITDA.",
        "ans": [
         "The buyer is thought to have offered eight times EBITDA."
-       ]
+       ],
+       "why": "Предложение в прошлом → is thought to have offered."
       }
      ]
     },
@@ -2160,7 +2298,8 @@
        "ans": [
         "We were given a waiver by the bank.",
         "We were given a waiver."
-       ]
+       ],
+       "why": "Give с двумя дополнениями: пассив начинаем с человека → We were given a waiver."
       },
       {
        "n": 6,
@@ -2168,7 +2307,8 @@
        "q": "They offered the CFO a new role.",
        "ans": [
         "The CFO was offered a new role."
-       ]
+       ],
+       "why": "Were offered / was offered: подлежащим становится получатель → The CFO was offered."
       },
       {
        "n": 7,
@@ -2176,7 +2316,8 @@
        "q": "The agency sent investors a rating report.",
        "ans": [
         "Investors were sent a rating report."
-       ]
+       ],
+       "why": "Send + кому: Investors were sent a rating report, без to."
       }
      ]
     },
@@ -2197,7 +2338,8 @@
         [
          "reviewed"
         ]
-       ]
+       ],
+       "why": "Делает другой по нашему заказу → have/get our documents reviewed."
       },
       {
        "n": 9,
@@ -2211,7 +2353,8 @@
         [
          "audited"
         ]
-       ]
+       ],
+       "why": "Have/get + объект + третья форма: have the model audited."
       }
      ]
     },
@@ -2226,7 +2369,8 @@
        "q": "We sent the offering memorandum yesterday.",
        "ans": [
         "The offering memorandum was sent yesterday."
-       ]
+       ],
+       "why": "Формальный стиль убирает we: The offering memorandum was sent."
       }
      ]
     },
@@ -2241,7 +2385,8 @@
        "q": "I am born in Kyiv.",
        "ans": [
         "I was born in Kyiv."
-       ]
+       ],
+       "why": "По-английски «был рождён» → was born, всегда в прошедшем."
       },
       {
        "n": 12,
@@ -2249,7 +2394,8 @@
        "q": "The CFO is expected resign next month.",
        "ans": [
         "The CFO is expected to resign next month."
-       ]
+       ],
+       "why": "После is expected нужен to: to resign."
       },
       {
        "n": 13,
@@ -2257,7 +2403,8 @@
        "q": "The company said to have signed a deal.",
        "ans": [
         "The company is said to have signed a deal."
-       ]
+       ],
+       "why": "Нужен пассив с be: is said to have signed."
       }
      ]
     }
@@ -2298,7 +2445,8 @@
         "can speak",
         "can to speak"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "После can глагол без to."
       },
       {
        "n": 2,
@@ -2308,7 +2456,8 @@
         "cans",
         "can"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Модальные глаголы не получают -s."
       },
       {
        "n": 3,
@@ -2318,7 +2467,8 @@
         "could",
         "managed to"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Общая способность в прошлом → could."
       },
       {
        "n": 4,
@@ -2328,7 +2478,8 @@
         "could",
         "managed to"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Разовый успех в конкретной ситуации → managed to, не could."
       },
       {
        "n": 5,
@@ -2338,7 +2489,8 @@
         "couldn't",
         "didn't could"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "В отрицании couldn't подходит и для разового случая. Did с can не сочетается."
       }
      ]
     },
@@ -2356,7 +2508,8 @@
          "will",
          "'ll"
         ]
-       ]
+       ],
+       "why": "Решение на месте после I think → will / 'll."
       },
       {
        "n": 7,
@@ -2366,7 +2519,8 @@
         [
          "Will"
         ]
-       ]
+       ],
+       "why": "Вежливая просьба: Will you…?"
       },
       {
        "n": 8,
@@ -2377,7 +2531,8 @@
          "will",
          "'ll"
         ]
-       ]
+       ],
+       "why": "Обещание поддержки → will / 'll."
       }
      ]
     },
@@ -2392,7 +2547,8 @@
        "q": "I will can attend the meeting tomorrow.",
        "ans": [
         "I will be able to attend the meeting tomorrow."
-       ]
+       ],
+       "why": "Два модальных подряд нельзя: will be able to."
       },
       {
        "n": 10,
@@ -2400,15 +2556,20 @@
        "q": "She can speaks Dutch.",
        "ans": [
         "She can speak Dutch."
-       ]
+       ],
+       "why": "После can глагол без -s: speak."
       },
       {
        "n": 11,
        "t": "fix",
        "q": "Last week I could finish the report in one day despite the problems.",
        "ans": [
-        "Last week I managed to / was able to finish the report in one day."
-       ]
+        "Last week I managed to finish the report in one day despite the problems.",
+        "Last week I was able to finish the report in one day despite the problems.",
+        "Last week I managed to finish the report in one day.",
+        "Last week I was able to finish the report in one day."
+       ],
+       "why": "Разовый успех → managed to или was able to, не could."
       },
       {
        "n": 12,
@@ -2416,7 +2577,8 @@
        "q": "We would like to can offer lower prices.",
        "ans": [
         "We would like to be able to offer lower prices."
-       ]
+       ],
+       "why": "После to нужен инфинитив, у can его нет → be able to."
       }
      ]
     },
@@ -2436,7 +2598,8 @@
         "D · promise"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "Could you…? = просьба."
       },
       {
        "n": 14,
@@ -2449,7 +2612,8 @@
         "D · promise"
        ],
        "ans": 2,
-       "label": true
+       "label": true,
+       "why": "I'll… for you = предложение помощи."
       },
       {
        "n": 15,
@@ -2462,7 +2626,8 @@
         "D · promise"
        ],
        "ans": 3,
-       "label": true
+       "label": true,
+       "why": "I promise: обещание."
       }
      ]
     }
@@ -2511,7 +2676,8 @@
         "must",
         "mustn't"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Раскрывать инсайд запрещено → mustn't."
       },
       {
        "n": 2,
@@ -2521,7 +2687,8 @@
         "don't have to",
         "mustn't"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Optional = не обязательно → don't have to. Mustn't значил бы запрет."
       },
       {
        "n": 3,
@@ -2531,7 +2698,8 @@
         "must",
         "had to"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Необходимость в прошлом → had to; у must нет прошедшего."
       },
       {
        "n": 4,
@@ -2541,7 +2709,8 @@
         "ought review",
         "ought to review"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Ought всегда с to."
       },
       {
        "n": 5,
@@ -2551,7 +2720,8 @@
         "needn't",
         "mustn't"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Нет необходимости → needn't."
       }
      ]
     },
@@ -2566,7 +2736,8 @@
        "q": "We didn't check the call date. (should)",
        "ans": [
         "We should have checked the call date."
-       ]
+       ],
+       "why": "Упущенное действие → should have + третья форма."
       },
       {
        "n": 7,
@@ -2574,7 +2745,8 @@
        "q": "He spent the whole budget on one project. (shouldn't)",
        "ans": [
         "He shouldn't have spent the whole budget on one project."
-       ]
+       ],
+       "why": "Зря сделал → shouldn't have + третья форма."
       },
       {
        "n": 8,
@@ -2582,7 +2754,8 @@
        "q": "You didn't mention that earlier. (ought to)",
        "ans": [
         "You ought to have mentioned that earlier."
-       ]
+       ],
+       "why": "Ought to have + третья форма = «следовало бы»."
       }
      ]
     },
@@ -2599,7 +2772,8 @@
         [
          "needn't have"
         ]
-       ]
+       ],
+       "why": "Приехали, но зря → needn't have + третья форма."
       },
       {
        "n": 10,
@@ -2609,7 +2783,8 @@
         [
          "didn't need to"
         ]
-       ]
+       ],
+       "why": "Знали заранее и не готовились → didn't need to."
       }
      ]
     },
@@ -2623,8 +2798,10 @@
        "t": "fix",
        "q": "Must you to work this evening?",
        "ans": [
-        "Must you work this evening?"
-       ]
+        "Must you work this evening?",
+        "Do you have to work this evening?"
+       ],
+       "why": "Must: модальный, после него нет to."
       },
       {
        "n": 12,
@@ -2632,23 +2809,29 @@
        "q": "Yesterday I must go to the bank.",
        "ans": [
         "Yesterday I had to go to the bank."
-       ]
+       ],
+       "why": "Прошедшая необходимость → had to."
       },
       {
        "n": 13,
        "t": "fix",
        "q": "You mustn't pay now; we offer credit.",
        "ans": [
-        "You don't have to pay now; we offer credit."
-       ]
+        "You don't have to pay now; we offer credit.",
+        "You needn't pay now; we offer credit.",
+        "You don't need to pay now; we offer credit."
+       ],
+       "why": "«Не обязательно» → don't have to; mustn't означает «нельзя»."
       },
       {
        "n": 14,
        "t": "fix",
        "q": "You should to speak to your manager.",
        "ans": [
-        "You should speak to your manager."
-       ]
+        "You should speak to your manager.",
+        "You ought to speak to your manager."
+       ],
+       "why": "После should глагол без to."
       }
      ]
     }
@@ -2697,7 +2880,8 @@
         "should",
         "must"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Ожидание по расписанию → should."
       },
       {
        "n": 2,
@@ -2707,7 +2891,8 @@
         "must",
         "can't"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Логический вывод «наверняка» → must."
       },
       {
        "n": 3,
@@ -2717,7 +2902,8 @@
         "must",
         "can't"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Логическое «не может быть» → can't, не mustn't."
       },
       {
        "n": 4,
@@ -2727,7 +2913,8 @@
         "may",
         "will"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Не знаем → may."
       },
       {
        "n": 5,
@@ -2737,7 +2924,8 @@
         "likely",
         "probably"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Be likely to; probably не сочетается с are … to."
       }
      ]
     },
@@ -2757,7 +2945,8 @@
         [
          "seen"
         ]
-       ]
+       ],
+       "why": "Уверенный вывод о прошлом → must have seen."
       },
       {
        "n": 7,
@@ -2770,7 +2959,8 @@
         [
          "finished"
         ]
-       ]
+       ],
+       "why": "Уверенное «не могли» о прошлом → can't have finished."
       },
       {
        "n": 8,
@@ -2783,7 +2973,8 @@
         [
          "made"
         ]
-       ]
+       ],
+       "why": "Возможность в прошлом → might have made."
       }
      ]
     },
@@ -2798,23 +2989,28 @@
        "q": "She mustn't be in a meeting; the room is empty.",
        "ans": [
         "She can't be in a meeting; the room is empty."
-       ]
+       ],
+       "why": "Вывод «точно нет» → can't. Mustn't = запрет."
       },
       {
        "n": 10,
        "t": "fix",
        "q": "The deal could not close this week, but I'm not sure.",
        "ans": [
-        "The deal may/might not close this week, but I'm not sure."
-       ]
+        "The deal may not close this week, but I'm not sure.",
+        "The deal might not close this week, but I'm not sure."
+       ],
+       "why": "Неуверенность в прогнозе → may not / might not. Could not значит «не смог»."
       },
       {
        "n": 11,
        "t": "fix",
        "q": "He won't probably attend the call.",
        "ans": [
-        "He probably won't attend the call."
-       ]
+        "He probably won't attend the call.",
+        "He will probably not attend the call."
+       ],
+       "why": "Probably стоит перед won't."
       }
      ]
     },
@@ -2832,7 +3028,8 @@
         "A · ability"
        ],
        "ans": 0,
-       "label": true
+       "label": true,
+       "why": "It's possible that… = «возможно, что»: неопределённость."
       },
       {
        "n": 13,
@@ -2843,7 +3040,8 @@
         "A · ability"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "It's possible for X to do = «может, способен»."
       }
      ]
     }
@@ -2892,7 +3090,8 @@
         [
          "Could"
         ]
-       ]
+       ],
+       "why": "С possibly вежливая просьба: Could you possibly…?"
       },
       {
        "n": 2,
@@ -2902,7 +3101,8 @@
         [
          "could"
         ]
-       ]
+       ],
+       "why": "I'd be grateful if you could…: после if идёт could."
       }
      ]
     },
@@ -2920,7 +3120,8 @@
         "No, of course not."
        ],
        "ans": 1,
-       "lettered": true
+       "lettered": true,
+       "why": "Would you mind = «вы не против?». Согласие: No, of course not."
       }
      ]
     },
@@ -2937,7 +3138,8 @@
         [
          "if"
         ]
-       ]
+       ],
+       "why": "Do you mind if I…?"
       },
       {
        "n": 5,
@@ -2947,7 +3149,8 @@
         [
          "closing"
         ]
-       ]
+       ],
+       "why": "После mind глагол с -ing."
       },
       {
        "n": 6,
@@ -2957,7 +3160,8 @@
         [
          "can"
         ]
-       ]
+       ],
+       "why": "Разрешение дают через can; could здесь звучит неуверенно."
       },
       {
        "n": 7,
@@ -2967,7 +3171,8 @@
         [
          "Shall"
         ]
-       ]
+       ],
+       "why": "Предложение помощи: Shall I…?"
       },
       {
        "n": 8,
@@ -2978,7 +3183,8 @@
          "How",
          "What"
         ]
-       ]
+       ],
+       "why": "How about / What about + -ing."
       },
       {
        "n": 9,
@@ -2988,7 +3194,8 @@
         [
          "don't"
         ]
-       ]
+       ],
+       "why": "Why don't we…? = «а давайте»."
       }
      ]
     },
@@ -3003,15 +3210,18 @@
        "q": "Would you mind to send the file?",
        "ans": [
         "Would you mind sending the file?"
-       ]
+       ],
+       "why": "Would you mind + -ing, без to."
       },
       {
        "n": 11,
        "t": "fix",
        "q": "Do you mind if I will open the window?",
        "ans": [
-        "Do you mind if I open the window?"
-       ]
+        "Do you mind if I open the window?",
+        "Would you mind if I opened the window?"
+       ],
+       "why": "После Do you mind if → настоящее время, без will."
       },
       {
        "n": 12,
@@ -3019,7 +3229,8 @@
        "q": "Let's to start the meeting.",
        "ans": [
         "Let's start the meeting."
-       ]
+       ],
+       "why": "Let's + глагол без to."
       },
       {
        "n": 13,
@@ -3027,7 +3238,8 @@
        "q": "Why we don't ask for an extension?",
        "ans": [
         "Why don't we ask for an extension?"
-       ]
+       ],
+       "why": "В вопросе инверсия: Why don't we, не Why we don't."
       }
      ]
     }
@@ -3072,7 +3284,8 @@
         [
          "Are you working on the new model?"
         ]
-       ]
+       ],
+       "why": "Процесс сейчас, вопрос: Are you working…?"
       },
       {
        "n": 2,
@@ -3082,7 +3295,8 @@
         [
          "Did you sign the term sheet yesterday?"
         ]
-       ]
+       ],
+       "why": "Yesterday → Did you sign…?"
       },
       {
        "n": 3,
@@ -3092,7 +3306,8 @@
         [
          "How often does the committee meet?"
         ]
-       ]
+       ],
+       "why": "Регулярность, committee = it → How often does … meet?"
       },
       {
        "n": 4,
@@ -3102,7 +3317,8 @@
         [
          "What happened at the meeting?"
         ]
-       ]
+       ],
+       "why": "What: подлежащее, did не нужен → What happened?"
       },
       {
        "n": 5,
@@ -3112,7 +3328,8 @@
         [
          "Who did you speak to?"
         ]
-       ]
+       ],
+       "why": "Предлог уходит в конец: Who did you speak to?"
       },
       {
        "n": 6,
@@ -3122,7 +3339,8 @@
         [
          "Who called you this morning?"
         ]
-       ]
+       ],
+       "why": "Who: подлежащее → Who called you? без did."
       }
      ]
     },
@@ -3139,7 +3357,8 @@
         "What",
         "Which"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Выбор из ограниченного набора (three offers) → Which."
       },
       {
        "n": 8,
@@ -3149,7 +3368,8 @@
         "What",
         "Which"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Устойчиво: What time…?"
       }
      ]
     },
@@ -3164,7 +3384,8 @@
        "q": "Where you are going?",
        "ans": [
         "Where are you going?"
-       ]
+       ],
+       "why": "В вопросе глагол be стоит перед подлежащим: Where are you going?"
       },
       {
        "n": 10,
@@ -3172,7 +3393,8 @@
        "q": "What did happen at the meeting?",
        "ans": [
         "What happened at the meeting?"
-       ]
+       ],
+       "why": "What: подлежащее → What happened? без did."
       },
       {
        "n": 11,
@@ -3180,7 +3402,8 @@
        "q": "Who did call you?",
        "ans": [
         "Who called you?"
-       ]
+       ],
+       "why": "Who: подлежащее → Who called you?"
       },
       {
        "n": 12,
@@ -3188,7 +3411,8 @@
        "q": "How long time does it take?",
        "ans": [
         "How long does it take?"
-       ]
+       ],
+       "why": "How long уже значит «сколько времени», time лишнее."
       }
      ]
     },
@@ -3205,7 +3429,8 @@
         [
          "Don't"
         ]
-       ]
+       ],
+       "why": "Don't you think…? = вежливое несогласие."
       }
      ]
     }
@@ -3258,7 +3483,8 @@
         [
          "have you"
         ]
-       ]
+       ],
+       "why": "Отрицание → положительный хвост: haven't → have you."
       },
       {
        "n": 2,
@@ -3268,7 +3494,8 @@
         [
          "didn't it"
         ]
-       ]
+       ],
+       "why": "Published = did → хвост didn't it."
       },
       {
        "n": 3,
@@ -3278,7 +3505,8 @@
         [
          "shall we"
         ]
-       ]
+       ],
+       "why": "После Let's хвост всегда shall we."
       },
       {
        "n": 4,
@@ -3288,7 +3516,8 @@
         [
          "aren't I"
         ]
-       ]
+       ],
+       "why": "У I am хвост неправильный: aren't I."
       },
       {
        "n": 5,
@@ -3300,7 +3529,8 @@
          "could you",
          "can you"
         ]
-       ]
+       ],
+       "why": "После просьбы-повеления: will you / could you / can you."
       }
      ]
     },
@@ -3317,7 +3547,8 @@
         [
          "Can't you"
         ]
-       ]
+       ],
+       "why": "Повторяем вспомогательный глагол: can't → Can't you?"
       },
       {
        "n": 7,
@@ -3327,7 +3558,8 @@
         [
          "Did you"
         ]
-       ]
+       ],
+       "why": "Went = did → Did you?"
       }
      ]
     },
@@ -3344,7 +3576,8 @@
         [
          "where the data room is"
         ]
-       ]
+       ],
+       "why": "В косвенном вопросе прямой порядок слов: where the data room is."
       },
       {
        "n": 9,
@@ -3355,7 +3588,8 @@
          "if the coupon increases",
          "whether the coupon increases"
         ]
-       ]
+       ],
+       "why": "Общий вопрос → if/whether, без does; у глагола появляется -s."
       },
       {
        "n": 10,
@@ -3365,7 +3599,8 @@
         [
          "when the call starts"
         ]
-       ]
+       ],
+       "why": "Прямой порядок: when the call starts, без does."
       }
      ]
     },
@@ -3380,7 +3615,8 @@
        "q": "Who are you waiting?",
        "ans": [
         "Who are you waiting for?"
-       ]
+       ],
+       "why": "Wait for: предлог остаётся в конце: Who are you waiting for?"
       },
       {
        "n": 12,
@@ -3388,15 +3624,18 @@
        "q": "Could you tell me where is the office?",
        "ans": [
         "Could you tell me where the office is?"
-       ]
+       ],
+       "why": "Косвенный вопрос → where the office is."
       },
       {
        "n": 13,
        "t": "fix",
        "q": "What was the roadshow? (I want to know if it was good.)",
        "ans": [
-        "What was the roadshow like? want to know if it was good.)"
-       ]
+        "What was the roadshow like?",
+        "What was the roadshow like? (I want to know if it was good.)"
+       ],
+       "why": "Спрашиваем «каким был» → What was it like?"
       }
      ]
     }
@@ -3441,7 +3680,8 @@
         "rise",
         "will rise"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Общая закономерность (нулевой тип) → в обеих частях Present."
       },
       {
        "n": 2,
@@ -3451,7 +3691,8 @@
         "increase",
         "will increase"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "После if о будущем → Present: increase."
       },
       {
        "n": 3,
@@ -3461,7 +3702,8 @@
         "had",
         "have"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Воображаемая ситуация → if + Past: had, далее would."
       },
       {
        "n": 4,
@@ -3471,7 +3713,8 @@
         "tightens",
         "will tighten"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Unless = if not, после него Present: tightens."
       }
      ]
     },
@@ -3491,7 +3734,8 @@
         [
          "will widen"
         ]
-       ]
+       ],
+       "why": "Реальное будущее: if + Present, далее will → downgrades … will widen."
       },
       {
        "n": 6,
@@ -3504,7 +3748,8 @@
         [
          "would save"
         ]
-       ]
+       ],
+       "why": "Воображаемое сейчас: if + Past, далее would → refinanced … would save."
       }
      ]
     },
@@ -3519,7 +3764,8 @@
        "q": "If he doesn't arrive soon, he'll miss the call.",
        "ans": [
         "Unless he arrives soon, he'll miss the call."
-       ]
+       ],
+       "why": "If he doesn't → Unless he arrives: unless уже содержит «не»."
       },
       {
        "n": 8,
@@ -3527,7 +3773,8 @@
        "q": "If we don't get the waiver, we will breach the covenant.",
        "ans": [
         "Unless we get the waiver, we will breach the covenant."
-       ]
+       ],
+       "why": "If we don't get → Unless we get, глагол положительный."
       }
      ]
     },
@@ -3542,7 +3789,8 @@
        "q": "If the coupon will be paid late, the holders will complain.",
        "ans": [
         "If the coupon is paid late, the holders will complain."
-       ]
+       ],
+       "why": "После if нет will: is paid."
       },
       {
        "n": 10,
@@ -3550,15 +3798,19 @@
        "q": "If we would have more time, we would finish.",
        "ans": [
         "If we had more time, we would finish."
-       ]
+       ],
+       "why": "После if нет would: had."
       },
       {
        "n": 11,
        "t": "fix",
        "q": "If sales will increase, we make more profit.",
        "ans": [
-        "If sales increase, we make more profit."
-       ]
+        "If sales increase, we make more profit.",
+        "If sales increase, we will make more profit.",
+        "If sales increased, we would make more profit."
+       ],
+       "why": "После if нет will: If sales increase."
       }
      ]
     }
@@ -3610,7 +3862,8 @@
         [
          "would have issued"
         ]
-       ]
+       ],
+       "why": "Прошлое не изменить: if + had + третья форма, далее would have + третья форма."
       },
       {
        "n": 2,
@@ -3623,7 +3876,8 @@
         [
          "wouldn't have lost"
         ]
-       ]
+       ],
+       "why": "Упущенное в прошлом: had hedged … wouldn't have lost."
       },
       {
        "n": 3,
@@ -3636,7 +3890,8 @@
         [
          "would be"
         ]
-       ]
+       ],
+       "why": "Причина в прошлом, результат сейчас → had done … would be."
       }
      ]
     },
@@ -3653,7 +3908,8 @@
         [
          "didn't have"
         ]
-       ]
+       ],
+       "why": "Wish о настоящем → Past Simple: didn't have."
       },
       {
        "n": 5,
@@ -3663,7 +3919,8 @@
         [
          "had hedged"
         ]
-       ]
+       ],
+       "why": "Wish о прошлом → Past Perfect: had hedged."
       },
       {
        "n": 6,
@@ -3673,7 +3930,8 @@
         [
          "could speak"
         ]
-       ]
+       ],
+       "why": "Wish о способности → could speak."
       }
      ]
     },
@@ -3690,7 +3948,8 @@
         "As long as",
         "Unless"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "«При условии что» → As long as."
       },
       {
        "n": 8,
@@ -3700,7 +3959,8 @@
         "if",
         "in case"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "«На всякий случай» → in case."
       }
      ]
     },
@@ -3717,7 +3977,8 @@
         [
          "were"
         ]
-       ]
+       ],
+       "why": "Совет: If I were you."
       }
      ]
     },
@@ -3732,7 +3993,8 @@
        "q": "If I would have known, I would have called you.",
        "ans": [
         "If I had known, I would have called you."
-       ]
+       ],
+       "why": "После if не ставят would have → If I had known."
       },
       {
        "n": 11,
@@ -3740,7 +4002,8 @@
        "q": "I wish I would have more time.",
        "ans": [
         "I wish I had more time."
-       ]
+       ],
+       "why": "Wish о своём настоящем → had, не would have."
       },
       {
        "n": 12,
@@ -3748,7 +4011,8 @@
        "q": "If we have hedged, we wouldn't have lost.",
        "ans": [
         "If we had hedged, we wouldn't have lost."
-       ]
+       ],
+       "why": "Условие в прошлом → had hedged, не have hedged."
       }
      ]
     }
@@ -3793,7 +4057,8 @@
         "to issue",
         "issuing"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Consider + -ing."
       },
       {
        "n": 2,
@@ -3803,7 +4068,8 @@
         "to postpone",
         "postponing"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Decide + to."
       },
       {
        "n": 3,
@@ -3813,7 +4079,8 @@
         "preparing",
         "to prepare"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Ask + кого + to do."
       },
       {
        "n": 4,
@@ -3823,7 +4090,8 @@
         "to sign",
         "sign"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Make + кого + глагол без to."
       },
       {
        "n": 5,
@@ -3833,7 +4101,8 @@
         "meet",
         "meeting"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "В look forward to слово to: предлог → -ing."
       }
      ]
     },
@@ -3850,7 +4119,8 @@
         [
          "to close"
         ]
-       ]
+       ],
+       "why": "Manage + to."
       },
       {
        "n": 7,
@@ -3860,7 +4130,8 @@
         [
          "moving"
         ]
-       ]
+       ],
+       "why": "Suggest + -ing."
       },
       {
        "n": 8,
@@ -3870,7 +4141,8 @@
         [
          "to waive"
         ]
-       ]
+       ],
+       "why": "Refuse + to."
       },
       {
        "n": 9,
@@ -3880,7 +4152,8 @@
         [
          "negotiate"
         ]
-       ]
+       ],
+       "why": "Let + кого + глагол без to."
       }
      ]
     },
@@ -3895,7 +4168,8 @@
        "q": "I am used to work late.",
        "ans": [
         "I am used to working late."
-       ]
+       ],
+       "why": "Be used to = «привык к»: to здесь предлог → working."
       },
       {
        "n": 11,
@@ -3903,7 +4177,8 @@
        "q": "We avoid to disclose that information.",
        "ans": [
         "We avoid disclosing that information."
-       ]
+       ],
+       "why": "Avoid + -ing."
       },
       {
        "n": 12,
@@ -3911,7 +4186,8 @@
        "q": "I want that you send the report.",
        "ans": [
         "I want you to send the report."
-       ]
+       ],
+       "why": "Want + кого + to do, без that."
       },
       {
        "n": 13,
@@ -3919,7 +4195,8 @@
        "q": "He enjoys to read prospectuses.",
        "ans": [
         "He enjoys reading prospectuses."
-       ]
+       ],
+       "why": "Enjoy + -ing."
       },
       {
        "n": 14,
@@ -3927,7 +4204,8 @@
        "q": "We are calling for confirm the date.",
        "ans": [
         "We are calling to confirm the date."
-       ]
+       ],
+       "why": "Цель → to confirm; for с глаголом не ставят."
       }
      ]
     }
@@ -3968,7 +4246,8 @@
         "sending",
         "to send"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Помню, что уже сделал → remember sending."
       },
       {
        "n": 2,
@@ -3978,7 +4257,8 @@
         "signing",
         "to sign"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Не забудь сделать → remember to sign."
       },
       {
        "n": 3,
@@ -3988,7 +4268,8 @@
         "to inform",
         "informing"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Формула официальной новости: regret to inform."
       },
       {
        "n": 4,
@@ -3998,7 +4279,8 @@
         "to call",
         "calling"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Пытался, не вышло → tried to call."
       },
       {
        "n": 5,
@@ -4008,7 +4290,8 @@
         "to buy",
         "buying"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Прекратили делать → stopped buying. Stopped to buy = «остановились, чтобы купить»."
       }
      ]
     },
@@ -4025,7 +4308,8 @@
         [
          "to found"
         ]
-       ]
+       ],
+       "why": "Перешёл к новому делу → went on to found."
       },
       {
        "n": 7,
@@ -4035,7 +4319,8 @@
         [
          "falling"
         ]
-       ]
+       ],
+       "why": "Продолжил то же → went on falling."
       },
       {
        "n": 8,
@@ -4045,7 +4330,8 @@
         [
          "being"
         ]
-       ]
+       ],
+       "why": "Mean = «означает, влечёт» → meaning + -ing: being."
       }
      ]
     },
@@ -4062,7 +4348,8 @@
         [
          "presenting"
         ]
-       ]
+       ],
+       "why": "Видел часть процесса → presenting."
       },
       {
        "n": 10,
@@ -4072,7 +4359,8 @@
         [
          "sign"
         ]
-       ]
+       ],
+       "why": "Видел действие целиком → sign."
       }
      ]
     },
@@ -4089,7 +4377,8 @@
         [
          "being downgraded"
         ]
-       ]
+       ],
+       "why": "После risk нужен -ing, смысл пассивный → being downgraded."
       },
       {
        "n": 12,
@@ -4099,7 +4388,8 @@
         [
          "to be given"
         ]
-       ]
+       ],
+       "why": "Deserve + to, смысл пассивный → to be given."
       }
      ]
     },
@@ -4114,15 +4404,20 @@
        "q": "I forgot sending the file, so you didn't get it.",
        "ans": [
         "I forgot to send the file, so you didn't get it."
-       ]
+       ],
+       "why": "Не сделал нужное → forgot to send. Forgot sending = «забыл, что отправлял»."
       },
       {
        "n": 14,
        "t": "fix",
        "q": "It was starting raining.",
        "ans": [
-        "It was starting to rain."
-       ]
+        "It was starting to rain.",
+        "It started raining.",
+        "It started to rain.",
+        "It was beginning to rain."
+       ],
+       "why": "Два -ing подряд не ставят → starting to rain."
       }
      ]
     }
@@ -4162,31 +4457,40 @@
        "ans": [
         "The CFO said that they were reviewing the covenant package.",
         "The CFO said they were reviewing the covenant package."
-       ]
+       ],
+       "why": "Are → were: сдвиг на шаг назад; we → they."
       },
       {
        "n": 2,
        "t": "rewrite",
        "q": "'I've sent the draft to the lawyers,' she said.",
        "ans": [
-        "She said she had sent the draft to the lawyers."
-       ]
+        "She said she had sent the draft to the lawyers.",
+        "She said that she had sent the draft to the lawyers."
+       ],
+       "why": "Have sent → had sent; I → she."
       },
       {
        "n": 3,
        "t": "rewrite",
        "q": "'We will launch the bond tomorrow,' he said.",
        "ans": [
-        "He said they would launch the bond the next day."
-       ]
+        "He said they would launch the bond the next day.",
+        "He said that they would launch the bond the next day.",
+        "He said they would launch the bond the following day.",
+        "He said that they would launch the bond the following day."
+       ],
+       "why": "Will → would; tomorrow → the next day."
       },
       {
        "n": 4,
        "t": "rewrite",
        "q": "'I can't attend the call,' he said.",
        "ans": [
-        "He said he couldn't attend the call."
-       ]
+        "He said he couldn't attend the call.",
+        "He said that he couldn't attend the call."
+       ],
+       "why": "Can't → couldn't."
       },
       {
        "n": 5,
@@ -4194,8 +4498,12 @@
        "q": "'We issued the notes last year,' she said.",
        "ans": [
         "She said they had issued the notes the year before.",
-        "She said they issued the notes the year before."
-       ]
+        "She said they issued the notes the year before.",
+        "She said that they had issued the notes the year before.",
+        "She said they had issued the notes the previous year.",
+        "She said that they had issued the notes the previous year."
+       ],
+       "why": "Last year → the year before; issued → had issued (или issued)."
       }
      ]
     },
@@ -4213,7 +4521,8 @@
          "the next day",
          "the following day"
         ]
-       ]
+       ],
+       "why": "Tomorrow в пересказе → the next day / the following day."
       },
       {
        "n": 7,
@@ -4223,7 +4532,8 @@
         [
          "there"
         ]
-       ]
+       ],
+       "why": "Here → there."
       }
      ]
     },
@@ -4237,16 +4547,20 @@
        "t": "fix",
        "q": "He said that he is going to call us the next day.",
        "ans": [
-        "He said that he was going to call us the next day."
-       ]
+        "He said that he was going to call us the next day.",
+        "He said that he was going to call us the following day."
+       ],
+       "why": "Is going to → was going to."
       },
       {
        "n": 9,
        "t": "fix",
        "q": "She said she was meeting the lenders tomorrow.",
        "ans": [
-        "She said she was meeting the lenders the next day."
-       ]
+        "She said she was meeting the lenders the next day.",
+        "She said she was meeting the lenders the following day."
+       ],
+       "why": "Tomorrow → the next day."
       },
       {
        "n": 10,
@@ -4254,7 +4568,8 @@
        "q": "Last week they said they will approve the budget.",
        "ans": [
         "Last week they said they would approve the budget."
-       ]
+       ],
+       "why": "Will → would после said."
       }
      ]
     }
@@ -4299,7 +4614,8 @@
         [
          "told"
         ]
-       ]
+       ],
+       "why": "Есть кому (me) → tell: told me."
       },
       {
        "n": 2,
@@ -4309,7 +4625,8 @@
         [
          "said"
         ]
-       ]
+       ],
+       "why": "Без адресата → said that."
       },
       {
        "n": 3,
@@ -4319,7 +4636,8 @@
         [
          "say"
         ]
-       ]
+       ],
+       "why": "Say to somebody → say."
       }
      ]
     },
@@ -4336,7 +4654,8 @@
         "to send",
         "sending"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Promise + to."
       },
       {
        "n": 5,
@@ -4346,7 +4665,8 @@
         "to refinance",
         "refinancing"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Advise + кого + to."
       },
       {
        "n": 6,
@@ -4356,7 +4676,8 @@
         "to breach",
         "breaching"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Deny + -ing."
       },
       {
        "n": 7,
@@ -4366,7 +4687,8 @@
         "to move",
         "moving"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Suggest + -ing."
       }
      ]
     },
@@ -4383,7 +4705,8 @@
         [
          "the notes would be listed"
         ]
-       ]
+       ],
+       "why": "Косвенный вопрос: прямой порядок и сдвиг времени: would be listed."
       },
       {
        "n": 9,
@@ -4394,7 +4717,8 @@
          "if",
          "whether"
         ]
-       ]
+       ],
+       "why": "Общий вопрос → if / whether."
       },
       {
        "n": 10,
@@ -4404,7 +4728,8 @@
         [
          "where the data room was"
         ]
-       ]
+       ],
+       "why": "Прямой порядок: where the data room was."
       }
      ]
     },
@@ -4421,7 +4746,8 @@
         [
          "not to disclose"
         ]
-       ]
+       ],
+       "why": "Запрет в пересказе → told us not to disclose."
       },
       {
        "n": 12,
@@ -4431,7 +4757,8 @@
         [
          "to resend the file"
         ]
-       ]
+       ],
+       "why": "Просьба → asked me to resend."
       }
      ]
     },
@@ -4446,9 +4773,11 @@
        "q": "People said that the issuer was in talks with creditors. → It ___.",
        "ans": [
         [
+         "was said that the issuer was in talks with creditors",
          "It was said that the issuer was in talks with creditors."
         ]
-       ]
+       ],
+       "why": "Безличная форма: It was said that…"
       }
      ]
     },
@@ -4463,7 +4792,8 @@
        "q": "He asked me where was the office.",
        "ans": [
         "He asked me where the office was."
-       ]
+       ],
+       "why": "Косвенный вопрос → where the office was."
       },
       {
        "n": 15,
@@ -4471,7 +4801,8 @@
        "q": "She told to me that the bond was priced.",
        "ans": [
         "She told me that the bond was priced."
-       ]
+       ],
+       "why": "Tell + кому без to: told me."
       },
       {
        "n": 16,
@@ -4479,7 +4810,8 @@
        "q": "He said me the price.",
        "ans": [
         "He told me the price."
-       ]
+       ],
+       "why": "Say не берёт адресата напрямую → told me the price."
       }
      ]
     }
@@ -4516,7 +4848,8 @@
         [
          "fill it in"
         ]
-       ]
+       ],
+       "why": "Местоимение ставят между глаголом и частицей: fill it in."
       },
       {
        "n": 2,
@@ -4526,7 +4859,8 @@
         [
          "print it out"
         ]
-       ]
+       ],
+       "why": "Print it out: местоимение в середине."
       },
       {
        "n": 3,
@@ -4536,7 +4870,8 @@
         [
          "draw it up"
         ]
-       ]
+       ],
+       "why": "Draw it up: местоимение в середине."
       },
       {
        "n": 4,
@@ -4546,7 +4881,8 @@
         [
          "turned it down"
         ]
-       ]
+       ],
+       "why": "Turned it down: местоимение в середине."
       }
      ]
     },
@@ -4565,7 +4901,8 @@
         "Please back up it."
        ],
        "ans": 2,
-       "lettered": true
+       "lettered": true,
+       "why": "Местоимение не может стоять после частицы: back it up."
       },
       {
        "n": 6,
@@ -4577,7 +4914,8 @@
         "We dealt with the issue."
        ],
        "ans": 1,
-       "lettered": true
+       "lettered": true,
+       "why": "Deal with не разделяется: dealt with it."
       }
      ]
     },
@@ -4594,7 +4932,8 @@
         [
          "step down"
         ]
-       ]
+       ],
+       "why": "Step down = уйти с поста."
       },
       {
        "n": 8,
@@ -4604,7 +4943,8 @@
         [
          "set up"
         ]
-       ]
+       ],
+       "why": "Set up = основать."
       },
       {
        "n": 9,
@@ -4614,7 +4954,8 @@
         [
          "back up"
         ]
-       ]
+       ],
+       "why": "Back up = сделать резервную копию."
       },
       {
        "n": 10,
@@ -4624,7 +4965,8 @@
         [
          "breaking down"
         ]
-       ]
+       ],
+       "why": "Keep + -ing; break down = ломаться → breaking down."
       },
       {
        "n": 11,
@@ -4634,7 +4976,8 @@
         [
          "call on"
         ]
-       ]
+       ],
+       "why": "Call on = посетить клиента."
       },
       {
        "n": 12,
@@ -4644,7 +4987,8 @@
         [
          "fell through"
         ]
-       ]
+       ],
+       "why": "Fall through = сорваться; прошедшее: fell through."
       },
       {
        "n": 13,
@@ -4654,7 +4998,8 @@
         [
          "come across"
         ]
-       ]
+       ],
+       "why": "Come across = наткнуться; третья форма: come."
       }
      ]
     },
@@ -4669,7 +5014,8 @@
        "q": "Can you drop off me at the station?",
        "ans": [
         "Can you drop me off at the station?"
-       ]
+       ],
+       "why": "Местоимение в середину: drop me off."
       },
       {
        "n": 15,
@@ -4677,7 +5023,8 @@
        "q": "Can you look after for the office?",
        "ans": [
         "Can you look after the office?"
-       ]
+       ],
+       "why": "Look after = заботиться, for лишнее."
       }
      ]
     }
@@ -4714,7 +5061,8 @@
         [
          "cut back on"
         ]
-       ]
+       ],
+       "why": "Cut back on + что = сократить."
       },
       {
        "n": 2,
@@ -4727,7 +5075,8 @@
         [
          "through to"
         ]
-       ]
+       ],
+       "why": "Put somebody through to = соединить по телефону."
       },
       {
        "n": 3,
@@ -4737,7 +5086,8 @@
         [
          "run out of"
         ]
-       ]
+       ],
+       "why": "Run out of = закончиться; третья форма: run."
       },
       {
        "n": 4,
@@ -4747,7 +5097,8 @@
         [
          "put up with"
         ]
-       ]
+       ],
+       "why": "Put up with = терпеть."
       },
       {
        "n": 5,
@@ -4757,7 +5108,8 @@
         [
          "fall back on"
         ]
-       ]
+       ],
+       "why": "Fall back on = иметь запасным вариантом."
       },
       {
        "n": 6,
@@ -4767,7 +5119,8 @@
         [
          "get on with"
         ]
-       ]
+       ],
+       "why": "Get on with = продолжить, взяться."
       }
      ]
     },
@@ -4784,7 +5137,8 @@
         [
          "forward"
         ]
-       ]
+       ],
+       "why": "Bring forward = перенести на раньше."
       },
       {
        "n": 8,
@@ -4795,7 +5149,8 @@
          "off",
          "back"
         ]
-       ]
+       ],
+       "why": "Put off / put back = отложить."
       },
       {
        "n": 9,
@@ -4805,7 +5160,8 @@
         [
          "up"
         ]
-       ]
+       ],
+       "why": "Set up = основать."
       },
       {
        "n": 10,
@@ -4815,7 +5171,8 @@
         [
          "down"
         ]
-       ]
+       ],
+       "why": "Close down = закрыться насовсем."
       }
      ]
     },
@@ -4830,15 +5187,18 @@
        "q": "I look forward to see you next week.",
        "ans": [
         "I look forward to seeing you next week."
-       ]
+       ],
+       "why": "To здесь предлог → seeing."
       },
       {
        "n": 12,
        "t": "fix",
        "q": "Can we put off it until Friday?",
        "ans": [
-        "Can we put it off until Friday?"
-       ]
+        "Can we put it off until Friday?",
+        "Can we put it back until Friday?"
+       ],
+       "why": "Местоимение в середину: put it off."
       },
       {
        "n": 13,
@@ -4846,7 +5206,8 @@
        "q": "I'll get back you tomorrow.",
        "ans": [
         "I'll get back to you tomorrow."
-       ]
+       ],
+       "why": "Get back to somebody: to обязательно."
       },
       {
        "n": 14,
@@ -4854,7 +5215,8 @@
        "q": "We must cut back our spending.",
        "ans": [
         "We must cut back on our spending."
-       ]
+       ],
+       "why": "Cut back on spending: нужен on."
       }
      ]
     }
@@ -4896,7 +5258,8 @@
         "I · incomplete"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "Need требует дополнения: needs что?"
       },
       {
        "n": 2,
@@ -4907,7 +5270,8 @@
         "I · incomplete"
        ],
        "ans": 0,
-       "label": true
+       "label": true,
+       "why": "Fall не требует дополнения."
       },
       {
        "n": 3,
@@ -4918,7 +5282,8 @@
         "I · incomplete"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "Contain требует дополнения: contains что?"
       },
       {
        "n": 4,
@@ -4929,7 +5294,8 @@
         "I · incomplete"
        ],
        "ans": 0,
-       "label": true
+       "label": true,
+       "why": "Arrive не требует дополнения."
       }
      ]
     },
@@ -4946,7 +5312,8 @@
         [
          "to us"
         ]
-       ]
+       ],
+       "why": "Offer something to somebody."
       },
       {
        "n": 6,
@@ -4956,7 +5323,8 @@
         [
          "for you"
         ]
-       ]
+       ],
+       "why": "Book something for somebody: делаем ради кого-то."
       },
       {
        "n": 7,
@@ -4966,7 +5334,8 @@
         [
          "to the issuer"
         ]
-       ]
+       ],
+       "why": "Lend something to somebody."
       }
      ]
     },
@@ -4984,7 +5353,8 @@
         "I · intransitive"
        ],
        "ans": 0,
-       "label": true
+       "label": true,
+       "why": "Took off что? his jacket → переходный."
       },
       {
        "n": 9,
@@ -4995,7 +5365,8 @@
         "I · intransitive"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "Самолёт взлетел, дополнения нет → непереходный."
       },
       {
        "n": 10,
@@ -5006,7 +5377,8 @@
         "I · intransitive"
        ],
        "ans": 0,
-       "label": true
+       "label": true,
+       "why": "Recovered что? the files → переходный."
       },
       {
        "n": 11,
@@ -5017,7 +5389,8 @@
         "I · intransitive"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "Экономика восстанавливается сама → непереходный."
       }
      ]
     },
@@ -5031,8 +5404,10 @@
        "t": "fix",
        "q": "He suggested me a solution.",
        "ans": [
-        "He suggested a solution to me."
-       ]
+        "He suggested a solution to me.",
+        "He suggested a solution."
+       ],
+       "why": "Suggest something to somebody; suggest me невозможно."
       },
       {
        "n": 13,
@@ -5040,7 +5415,8 @@
        "q": "The auditor explained us the procedure.",
        "ans": [
         "The auditor explained the procedure to us."
-       ]
+       ],
+       "why": "Explain something to somebody; explain us невозможно."
       },
       {
        "n": 14,
@@ -5048,7 +5424,8 @@
        "q": "We arrived the office at nine.",
        "ans": [
         "We arrived at the office at nine."
-       ]
+       ],
+       "why": "Arrive at место (офис, вокзал)."
       }
      ]
     }
@@ -5089,7 +5466,8 @@
         "Negotiate",
         "Negotiating"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Действие в роли подлежащего → -ing: Negotiating."
       },
       {
        "n": 2,
@@ -5099,7 +5477,8 @@
         "interesting",
         "interested"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Встреча вызывает интерес → interesting."
       },
       {
        "n": 3,
@@ -5109,7 +5488,8 @@
         "boring",
         "bored"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Человек испытывает скуку → bored."
       }
      ]
     },
@@ -5126,7 +5506,8 @@
         [
          "reducing"
         ]
-       ]
+       ],
+       "why": "После предлога by → -ing."
       },
       {
        "n": 5,
@@ -5136,7 +5517,8 @@
         [
          "signing"
         ]
-       ]
+       ],
+       "why": "После before глагол → -ing."
       },
       {
        "n": 6,
@@ -5146,7 +5528,8 @@
         [
          "waiting"
         ]
-       ]
+       ],
+       "why": "После instead of → -ing."
       },
       {
        "n": 7,
@@ -5156,7 +5539,8 @@
         [
          "seeing"
         ]
-       ]
+       ],
+       "why": "В look forward to слово to: предлог → seeing."
       }
      ]
     },
@@ -5171,7 +5555,8 @@
        "q": "The analyst who is working on the project is in Rotterdam.",
        "ans": [
         "The analyst working on the project is in Rotterdam."
-       ]
+       ],
+       "why": "Who is working сокращается до working."
       },
       {
        "n": 9,
@@ -5179,7 +5564,8 @@
        "q": "As I was walking into the office, I met the CFO.",
        "ans": [
         "Walking into the office, I met the CFO."
-       ]
+       ],
+       "why": "Одновременное действие того же лица → Walking into the office."
       },
       {
        "n": 10,
@@ -5187,7 +5573,8 @@
        "q": "Because I didn't know the system, I asked for help.",
        "ans": [
         "Not knowing the system, I asked for help."
-       ]
+       ],
+       "why": "Причина с отрицанием → Not knowing."
       }
      ]
     },
@@ -5202,7 +5589,8 @@
        "q": "We do this for to reduce costs.",
        "ans": [
         "We do this to reduce costs."
-       ]
+       ],
+       "why": "Цель выражает to, for не нужен."
       },
       {
        "n": 12,
@@ -5210,7 +5598,8 @@
        "q": "I'm used to work late.",
        "ans": [
         "I'm used to working late."
-       ]
+       ],
+       "why": "Be used to = «привык к», to: предлог → working."
       }
      ]
     }
@@ -5247,7 +5636,8 @@
         [
          "make"
         ]
-       ]
+       ],
+       "why": "Make a decision: устойчиво."
       },
       {
        "n": 2,
@@ -5257,7 +5647,8 @@
         [
          "do"
         ]
-       ]
+       ],
+       "why": "Do somebody a favour: устойчиво."
       },
       {
        "n": 3,
@@ -5267,7 +5658,8 @@
         [
          "made"
         ]
-       ]
+       ],
+       "why": "Make a profit; last year → made."
       },
       {
        "n": 4,
@@ -5277,7 +5669,8 @@
         [
          "do"
         ]
-       ]
+       ],
+       "why": "Do business with: устойчиво."
       },
       {
        "n": 5,
@@ -5287,7 +5680,8 @@
         [
          "made"
         ]
-       ]
+       ],
+       "why": "Make a mistake → made."
       },
       {
        "n": 6,
@@ -5297,7 +5691,8 @@
         [
          "do"
         ]
-       ]
+       ],
+       "why": "Do research: устойчиво."
       }
      ]
     },
@@ -5312,7 +5707,8 @@
        "q": "I got an email from the agent.",
        "ans": [
         "received"
-       ]
+       ],
+       "why": "Get an email = receive → received."
       },
       {
        "n": 8,
@@ -5320,7 +5716,8 @@
        "q": "It's getting late.",
        "ans": [
         "becoming"
-       ]
+       ],
+       "why": "Get late = become → becoming."
       },
       {
        "n": 9,
@@ -5328,7 +5725,8 @@
        "q": "We tried to get them to agree.",
        "ans": [
         "persuade"
-       ]
+       ],
+       "why": "Get somebody to do = persuade."
       },
       {
        "n": 10,
@@ -5336,7 +5734,8 @@
        "q": "I didn't get that.",
        "ans": [
         "understand"
-       ]
+       ],
+       "why": "I didn't get that = не понял → understand."
       }
      ]
     },
@@ -5354,7 +5753,8 @@
         "I have two offices."
        ],
        "ans": 1,
-       "lettered": true
+       "lettered": true,
+       "why": "Have = владеть: состояние. Have a meeting: действие."
       },
       {
        "n": 12,
@@ -5364,7 +5764,8 @@
         [
          "am having"
         ]
-       ]
+       ],
+       "why": "Have lunch: действие, at the moment → am having."
       }
      ]
     },
@@ -5379,7 +5780,8 @@
        "q": "I am having two sisters.",
        "ans": [
         "I have two sisters."
-       ]
+       ],
+       "why": "Have = иметь: состояние → без Continuous."
       },
       {
        "n": 14,
@@ -5387,7 +5789,8 @@
        "q": "We did a decision yesterday.",
        "ans": [
         "We made a decision yesterday."
-       ]
+       ],
+       "why": "Decision идёт с make, не с do."
       }
      ]
     }
@@ -5433,7 +5836,8 @@
          "who",
          "that"
         ]
-       ]
+       ],
+       "why": "Человек → who (или that)."
       },
       {
        "n": 2,
@@ -5444,7 +5848,8 @@
          "that",
          "which"
         ]
-       ]
+       ],
+       "why": "Предмет, уточняющая часть → that / which."
       },
       {
        "n": 3,
@@ -5454,7 +5859,8 @@
         [
          "whose"
         ]
-       ]
+       ],
+       "why": "Чей? → whose."
       }
      ]
     },
@@ -5472,7 +5878,8 @@
         "N · no"
        ],
        "ans": 0,
-       "label": true
+       "label": true,
+       "why": "We chose: подлежащее уже есть, that = дополнение → можно убрать."
       },
       {
        "n": 5,
@@ -5483,7 +5890,8 @@
         "N · no"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "That: само подлежащее для offered → убрать нельзя."
       },
       {
        "n": 6,
@@ -5494,7 +5902,8 @@
         "N · no"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "В части между запятыми местоимение не опускают."
       }
      ]
     },
@@ -5510,7 +5919,8 @@
        "ans": [
         "Anna Kowalski, who joined last year, presented the results."
        ],
-       "exact": true
+       "exact": true,
+       "why": "Имя уже ясно, информация дополнительная → запятые с двух сторон."
       },
       {
        "n": 8,
@@ -5520,7 +5930,8 @@
         "The notes that mature in 2026 are fully hedged.",
         "no commas"
        ],
-       "exact": true
+       "exact": true,
+       "why": "Часть определяет, о каких нотах речь → без запятых."
       }
      ]
     },
@@ -5535,16 +5946,21 @@
        "q": "The person who I spoke to him was helpful.",
        "ans": [
         "The person who I spoke to was helpful.",
-        "The person I spoke to was helpful."
-       ]
+        "The person I spoke to was helpful.",
+        "The person that I spoke to was helpful."
+       ],
+       "why": "Who уже заменяет him → him лишнее."
       },
       {
        "n": 10,
        "t": "fix",
        "q": "This is the model that I told you about it.",
        "ans": [
-        "This is the model that I told you about."
-       ]
+        "This is the model that I told you about.",
+        "This is the model I told you about.",
+        "This is the model which I told you about."
+       ],
+       "why": "That уже заменяет it → it лишнее."
       },
       {
        "n": 11,
@@ -5552,7 +5968,8 @@
        "q": "The report, that was published yesterday, is positive.",
        "ans": [
         "The report, which was published yesterday, is positive."
-       ]
+       ],
+       "why": "Между запятыми that не ставят → which."
       },
       {
        "n": 12,
@@ -5560,7 +5977,8 @@
        "q": "The company which its rating was cut has a new CFO.",
        "ans": [
         "The company whose rating was cut has a new CFO."
-       ]
+       ],
+       "why": "Чей рейтинг → whose, без its."
       }
      ]
     }
@@ -5599,16 +6017,21 @@
        "q": "I'm reading a report. It was written by an agency.",
        "ans": [
         "I'm reading a report that was written by an agency.",
-        "written by an agency"
-       ]
+        "I'm reading a report which was written by an agency.",
+        "I'm reading a report written by an agency."
+       ],
+       "why": "It заменяем на that / which: a report that was written…"
       },
       {
        "n": 2,
        "t": "rewrite",
        "q": "We signed a facility. It matures in 2028.",
        "ans": [
-        "We signed a facility that matures in 2028."
-       ]
+        "We signed a facility that matures in 2028.",
+        "We signed a facility which matures in 2028.",
+        "We signed a facility maturing in 2028."
+       ],
+       "why": "It → that: a facility that matures in 2028."
       }
      ]
     },
@@ -5625,7 +6048,8 @@
         [
          "What"
         ]
-       ]
+       ],
+       "why": "«То, что нам нужно» → What we need."
       },
       {
        "n": 4,
@@ -5635,7 +6059,8 @@
         [
          "what"
         ]
-       ]
+       ],
+       "why": "«То, что сказал» → what, не that."
       }
      ]
     },
@@ -5652,7 +6077,8 @@
         [
          "where"
         ]
-       ]
+       ],
+       "why": "Место → where."
       },
       {
        "n": 6,
@@ -5663,7 +6089,8 @@
          "when",
          "that"
         ]
-       ]
+       ],
+       "why": "День → when (или that)."
       },
       {
        "n": 7,
@@ -5673,7 +6100,8 @@
         [
          "why"
         ]
-       ]
+       ],
+       "why": "Reason → why."
       }
      ]
     },
@@ -5688,7 +6116,8 @@
        "q": "The analysts who are covering the sector are optimistic.",
        "ans": [
         "The analysts covering the sector are optimistic."
-       ]
+       ],
+       "why": "Who are covering → covering."
       },
       {
        "n": 9,
@@ -5696,7 +6125,8 @@
        "q": "The bonds which were issued in 2021 mature in 2028.",
        "ans": [
         "The bonds issued in 2021 mature in 2028."
-       ]
+       ],
+       "why": "Which were issued → issued."
       }
      ]
     },
@@ -5710,8 +6140,12 @@
        "t": "fix",
        "q": "This is the bank that I work for it.",
        "ans": [
-        "This is the bank that I work for."
-       ]
+        "This is the bank that I work for.",
+        "This is the bank I work for.",
+        "This is the bank which I work for.",
+        "This is the bank where I work."
+       ],
+       "why": "That заменяет it → it лишнее."
       },
       {
        "n": 11,
@@ -5719,8 +6153,11 @@
        "q": "The hotel where I stayed in was cheap.",
        "ans": [
         "The hotel where I stayed was cheap.",
-        "the hotel I stayed in"
-       ]
+        "The hotel I stayed in was cheap.",
+        "The hotel that I stayed in was cheap.",
+        "The hotel which I stayed in was cheap."
+       ],
+       "why": "Where уже значит «в котором» → in лишнее."
       }
      ]
     }
@@ -5762,7 +6199,8 @@
         "U · uncountable"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "Information: неисчисляемое, без -s и an."
       },
       {
        "n": 2,
@@ -5773,7 +6211,8 @@
         "U · uncountable"
        ],
        "ans": 0,
-       "label": true
+       "label": true,
+       "why": "Loan: можно посчитать."
       },
       {
        "n": 3,
@@ -5784,7 +6223,8 @@
         "U · uncountable"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "Equipment: неисчисляемое; одна единица: a piece of equipment."
       },
       {
        "n": 4,
@@ -5795,7 +6235,8 @@
         "U · uncountable"
        ],
        "ans": 1,
-       "label": true
+       "label": true,
+       "why": "Advice: неисчисляемое."
       },
       {
        "n": 5,
@@ -5806,7 +6247,8 @@
         "U · uncountable"
        ],
        "ans": 0,
-       "label": true
+       "label": true,
+       "why": "Bond: можно посчитать."
       }
      ]
     },
@@ -5823,7 +6265,8 @@
         "many",
         "much"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Неисчисляемое information → much."
       },
       {
        "n": 7,
@@ -5833,7 +6276,8 @@
         "many",
         "much"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Bondholders можно посчитать → many."
       },
       {
        "n": 8,
@@ -5843,7 +6287,8 @@
         "a few",
         "a little"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Risk здесь неисчисляемое → a little."
       },
       {
        "n": 9,
@@ -5853,7 +6298,8 @@
         "an advice",
         "a piece of advice"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Advice без an → a piece of advice."
       }
      ]
     },
@@ -5870,7 +6316,8 @@
         "is",
         "are"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "News: единственное число → is."
       },
       {
        "n": 11,
@@ -5880,7 +6327,8 @@
         "is",
         "are"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Earnings: всегда множественное → are."
       }
      ]
     },
@@ -5894,8 +6342,10 @@
        "t": "fix",
        "q": "We need some informations about the project.",
        "ans": [
-        "We need some information about the project."
-       ]
+        "We need some information about the project.",
+        "We need information about the project."
+       ],
+       "why": "Information не имеет -s."
       },
       {
        "n": 13,
@@ -5903,15 +6353,19 @@
        "q": "The equipment are old.",
        "ans": [
         "The equipment is old."
-       ]
+       ],
+       "why": "Equipment: единственное число → is."
       },
       {
        "n": 14,
        "t": "fix",
        "q": "She gave me many advices.",
        "ans": [
-        "She gave me a lot of advice."
-       ]
+        "She gave me a lot of advice.",
+        "She gave me lots of advice.",
+        "She gave me many pieces of advice."
+       ],
+       "why": "Advice неисчисляемое → a lot of advice."
       },
       {
        "n": 15,
@@ -5919,7 +6373,8 @@
        "q": "Business are going well.",
        "ans": [
         "Business is going well."
-       ]
+       ],
+       "why": "Business в общем смысле: единственное → is."
       }
      ]
     }
@@ -5960,7 +6415,8 @@
         "anywhere",
         "somewhere"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "В отрицании → anywhere."
       },
       {
        "n": 2,
@@ -5970,7 +6426,8 @@
         "something",
         "anything"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Предложение угостить → something даже в вопросе."
       },
       {
        "n": 3,
@@ -5980,7 +6437,8 @@
         "something",
         "anything"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "В отрицании → anything."
       },
       {
        "n": 4,
@@ -5990,7 +6448,8 @@
         "Everyone",
         "Every one"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Перед of нужно раздельное every one."
       },
       {
        "n": 5,
@@ -6000,7 +6459,8 @@
         "nobody",
         "anybody"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "There isn't уже отрицание → anybody."
       }
      ]
     },
@@ -6017,7 +6477,8 @@
         [
          "themselves"
         ]
-       ]
+       ],
+       "why": "Действие направлено на себя → themselves."
       },
       {
        "n": 7,
@@ -6027,7 +6488,8 @@
         [
          "myself"
         ]
-       ]
+       ],
+       "why": "By myself = самостоятельно."
       },
       {
        "n": 8,
@@ -6037,7 +6499,8 @@
         [
          "each other"
         ]
-       ]
+       ],
+       "why": "Взаимно → each other. Themselves = каждый сам себе."
       }
      ]
     },
@@ -6052,7 +6515,8 @@
        "q": "I feel myself comfortable.",
        "ans": [
         "I feel comfortable."
-       ]
+       ],
+       "why": "Feel comfortable без myself."
       },
       {
        "n": 10,
@@ -6061,7 +6525,8 @@
        "ans": [
         "I don't know anything.",
         "I know nothing."
-       ]
+       ],
+       "why": "Двойное отрицание нельзя: don't … anything."
       },
       {
        "n": 11,
@@ -6069,15 +6534,18 @@
        "q": "Everyone are here.",
        "ans": [
         "Everyone is here."
-       ]
+       ],
+       "why": "Everyone: единственное число → is."
       },
       {
        "n": 12,
        "t": "fix",
        "q": "We must hurry ourselves.",
        "ans": [
-        "We must hurry."
-       ]
+        "We must hurry.",
+        "We must hurry up."
+       ],
+       "why": "Hurry без возвратного местоимения."
       }
      ]
     }
@@ -6122,7 +6590,8 @@
         "no",
         "any"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "С didn't → any."
       },
       {
        "n": 2,
@@ -6132,7 +6601,8 @@
         "None",
         "No"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Перед of → None."
       },
       {
        "n": 3,
@@ -6142,7 +6612,8 @@
         "Each",
         "Every"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Перед of → Each. Every of невозможно."
       },
       {
        "n": 4,
@@ -6152,7 +6623,8 @@
         "each",
         "every"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "«Каждый год» регулярно → every year."
       },
       {
        "n": 5,
@@ -6162,7 +6634,8 @@
         "Either",
         "Neither"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Любой из двух → Either."
       }
      ]
     },
@@ -6179,7 +6652,8 @@
         "All",
         "everything"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Самостоятельно, без придаточного → everything."
       },
       {
        "n": 7,
@@ -6189,7 +6663,8 @@
         "All",
         "everything"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "All I know = «всё, что я знаю»."
       }
      ]
     },
@@ -6205,7 +6680,8 @@
        "ans": [
         "All of the banks agreed.",
         "All the banks agreed."
-       ]
+       ],
+       "why": "All of требует the: All of the banks."
       },
       {
        "n": 9,
@@ -6213,24 +6689,29 @@
        "q": "Every of the loans matures in 2028.",
        "ans": [
         "Each of the loans matures in 2028.",
-        "Every one of"
-       ]
+        "Every one of the loans matures in 2028."
+       ],
+       "why": "Every of невозможно → Each of / Every one of."
       },
       {
        "n": 10,
        "t": "fix",
        "q": "We didn't find no mistakes.",
        "ans": [
-        "We didn't find any mistakes."
-       ]
+        "We didn't find any mistakes.",
+        "We found no mistakes."
+       ],
+       "why": "Двойное отрицание нельзя → any."
       },
       {
        "n": 11,
        "t": "fix",
        "q": "Both of banks refused.",
        "ans": [
-        "Both banks / Both of the banks refused."
-       ]
+        "Both of the banks refused.",
+        "Both banks refused."
+       ],
+       "why": "Both of требует the; можно и просто Both banks."
       }
      ]
     }
@@ -6271,7 +6752,8 @@
         "my",
         "mine"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Без существительного после → mine."
       },
       {
        "n": 2,
@@ -6281,7 +6763,8 @@
         "its",
         "it's"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Принадлежность → its. It's = it is."
       },
       {
        "n": 3,
@@ -6291,7 +6774,8 @@
         "hers",
         "her's"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Hers пишется без апострофа."
       }
      ]
     },
@@ -6308,7 +6792,8 @@
         [
          "of"
         ]
-       ]
+       ],
+       "why": "У неодушевлённых чаще of: the strategy of the company."
       },
       {
        "n": 5,
@@ -6318,7 +6803,8 @@
         [
          "of"
         ]
-       ]
+       ],
+       "why": "The end of the report: часть чего-то → of."
       },
       {
        "n": 6,
@@ -6328,7 +6814,8 @@
         [
          "'s"
         ]
-       ]
+       ],
+       "why": "Один человек → 's."
       },
       {
        "n": 7,
@@ -6338,7 +6825,8 @@
         [
          "s'"
         ]
-       ]
+       ],
+       "why": "Несколько аудиторов: слово уже на -s → только апостроф."
       }
      ]
     },
@@ -6353,7 +6841,8 @@
        "q": "a report about sales",
        "ans": [
         "a sales report"
-       ]
+       ],
+       "why": "Первое слово в единственном смысле: a sales report (sales: исключение)."
       },
       {
        "n": 9,
@@ -6361,7 +6850,8 @@
        "q": "a course for training of staff",
        "ans": [
         "a staff training course"
-       ]
+       ],
+       "why": "Порядок: для кого, что, предмет → a staff training course."
       },
       {
        "n": 10,
@@ -6369,7 +6859,8 @@
        "q": "the lack of confidence (keep this one as a phrase)",
        "ans": [
         "lack of confidence"
-       ]
+       ],
+       "why": "Здесь фраза с of звучит естественно, сжимать не нужно."
       }
      ]
     },
@@ -6384,7 +6875,8 @@
        "q": "The banks' have approved the terms.",
        "ans": [
         "The banks have approved the terms."
-       ]
+       ],
+       "why": "Просто множественное число → без апострофа."
       },
       {
        "n": 12,
@@ -6392,7 +6884,8 @@
        "q": "She is a friend of me.",
        "ans": [
         "She is a friend of mine."
-       ]
+       ],
+       "why": "После of → mine, не me."
       },
       {
        "n": 13,
@@ -6400,7 +6893,8 @@
        "q": "The Treasury's department sent the file.",
        "ans": [
         "The Treasury department sent the file."
-       ]
+       ],
+       "why": "Название отдела работает как определение → без 's."
       },
       {
        "n": 14,
@@ -6408,7 +6902,8 @@
        "q": "Its a good deal.",
        "ans": [
         "It's a good deal."
-       ]
+       ],
+       "why": "It is → It's с апострофом."
       }
      ]
     }
@@ -6456,7 +6951,8 @@
         [
          "The"
         ]
-       ]
+       ],
+       "why": "Первое упоминание → a; второе, уже известное → The."
       },
       {
        "n": 2,
@@ -6466,7 +6962,8 @@
         [
          "an"
         ]
-       ]
+       ],
+       "why": "Idea начинается с гласного звука → an."
       },
       {
        "n": 3,
@@ -6476,7 +6973,8 @@
         [
          "an"
         ]
-       ]
+       ],
+       "why": "Профессия → артикль; analyst с гласной → an."
       },
       {
        "n": 4,
@@ -6486,7 +6984,8 @@
         [
          "The"
         ]
-       ]
+       ],
+       "why": "Конкретная информация (in this report) → The."
       },
       {
        "n": 5,
@@ -6496,7 +6995,8 @@
         [
          "–"
         ]
-       ]
+       ],
+       "why": "Информация вообще → без артикля."
       },
       {
        "n": 6,
@@ -6506,7 +7006,8 @@
         [
          "a"
         ]
-       ]
+       ],
+       "why": "European начинается со звука [j] → a."
       },
       {
        "n": 7,
@@ -6516,7 +7017,8 @@
         [
          "an"
         ]
-       ]
+       ],
+       "why": "Hour: h не читается → an."
       },
       {
        "n": 8,
@@ -6526,7 +7028,8 @@
         [
          "a"
         ]
-       ]
+       ],
+       "why": "Twice a month: «в месяц» → a."
       },
       {
        "n": 9,
@@ -6536,7 +7039,8 @@
         [
          "–"
         ]
-       ]
+       ],
+       "why": "Компании вообще → без артикля."
       },
       {
        "n": 10,
@@ -6549,7 +7053,8 @@
         [
          "a"
         ]
-       ]
+       ],
+       "why": "MBA читается [em] → an; Dutch → a."
       }
      ]
     },
@@ -6564,7 +7069,8 @@
        "q": "The inflation is rising across the region.",
        "ans": [
         "Inflation is rising across the region."
-       ]
+       ],
+       "why": "Инфляция вообще → без артикля."
       },
       {
        "n": 12,
@@ -6572,8 +7078,10 @@
        "q": "I need an advice.",
        "ans": [
         "I need some advice.",
-        "I need advice."
-       ]
+        "I need advice.",
+        "I need a piece of advice."
+       ],
+       "why": "Advice неисчисляемое → some advice."
       },
       {
        "n": 13,
@@ -6581,7 +7089,8 @@
        "q": "Please send me the informations.",
        "ans": [
         "Please send me the information."
-       ]
+       ],
+       "why": "Information без -s; the = конкретная."
       },
       {
        "n": 14,
@@ -6589,7 +7098,8 @@
        "q": "He is engineer at a steel company.",
        "ans": [
         "He is an engineer at a steel company."
-       ]
+       ],
+       "why": "Профессия требует артикля: an engineer."
       }
      ]
     }
@@ -6634,7 +7144,8 @@
         "the",
         "– (no article)"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Страны во множественном числе с the: the Netherlands."
       },
       {
        "n": 2,
@@ -6644,7 +7155,8 @@
         "the",
         "– (no article)"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Города без артикля."
       },
       {
        "n": 3,
@@ -6654,7 +7166,8 @@
         [
          "The"
         ]
-       ]
+       ],
+       "why": "Реки с the."
       },
       {
        "n": 4,
@@ -6664,7 +7177,8 @@
         "the",
         "– (no article)"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Озёра с Lake без артикля."
       },
       {
        "n": 5,
@@ -6674,7 +7188,8 @@
         "the",
         "– (no article)"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Отели с the."
       }
      ]
     },
@@ -6691,7 +7206,8 @@
         "the",
         "– (no article)"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "By train: способ передвижения без артикля."
       },
       {
        "n": 7,
@@ -6701,7 +7217,8 @@
         [
          "The"
         ]
-       ]
+       ],
+       "why": "The + прилагательное = группа людей."
       },
       {
        "n": 8,
@@ -6711,7 +7228,8 @@
         "the",
         "– (no article)"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "В больнице как пациент → без артикля (британская норма)."
       },
       {
        "n": 9,
@@ -6721,7 +7239,8 @@
         "the",
         "– (no article)"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Конкретное здание → the hospital."
       },
       {
        "n": 10,
@@ -6731,7 +7250,8 @@
         "the",
         "– (no article)"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Приёмы пищи без артикля."
       },
       {
        "n": 11,
@@ -6744,7 +7264,8 @@
         [
          "–"
         ]
-       ]
+       ],
+       "why": "Годы и дни недели без артикля."
       }
      ]
     },
@@ -6761,7 +7282,8 @@
         "Metals",
         "The metals"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Уточнение we buy делает металлы конкретными → The metals."
       }
      ]
     },
@@ -6776,7 +7298,8 @@
        "q": "I work for the Accenture.",
        "ans": [
         "I work for Accenture."
-       ]
+       ],
+       "why": "Названия компаний без артикля."
       },
       {
        "n": 14,
@@ -6784,7 +7307,8 @@
        "q": "She plays piano.",
        "ans": [
         "She plays the piano."
-       ]
+       ],
+       "why": "Британская норма: play the piano."
       },
       {
        "n": 15,
@@ -6792,7 +7316,8 @@
        "q": "He is at the home now.",
        "ans": [
         "He is at home now."
-       ]
+       ],
+       "why": "At home без артикля."
       }
      ]
     }
@@ -6837,7 +7362,8 @@
         "slow",
         "slowly"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Как растёт? → наречие slowly."
       },
       {
        "n": 2,
@@ -6847,7 +7373,8 @@
         "good",
         "well"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Какой переговорщик? → прилагательное good."
       },
       {
        "n": 3,
@@ -6857,7 +7384,8 @@
         "hard",
         "hardly"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Hard = усердно; hardly = едва."
       },
       {
        "n": 4,
@@ -6867,7 +7395,8 @@
         "hard",
         "hardly"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Hardly = едва ли успеем."
       },
       {
        "n": 5,
@@ -6877,7 +7406,8 @@
         "fast",
         "fastly"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Fast не меняется, fastly не существует."
       }
      ]
     },
@@ -6898,7 +7428,8 @@
        "end": ".",
        "ans": [
         2
-       ]
+       ],
+       "why": "После be: is never late."
       },
       {
        "n": 7,
@@ -6916,7 +7447,8 @@
        "ans": [
         1,
         0
-       ]
+       ],
+       "why": "Перед смысловым глаголом: usually update."
       },
       {
        "n": 8,
@@ -6924,7 +7456,8 @@
        "q": "Our profits rose. (last year / in Germany / slightly)",
        "ans": [
         "Our profits rose slightly in Germany last year."
-       ]
+       ],
+       "why": "Порядок: как, где, когда → slightly in Germany last year."
       }
      ]
     },
@@ -6941,7 +7474,8 @@
         "very",
         "absolutely"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Terrible уже крайняя степень → absolutely."
       },
       {
        "n": 10,
@@ -6951,7 +7485,8 @@
         "very",
         "absolutely"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Good: обычная степень → very."
       }
      ]
     },
@@ -6966,7 +7501,8 @@
        "q": "a / steel / new / large / pipe",
        "ans": [
         "a large new steel pipe"
-       ]
+       ],
+       "why": "Порядок: размер, возраст, материал → large new steel."
       },
       {
        "n": 12,
@@ -6974,7 +7510,8 @@
        "q": "a / Dutch / large / investment / bank",
        "ans": [
         "a large Dutch investment bank"
-       ]
+       ],
+       "why": "Порядок: размер, происхождение, тип → large Dutch investment."
       }
      ]
     },
@@ -6991,7 +7528,8 @@
         "interesting",
         "interested"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Человек испытывает интерес → interested."
       },
       {
        "n": 14,
@@ -7001,7 +7539,8 @@
         "surprising",
         "surprised"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Результаты вызывают удивление → surprising."
       }
      ]
     },
@@ -7015,8 +7554,10 @@
        "t": "fix",
        "q": "We planned careful everything.",
        "ans": [
-        "We planned everything carefully."
-       ]
+        "We planned everything carefully.",
+        "We carefully planned everything."
+       ],
+       "why": "Как планировали? → carefully, в конце фразы."
       },
       {
        "n": 16,
@@ -7024,7 +7565,8 @@
        "q": "She speaks English good.",
        "ans": [
         "She speaks English well."
-       ]
+       ],
+       "why": "Как говорит? → well."
       }
      ]
     }
@@ -7067,7 +7609,8 @@
        "q": "cheap",
        "ans": [
         "cheaper, the cheapest"
-       ]
+       ],
+       "why": "Короткое слово: -er / the -est."
       },
       {
        "n": 2,
@@ -7075,7 +7618,8 @@
        "q": "risky",
        "ans": [
         "riskier, the riskiest"
-       ]
+       ],
+       "why": "На -y: y → i: riskier, the riskiest."
       },
       {
        "n": 3,
@@ -7083,7 +7627,8 @@
        "q": "liquid",
        "ans": [
         "more liquid, the most liquid"
-       ]
+       ],
+       "why": "Два слога без -y → more / the most."
       },
       {
        "n": 4,
@@ -7091,7 +7636,8 @@
        "q": "good",
        "ans": [
         "better, the best"
-       ]
+       ],
+       "why": "Неправильная форма: better, the best."
       }
      ]
     },
@@ -7108,7 +7654,8 @@
         [
          "the most expensive"
         ]
-       ]
+       ],
+       "why": "Длинное слово, выше всех → the most expensive."
       },
       {
        "n": 6,
@@ -7118,7 +7665,8 @@
         [
          "riskier"
         ]
-       ]
+       ],
+       "why": "Risky → riskier than."
       },
       {
        "n": 7,
@@ -7128,7 +7676,8 @@
         [
          "as"
         ]
-       ]
+       ],
+       "why": "As … as."
       },
       {
        "n": 8,
@@ -7138,7 +7687,8 @@
         [
          "as"
         ]
-       ]
+       ],
+       "why": "Not as … as."
       }
      ]
     },
@@ -7153,7 +7703,8 @@
        "q": "This option is more cheap than that one.",
        "ans": [
         "This option is cheaper than that one."
-       ]
+       ],
+       "why": "Cheap короткое → cheaper, без more."
       },
       {
        "n": 10,
@@ -7161,7 +7712,8 @@
        "q": "It's the more important project this year.",
        "ans": [
         "It's the most important project this year."
-       ]
+       ],
+       "why": "Самый в группе → the most."
       },
       {
        "n": 11,
@@ -7169,7 +7721,8 @@
        "q": "Revenues are higher that last year.",
        "ans": [
         "Revenues are higher than last year."
-       ]
+       ],
+       "why": "После сравнительной степени → than, не that."
       }
      ]
     }
@@ -7214,7 +7767,8 @@
         "a bit",
         "considerably"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Разница 10 долларов из 300 мала → a bit."
       },
       {
        "n": 2,
@@ -7224,7 +7778,8 @@
         "more",
         "the more"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "The …, the …: оба the обязательны."
       },
       {
        "n": 3,
@@ -7234,7 +7789,8 @@
         "more",
         "more and more"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Нарастание → more and more."
       }
      ]
     },
@@ -7251,7 +7807,8 @@
         [
          "worst"
         ]
-       ]
+       ],
+       "why": "One of the + превосходная → worst."
       },
       {
        "n": 5,
@@ -7261,7 +7818,8 @@
         [
          "second"
         ]
-       ]
+       ],
+       "why": "The second largest: порядковое число."
       }
      ]
     },
@@ -7278,7 +7836,8 @@
         [
          "harder"
         ]
-       ]
+       ],
+       "why": "Hard как наречие → harder."
       },
       {
        "n": 7,
@@ -7288,7 +7847,8 @@
         [
          "quicker"
         ]
-       ]
+       ],
+       "why": "The quicker …, the sooner …"
       },
       {
        "n": 8,
@@ -7298,7 +7858,8 @@
         [
          "better"
         ]
-       ]
+       ],
+       "why": "Well → better."
       }
      ]
     },
@@ -7315,7 +7876,8 @@
         [
          "fewer"
         ]
-       ]
+       ],
+       "why": "Products можно посчитать → fewer."
       },
       {
        "n": 10,
@@ -7325,7 +7887,8 @@
         [
          "less"
         ]
-       ]
+       ],
+       "why": "Time нельзя посчитать → less."
       },
       {
        "n": 11,
@@ -7335,7 +7898,8 @@
         [
          "many"
         ]
-       ]
+       ],
+       "why": "People → many."
       },
       {
        "n": 12,
@@ -7345,7 +7909,8 @@
         [
          "much"
         ]
-       ]
+       ],
+       "why": "Money → much."
       }
      ]
     },
@@ -7359,8 +7924,10 @@
        "t": "fix",
        "q": "Our costs are less as last year.",
        "ans": [
-        "Our costs are less than last year."
-       ]
+        "Our costs are less than last year.",
+        "Our costs are lower than last year."
+       ],
+       "why": "Less требует than."
       },
       {
        "n": 14,
@@ -7368,7 +7935,8 @@
        "q": "We have less customers than before.",
        "ans": [
         "We have fewer customers than before."
-       ]
+       ],
+       "why": "Customers можно посчитать → fewer."
       }
      ]
     }
@@ -7413,7 +7981,8 @@
         "quite",
         "absolutely"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Quite good = «неплохо, но не отлично»."
       },
       {
        "n": 2,
@@ -7423,7 +7992,8 @@
         "very",
         "absolutely"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Fantastic: крайняя степень → absolutely."
       },
       {
        "n": 3,
@@ -7433,7 +8003,8 @@
         "rather",
         "quite"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Rather = «пожалуй, слишком» с негативом."
       }
      ]
     },
@@ -7450,7 +8021,8 @@
         [
          "too"
         ]
-       ]
+       ],
+       "why": "Больше, чем нужно → too."
       },
       {
        "n": 5,
@@ -7460,7 +8032,8 @@
         [
          "enough"
         ]
-       ]
+       ],
+       "why": "Enough стоит после прилагательного."
       },
       {
        "n": 6,
@@ -7470,7 +8043,8 @@
         [
          "enough"
         ]
-       ]
+       ],
+       "why": "Enough стоит перед существительным."
       },
       {
        "n": 7,
@@ -7480,7 +8054,8 @@
         [
          "too"
         ]
-       ]
+       ],
+       "why": "Too many + исчисляемое."
       },
       {
        "n": 8,
@@ -7490,7 +8065,8 @@
         [
          "too"
         ]
-       ]
+       ],
+       "why": "Too tight to: слишком, чтобы."
       }
      ]
     },
@@ -7507,7 +8083,8 @@
         [
          "such"
         ]
-       ]
+       ],
+       "why": "Перед a + прилагательное + существительное → such."
       },
       {
        "n": 10,
@@ -7517,7 +8094,8 @@
         [
          "so"
         ]
-       ]
+       ],
+       "why": "So much."
       },
       {
        "n": 11,
@@ -7527,7 +8105,8 @@
         [
          "so"
         ]
-       ]
+       ],
+       "why": "So + наречие + that."
       }
      ]
     },
@@ -7542,23 +8121,29 @@
        "q": "The salary is enough high.",
        "ans": [
         "The salary is high enough."
-       ]
+       ],
+       "why": "Enough после прилагательного: high enough."
       },
       {
        "n": 13,
        "t": "fix",
        "q": "We have too few of time.",
        "ans": [
-        "We have too little time."
-       ]
+        "We have too little time.",
+        "We don't have enough time."
+       ],
+       "why": "Time неисчисляемое → too little, без of."
       },
       {
        "n": 14,
        "t": "fix",
        "q": "It was so good result.",
        "ans": [
-        "It was such a good result."
-       ]
+        "It was such a good result.",
+        "It was so good a result.",
+        "The result was so good."
+       ],
+       "why": "Есть существительное → such a good result."
       }
      ]
     }
@@ -7611,7 +8196,8 @@
         [
          "on"
         ]
-       ]
+       ],
+       "why": "Дни недели → on."
       },
       {
        "n": 2,
@@ -7621,7 +8207,8 @@
         [
          "at"
         ]
-       ]
+       ],
+       "why": "Время по часам → at."
       },
       {
        "n": 3,
@@ -7631,7 +8218,8 @@
         [
          "in"
         ]
-       ]
+       ],
+       "why": "Через какой срок → in."
       },
       {
        "n": 4,
@@ -7641,7 +8229,8 @@
         [
          "–"
         ]
-       ]
+       ],
+       "why": "Перед last/next предлога нет."
       },
       {
        "n": 5,
@@ -7651,7 +8240,8 @@
         [
          "at"
         ]
-       ]
+       ],
+       "why": "At the end of."
       },
       {
        "n": 6,
@@ -7661,7 +8251,8 @@
         [
          "in"
         ]
-       ]
+       ],
+       "why": "Годы → in."
       }
      ]
     },
@@ -7678,7 +8269,8 @@
         "On time",
         "in time"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Точно в срок → on time."
       },
       {
        "n": 8,
@@ -7688,7 +8280,8 @@
         "On time",
         "in time"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Успели заранее → in time."
       }
      ]
     },
@@ -7705,7 +8298,8 @@
         [
          "since"
         ]
-       ]
+       ],
+       "why": "Точка начала → since."
       },
       {
        "n": 10,
@@ -7715,7 +8309,8 @@
         [
          "for"
         ]
-       ]
+       ],
+       "why": "Длительность → for."
       },
       {
        "n": 11,
@@ -7725,7 +8320,8 @@
         [
          "during"
         ]
-       ]
+       ],
+       "why": "Во время события (существительное) → during."
       },
       {
        "n": 12,
@@ -7735,7 +8331,8 @@
         [
          "ago"
         ]
-       ]
+       ],
+       "why": "Назад от сейчас → ago, после срока."
       }
      ]
     },
@@ -7752,7 +8349,8 @@
         [
          "by"
         ]
-       ]
+       ],
+       "why": "Не позже → by."
       },
       {
        "n": 14,
@@ -7762,7 +8360,8 @@
         [
          "until"
         ]
-       ]
+       ],
+       "why": "Всё время до момента → until."
       },
       {
        "n": 15,
@@ -7772,7 +8371,8 @@
         [
          "While"
         ]
-       ]
+       ],
+       "why": "Дальше целое предложение → While, не During."
       }
      ]
     }
@@ -7825,7 +8425,8 @@
         "but",
         "although"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Простое противопоставление внутри фразы → but."
       },
       {
        "n": 2,
@@ -7835,7 +8436,8 @@
         "Although",
         "Despite"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Дальше предложение с глаголом → Although."
       },
       {
        "n": 3,
@@ -7845,7 +8447,8 @@
         "Although",
         "Despite"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Дальше существительное → Despite."
       },
       {
        "n": 4,
@@ -7855,7 +8458,8 @@
         "whereas",
         "although"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Сравнение двух фактов → whereas."
       }
      ]
     },
@@ -7869,16 +8473,20 @@
        "t": "rewrite",
        "q": "Although the spread was wide, we went ahead.",
        "ans": [
-        "Despite the wide spread, we went ahead."
-       ]
+        "Despite the wide spread, we went ahead.",
+        "Despite the spread being wide, we went ahead."
+       ],
+       "why": "Despite + существительное: the wide spread."
       },
       {
        "n": 6,
        "t": "rewrite",
        "q": "Although we were tired, we finished the model.",
        "ans": [
-        "Despite being tired, we finished the model."
-       ]
+        "Despite being tired, we finished the model.",
+        "Despite our tiredness, we finished the model."
+       ],
+       "why": "Despite + -ing: being tired."
       }
      ]
     },
@@ -7895,7 +8503,8 @@
         [
          "and"
         ]
-       ]
+       ],
+       "why": "Both … and."
       },
       {
        "n": 8,
@@ -7905,7 +8514,8 @@
         [
          "as"
         ]
-       ]
+       ],
+       "why": "As well as."
       }
      ]
     },
@@ -7920,8 +8530,10 @@
        "q": "Despite it was late, we continued.",
        "ans": [
         "Although it was late, we continued.",
-        "Despite the late hour"
-       ]
+        "Despite the late hour, we continued.",
+        "Despite it being late, we continued."
+       ],
+       "why": "После despite нет предложения → Although it was late."
       },
       {
        "n": 10,
@@ -7929,16 +8541,20 @@
        "q": "In spite of the market was weak, we priced.",
        "ans": [
         "In spite of the weak market, we priced.",
-        "Although the market was weak"
-       ]
+        "Although the market was weak, we priced.",
+        "In spite of the market being weak, we priced."
+       ],
+       "why": "In spite of + существительное: the weak market."
       },
       {
        "n": 11,
        "t": "fix",
        "q": "Although the market was weak, but we priced.",
        "ans": [
-        "Although the market was weak, we priced."
-       ]
+        "Although the market was weak, we priced.",
+        "The market was weak, but we priced."
+       ],
+       "why": "Although и but вместе не ставят."
       }
      ]
     }
@@ -7983,7 +8599,8 @@
         "Because",
         "so"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Следствие → so."
       },
       {
        "n": 2,
@@ -7993,7 +8610,8 @@
         "Because",
         "so"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Причина → because."
       }
      ]
     },
@@ -8010,7 +8628,8 @@
         [
          "to ask"
         ]
-       ]
+       ],
+       "why": "Цель → to + глагол."
       },
       {
        "n": 4,
@@ -8020,7 +8639,8 @@
         [
          "so"
         ]
-       ]
+       ],
+       "why": "So that + предложение = чтобы."
       },
       {
        "n": 5,
@@ -8030,7 +8650,8 @@
         [
          "so"
         ]
-       ]
+       ],
+       "why": "So as not to = чтобы не."
       },
       {
        "n": 6,
@@ -8040,7 +8661,8 @@
         [
          "so"
         ]
-       ]
+       ],
+       "why": "So that + could."
       }
      ]
     },
@@ -8058,7 +8680,8 @@
         "like",
         "as if"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Работает в этой роли → as."
       },
       {
        "n": 8,
@@ -8069,7 +8692,8 @@
         "like",
         "as if"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Похож, но не является → like."
       },
       {
        "n": 9,
@@ -8083,7 +8707,8 @@
        "ans": [
         1,
         2
-       ]
+       ],
+       "why": "«Похоже, что» → like / as if."
       },
       {
        "n": 10,
@@ -8097,7 +8722,8 @@
        "ans": [
         0,
         1
-       ]
+       ],
+       "why": "«Так же, как» + предложение → as (разговорно like)."
       }
      ]
     },
@@ -8112,15 +8738,20 @@
        "q": "I went to the bank for to sign the documents.",
        "ans": [
         "I went to the bank to sign the documents."
-       ]
+       ],
+       "why": "Цель → to sign, for лишнее."
       },
       {
        "n": 12,
        "t": "fix",
        "q": "We called so to discuss the terms.",
        "ans": [
-        "We called to discuss the terms."
-       ]
+        "We called to discuss the terms.",
+        "We called so that we could discuss the terms.",
+        "We called in order to discuss the terms.",
+        "We called so as to discuss the terms."
+       ],
+       "why": "Перед глаголом цель → to; so требует that."
       },
       {
        "n": 13,
@@ -8128,7 +8759,8 @@
        "q": "I use this model like a template.",
        "ans": [
         "I use this model as a template."
-       ]
+       ],
+       "why": "Используем в качестве → as."
       }
      ]
     }
@@ -8181,7 +8813,8 @@
         "However",
         "Therefore"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Контраст между предложениями → However."
       },
       {
        "n": 2,
@@ -8191,7 +8824,8 @@
         "Consequently",
         "Moreover"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Следствие → Consequently."
       },
       {
        "n": 3,
@@ -8201,7 +8835,8 @@
         "Furthermore",
         "However"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Ещё один довод → Furthermore."
       }
      ]
     },
@@ -8218,7 +8853,8 @@
         "such as",
         "for example"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Внутри фразы перед примером → such as."
       },
       {
        "n": 5,
@@ -8228,7 +8864,8 @@
         "for example",
         "such as"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Вставка между запятыми → for example."
       }
      ]
     },
@@ -8248,7 +8885,8 @@
        "ans": [
         0,
         1
-       ]
+       ],
+       "why": "Опровержение ожидания: in fact и actually оба подходят."
       }
      ]
     },
@@ -8271,7 +8909,8 @@
         [
          "a"
         ]
-       ]
+       ],
+       "why": "First of all → Secondly → Finally."
       }
      ]
     },
@@ -8288,7 +8927,8 @@
         "On the whole",
         "In conclusion"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "В целом согласен, но → On the whole."
       },
       {
        "n": 9,
@@ -8298,7 +8938,8 @@
         "To sum up",
         "For example"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Итог → To sum up."
       }
      ]
     },
@@ -8315,7 +8956,8 @@
         "Either",
         "Or"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Either … or."
       },
       {
        "n": 11,
@@ -8325,7 +8967,8 @@
         [
          "instead of"
         ]
-       ]
+       ],
+       "why": "Вместо → instead of."
       },
       {
        "n": 12,
@@ -8336,7 +8979,8 @@
          "except for",
          "except"
         ]
-       ]
+       ],
+       "why": "Кроме → except (for)."
       }
      ]
     },
@@ -8352,15 +8996,19 @@
        "ans": [
         "I have contacted everybody except for Margaret.",
         "I have contacted everybody except Margaret."
-       ]
+       ],
+       "why": "Except for или просто except, но не of."
       },
       {
        "n": 14,
        "t": "fix",
        "q": "Costs rose, however margins held.",
        "ans": [
-        "Costs rose. However, margins held."
-       ]
+        "Costs rose. However, margins held.",
+        "Costs rose; however, margins held.",
+        "Costs rose, but margins held."
+       ],
+       "why": "However начинает новое предложение, после него запятая."
       }
      ]
     }
@@ -8409,7 +9057,8 @@
         "Frankly",
         "Apparently"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Честное мнение → Frankly."
       },
       {
        "n": 2,
@@ -8419,7 +9068,8 @@
         "Unfortunately",
         "Obviously"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Плохая новость → Unfortunately."
       },
       {
        "n": 3,
@@ -8429,7 +9079,8 @@
         "Apparently",
         "Frankly"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Знаю с чужих слов → Apparently."
       }
      ]
     },
@@ -8444,9 +9095,11 @@
        "q": "We need more time. → What ___.",
        "ans": [
         [
+         "we need is more time",
          "What we need is more time."
         ]
-       ]
+       ],
+       "why": "What we need is…: фокус на нужном."
       },
       {
        "n": 5,
@@ -8454,9 +9107,11 @@
        "q": "The delay worries me. → What ___.",
        "ans": [
         [
+         "worries me is the delay",
          "What worries me is the delay."
         ]
-       ]
+       ],
+       "why": "What worries me is…: фокус на причине."
       },
       {
        "n": 6,
@@ -8467,7 +9122,8 @@
          "problem",
          "trouble"
         ]
-       ]
+       ],
+       "why": "The problem is that…"
       }
      ]
     },
@@ -8485,7 +9141,8 @@
         "in the end",
         "at last"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "После долгих споров → in the end."
       },
       {
        "n": 8,
@@ -8496,7 +9153,8 @@
         "in the end",
         "at last"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "At the end of + что."
       },
       {
        "n": 9,
@@ -8507,7 +9165,8 @@
         "in the end",
         "at last"
        ],
-       "ans": 2
+       "ans": 2,
+       "why": "Наконец-то, долго ждали → at last."
       }
      ]
     },
@@ -8524,7 +9183,8 @@
         [
          "otherwise"
         ]
-       ]
+       ],
+       "why": "Иначе → otherwise."
       },
       {
        "n": 11,
@@ -8534,7 +9194,8 @@
         [
          "Unless"
         ]
-       ]
+       ],
+       "why": "Если не → Unless."
       }
      ]
     },
@@ -8549,9 +9210,10 @@
        "q": "Key metrics, ___ EBITDA and net debt, are in the appendix.",
        "opts": [
         "i.e.",
-        "e.g"
+        "e.g."
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "Примеры из списка → e.g."
       },
       {
        "n": 13,
@@ -8559,9 +9221,10 @@
        "q": "The issuer has one rating, ___ BB from Fitch.",
        "opts": [
         "i.e.",
-        "e.g"
+        "e.g."
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Уточнение «то есть» → i.e."
       }
      ]
     }
@@ -8602,7 +9265,8 @@
         [
          "at"
         ]
-       ]
+       ],
+       "why": "Точка на маршруте → at the airport."
       },
       {
        "n": 2,
@@ -8612,7 +9276,8 @@
         [
          "on"
         ]
-       ]
+       ],
+       "why": "На компьютере → on."
       },
       {
        "n": 3,
@@ -8622,7 +9287,8 @@
         [
          "at"
         ]
-       ]
+       ],
+       "why": "Точный адрес с номером → at."
       },
       {
        "n": 4,
@@ -8632,7 +9298,8 @@
         [
          "in"
         ]
-       ]
+       ],
+       "why": "Город → in."
       },
       {
        "n": 5,
@@ -8642,7 +9309,8 @@
         [
          "on"
         ]
-       ]
+       ],
+       "why": "Страница → on."
       },
       {
        "n": 6,
@@ -8652,7 +9320,8 @@
         [
          "on"
         ]
-       ]
+       ],
+       "why": "Экран → on."
       },
       {
        "n": 7,
@@ -8665,7 +9334,8 @@
         [
          "in"
         ]
-       ]
+       ],
+       "why": "Поезд → on; такси и машина → in."
       }
      ]
     },
@@ -8682,7 +9352,8 @@
         [
          "next to"
         ]
-       ]
+       ],
+       "why": "Рядом → next to."
       },
       {
        "n": 9,
@@ -8692,7 +9363,8 @@
         [
          "above"
         ]
-       ]
+       ],
+       "why": "Выше по должности → above."
       },
       {
        "n": 10,
@@ -8702,7 +9374,8 @@
         [
          "under"
         ]
-       ]
+       ],
+       "why": "В подчинении → under."
       },
       {
        "n": 11,
@@ -8712,7 +9385,8 @@
         [
          "opposite"
         ]
-       ]
+       ],
+       "why": "Через дорогу → opposite, без to."
       }
      ]
     },
@@ -8727,7 +9401,8 @@
        "q": "I live in 14 Baker Street.",
        "ans": [
         "I live at 14 Baker Street."
-       ]
+       ],
+       "why": "Адрес с номером дома → at."
       },
       {
        "n": 13,
@@ -8735,7 +9410,8 @@
        "q": "He is on the car.",
        "ans": [
         "He is in the car."
-       ]
+       ],
+       "why": "Внутри машины → in the car."
       },
       {
        "n": 14,
@@ -8743,7 +9419,8 @@
        "q": "See the graph in the page 5.",
        "ans": [
         "See the graph on page 5."
-       ]
+       ],
+       "why": "On page 5: без артикля."
       }
      ]
     }
@@ -8784,7 +9461,8 @@
         [
          "with"
         ]
-       ]
+       ],
+       "why": "Comply with."
       },
       {
        "n": 2,
@@ -8794,7 +9472,8 @@
         [
          "on"
         ]
-       ]
+       ],
+       "why": "Depend on."
       },
       {
        "n": 3,
@@ -8804,7 +9483,8 @@
         [
          "in"
         ]
-       ]
+       ],
+       "why": "Result in = привести к."
       },
       {
        "n": 4,
@@ -8814,7 +9494,8 @@
         [
          "from"
         ]
-       ]
+       ],
+       "why": "Result from = возникнуть из."
       },
       {
        "n": 5,
@@ -8824,7 +9505,8 @@
         [
          "for"
         ]
-       ]
+       ],
+       "why": "Wait for."
       },
       {
        "n": 6,
@@ -8834,7 +9516,8 @@
         [
          "for"
         ]
-       ]
+       ],
+       "why": "Apologise for (что), to (кому)."
       },
       {
        "n": 7,
@@ -8844,7 +9527,8 @@
         [
          "on"
         ]
-       ]
+       ],
+       "why": "Agree on условие."
       },
       {
        "n": 8,
@@ -8854,7 +9538,8 @@
         [
          "to"
         ]
-       ]
+       ],
+       "why": "Belong to."
       }
      ]
     },
@@ -8871,7 +9556,8 @@
         [
          "for"
         ]
-       ]
+       ],
+       "why": "Blame somebody for."
       },
       {
        "n": 10,
@@ -8881,7 +9567,8 @@
         [
          "in"
         ]
-       ]
+       ],
+       "why": "Invest in."
       },
       {
        "n": 11,
@@ -8891,7 +9578,8 @@
         [
          "with"
         ]
-       ]
+       ],
+       "why": "Supply somebody with."
       },
       {
        "n": 12,
@@ -8901,7 +9589,8 @@
         [
          "into"
         ]
-       ]
+       ],
+       "why": "Divide into."
       },
       {
        "n": 13,
@@ -8909,9 +9598,11 @@
        "q": "She reminded me ___ the deadline.",
        "ans": [
         [
-         "about"
+         "about",
+         "of"
         ]
-       ]
+       ],
+       "why": "Remind somebody about / of."
       }
      ]
     },
@@ -8926,7 +9617,8 @@
        "q": "We discussed about the covenants.",
        "ans": [
         "We discussed the covenants."
-       ]
+       ],
+       "why": "Discuss без предлога."
       },
       {
        "n": 15,
@@ -8934,7 +9626,8 @@
        "q": "I'm looking forward for the call.",
        "ans": [
         "I'm looking forward to the call."
-       ]
+       ],
+       "why": "Look forward to."
       },
       {
        "n": 16,
@@ -8942,7 +9635,8 @@
        "q": "This depends of the rating.",
        "ans": [
         "This depends on the rating."
-       ]
+       ],
+       "why": "Depend on, не of."
       }
      ]
     }
@@ -8981,9 +9675,12 @@
        "q": "We are disappointed ___ the results.",
        "ans": [
         [
-         "with"
+         "with",
+         "at",
+         "by"
         ]
-       ]
+       ],
+       "why": "Disappointed with (также at, by)."
       },
       {
        "n": 2,
@@ -8993,7 +9690,8 @@
         [
          "for"
         ]
-       ]
+       ],
+       "why": "Responsible for дело."
       },
       {
        "n": 3,
@@ -9003,7 +9701,8 @@
         [
          "in"
         ]
-       ]
+       ],
+       "why": "Interested in."
       },
       {
        "n": 4,
@@ -9013,7 +9712,8 @@
         [
          "about"
         ]
-       ]
+       ],
+       "why": "Optimistic about."
       },
       {
        "n": 5,
@@ -9024,7 +9724,8 @@
          "from",
          "to"
         ]
-       ]
+       ],
+       "why": "Different from (британское to)."
       },
       {
        "n": 6,
@@ -9034,7 +9735,8 @@
         [
          "of"
         ]
-       ]
+       ],
+       "why": "Afraid of."
       },
       {
        "n": 7,
@@ -9044,7 +9746,8 @@
         [
          "at"
         ]
-       ]
+       ],
+       "why": "Good at."
       },
       {
        "n": 8,
@@ -9054,7 +9757,8 @@
         [
          "to"
         ]
-       ]
+       ],
+       "why": "Responsible to = подотчётен кому."
       }
      ]
     },
@@ -9071,7 +9775,8 @@
         [
          "issuing"
         ]
-       ]
+       ],
+       "why": "После предлога in → issuing."
       }
      ]
     },
@@ -9086,7 +9791,8 @@
        "q": "I'm interested to buy these notes.",
        "ans": [
         "I'm interested in buying these notes."
-       ]
+       ],
+       "why": "Interested in + -ing."
       },
       {
        "n": 11,
@@ -9094,7 +9800,8 @@
        "q": "She is angry on me.",
        "ans": [
         "She is angry with me."
-       ]
+       ],
+       "why": "Angry with человек, не on."
       },
       {
        "n": 12,
@@ -9102,7 +9809,8 @@
        "q": "We are satisfied of the results.",
        "ans": [
         "We are satisfied with the results."
-       ]
+       ],
+       "why": "Satisfied with."
       },
       {
        "n": 13,
@@ -9110,7 +9818,8 @@
        "q": "This is similar than last year.",
        "ans": [
         "This is similar to last year."
-       ]
+       ],
+       "why": "Similar to, не than."
       }
      ]
     }
@@ -9163,7 +9872,8 @@
         [
          "of"
         ]
-       ]
+       ],
+       "why": "The cost of."
       },
       {
        "n": 2,
@@ -9173,7 +9883,8 @@
         [
          "of"
         ]
-       ]
+       ],
+       "why": "A lack of."
       },
       {
        "n": 3,
@@ -9186,7 +9897,8 @@
         [
          "of"
         ]
-       ]
+       ],
+       "why": "Rise in показатель, of величина."
       },
       {
        "n": 4,
@@ -9196,7 +9908,8 @@
         [
          "for"
         ]
-       ]
+       ],
+       "why": "The reason for."
       },
       {
        "n": 5,
@@ -9206,7 +9919,8 @@
         [
          "to"
         ]
-       ]
+       ],
+       "why": "A solution to."
       },
       {
        "n": 6,
@@ -9216,7 +9930,8 @@
         [
          "for"
         ]
-       ]
+       ],
+       "why": "Demand for."
       },
       {
        "n": 7,
@@ -9227,7 +9942,8 @@
          "with",
          "between"
         ]
-       ]
+       ],
+       "why": "A connection between two things (или with)."
       },
       {
        "n": 8,
@@ -9237,7 +9953,8 @@
         [
          "for"
         ]
-       ]
+       ],
+       "why": "The need for."
       }
      ]
     },
@@ -9254,7 +9971,8 @@
         [
          "in"
         ]
-       ]
+       ],
+       "why": "In advance."
       },
       {
        "n": 10,
@@ -9264,7 +9982,8 @@
         [
          "in"
         ]
-       ]
+       ],
+       "why": "In stock."
       },
       {
        "n": 11,
@@ -9274,7 +9993,8 @@
         [
          "by"
         ]
-       ]
+       ],
+       "why": "By credit card."
       },
       {
        "n": 12,
@@ -9284,7 +10004,8 @@
         [
          "out of"
         ]
-       ]
+       ],
+       "why": "Out of order = не работает."
       },
       {
        "n": 13,
@@ -9294,7 +10015,8 @@
         [
          "on"
         ]
-       ]
+       ],
+       "why": "On track."
       },
       {
        "n": 14,
@@ -9304,7 +10026,8 @@
         [
          "in"
         ]
-       ]
+       ],
+       "why": "In writing."
       },
       {
        "n": 15,
@@ -9314,7 +10037,8 @@
         [
          "to"
         ]
-       ]
+       ],
+       "why": "Up to you."
       },
       {
        "n": 16,
@@ -9324,7 +10048,8 @@
         [
          "at"
         ]
-       ]
+       ],
+       "why": "At short notice."
       }
      ]
     },
@@ -9339,7 +10064,8 @@
        "q": "There was an increase of revenue.",
        "ans": [
         "There was an increase in revenue."
-       ]
+       ],
+       "why": "Increase in показатель."
       },
       {
        "n": 18,
@@ -9347,7 +10073,8 @@
        "q": "The demand of our products is growing.",
        "ans": [
         "The demand for our products is growing."
-       ]
+       ],
+       "why": "Demand for."
       }
      ]
     }
@@ -9391,7 +10118,8 @@
         [
          "to"
         ]
-       ]
+       ],
+       "why": "From … to: начало и конец."
       },
       {
        "n": 2,
@@ -9401,7 +10129,8 @@
         [
          "by"
         ]
-       ]
+       ],
+       "why": "Rose by: на сколько."
       },
       {
        "n": 3,
@@ -9414,7 +10143,8 @@
         [
          "of"
         ]
-       ]
+       ],
+       "why": "Increase in показатель, of величина."
       },
       {
        "n": 4,
@@ -9424,7 +10154,8 @@
         [
          "in"
         ]
-       ]
+       ],
+       "why": "A 3% increase in."
       }
      ]
     },
@@ -9441,7 +10172,8 @@
         [
          "rose"
         ]
-       ]
+       ],
+       "why": "Last year → rose."
       },
       {
        "n": 6,
@@ -9451,7 +10183,8 @@
         [
          "fallen"
         ]
-       ]
+       ],
+       "why": "Have + третья форма: fallen."
       },
       {
        "n": 7,
@@ -9461,7 +10194,8 @@
         [
          "grown"
         ]
-       ]
+       ],
+       "why": "Have + третья форма: grown."
       }
      ]
     },
@@ -9478,7 +10212,8 @@
         [
          "raised"
         ]
-       ]
+       ],
+       "why": "Банк поднял ставки: есть дополнение → raised."
       },
       {
        "n": 9,
@@ -9488,7 +10223,8 @@
         [
          "rose"
         ]
-       ]
+       ],
+       "why": "Ставки выросли сами → rose."
       }
      ]
     },
@@ -9505,7 +10241,8 @@
         "slight",
         "slightly"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Перед существительным → прилагательное slight."
       },
       {
        "n": 11,
@@ -9515,7 +10252,8 @@
         "steady",
         "steadily"
        ],
-       "ans": 1
+       "ans": 1,
+       "why": "После глагола → наречие steadily."
       },
       {
        "n": 12,
@@ -9525,7 +10263,8 @@
         "sharp",
         "sharply"
        ],
-       "ans": 0
+       "ans": 0,
+       "why": "Перед fall (существительное) → sharp."
       }
      ]
     },
@@ -9540,7 +10279,8 @@
        "q": "$6.50",
        "ans": [
         "six dollars fifty"
-       ]
+       ],
+       "why": "Цена: доллары, затем центы без and."
       },
       {
        "n": 14,
@@ -9549,7 +10289,8 @@
        "ans": [
         "nought point two five",
         "zero point two five"
-       ]
+       ],
+       "why": "После point цифры читаются по одной."
       },
       {
        "n": 15,
@@ -9557,7 +10298,8 @@
        "q": "6,280",
        "ans": [
         "six thousand two hundred and eighty"
-       ]
+       ],
+       "why": "Hundred and + десятки (британская норма), без -s у thousand."
       },
       {
        "n": 16,
@@ -9565,7 +10307,8 @@
        "q": "2.5m",
        "ans": [
         "two point five million"
-       ]
+       ],
+       "why": "Two point five million, без -s."
       }
      ]
     },
@@ -9580,7 +10323,8 @@
        "q": "Sales raised by 5%.",
        "ans": [
         "Sales rose by 5%."
-       ]
+       ],
+       "why": "Продажи растут сами → rose."
       },
       {
        "n": 18,
@@ -9588,7 +10332,8 @@
        "q": "There was a 5% rise of sales.",
        "ans": [
         "There was a 5% rise in sales."
-       ]
+       ],
+       "why": "A rise in, не of."
       },
       {
        "n": 19,
@@ -9596,7 +10341,8 @@
        "q": "The price increased with 3%.",
        "ans": [
         "The price increased by 3%."
-       ]
+       ],
+       "why": "Increase by, не with."
       }
      ]
     }
@@ -9648,7 +10394,8 @@
        "ans": [
         "We met on Monday in Rotterdam with the Ministry of Finance."
        ],
-       "exact": true
+       "exact": true,
+       "why": "С заглавной: начало, дни, города, официальные названия."
       }
      ]
     },
@@ -9664,7 +10411,8 @@
        "ans": [
         "The Group has three divisions: mining, steel and logistics."
        ],
-       "exact": true
+       "exact": true,
+       "why": "Перед перечнем после целого предложения → двоеточие."
       },
       {
        "n": 3,
@@ -9673,7 +10421,8 @@
        "ans": [
         "However, we decided to proceed."
        ],
-       "exact": true
+       "exact": true,
+       "why": "После However в начале → запятая."
       },
       {
        "n": 4,
@@ -9682,7 +10431,8 @@
        "ans": [
         "The CFO, who joined last year, presented the results."
        ],
-       "exact": true
+       "exact": true,
+       "why": "Дополнительная информация → запятые с двух сторон."
       }
      ]
     },
@@ -9698,16 +10448,20 @@
        "ans": [
         "We need better data; better data costs money."
        ],
-       "exact": true
+       "exact": true,
+       "why": "Два связанных предложения → точка с запятой."
       },
       {
        "n": 6,
        "t": "rewrite",
        "q": "The market is volatile spreads are wide yields are rising. (colon)",
        "ans": [
-        "The market is volatile: spreads are wide, yields are rising."
+        "The market is volatile: spreads are wide, yields are rising.",
+        "The market is volatile: spreads are wide and yields are rising.",
+        "The market is volatile: spreads are wide, and yields are rising."
        ],
-       "exact": true
+       "exact": true,
+       "why": "Дальше объяснение → двоеточие."
       }
      ]
     },
@@ -9721,9 +10475,11 @@
        "t": "rewrite",
        "q": "The CFO said that the deal was on track.",
        "ans": [
-        "The CFO said, 'The deal is on track.'"
+        "The CFO said, 'The deal is on track.'",
+        "The CFO said, \"The deal is on track.\""
        ],
-       "exact": true
+       "exact": true,
+       "why": "Прямая речь: запятая после said, кавычки, настоящее время."
       }
      ]
     },
@@ -9739,7 +10495,8 @@
        "ans": [
         "4,650,000"
        ],
-       "exact": true
+       "exact": true,
+       "why": "Запятая отделяет каждые три цифры."
       }
      ]
     },
@@ -9754,9 +10511,10 @@
        "q": "We do business with Asia, it's an important market.",
        "ans": [
         "We do business with Asia. It's an important market.",
-        "with Asia, and it's...",
-        ";"
-       ]
+        "We do business with Asia; it's an important market.",
+        "We do business with Asia, and it's an important market."
+       ],
+       "why": "Два предложения через запятую не соединяют → точка или and."
       },
       {
        "n": 10,
@@ -9764,7 +10522,8 @@
        "q": "The CFO said, that the deal is on track.",
        "ans": [
         "The CFO said that the deal is on track."
-       ]
+       ],
+       "why": "Перед that запятая не ставится."
       }
      ]
     }
