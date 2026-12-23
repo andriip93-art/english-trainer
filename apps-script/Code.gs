@@ -52,11 +52,21 @@ function moveToPrivate() {
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try {
     const src = SpreadsheetApp.getActive(), dst = SpreadsheetApp.create(PRIVATE_NAME), first = dst.getSheets()[0];
+    // Dates are read in the time zone of the file: a new file with another zone would shift every date by a day
+    dst.setSpreadsheetTimeZone(src.getSpreadsheetTimeZone());
+    dst.setSpreadsheetLocale(src.getSpreadsheetLocale());
+    SpreadsheetApp.flush();
     [ERR_TAB, TAB].forEach(function (name) {
       const s = src.getSheetByName(name); if (!s) return;
       const c = s.copyTo(dst).setName(name);
-      const a = JSON.stringify(s.getDataRange().getValues()), b = JSON.stringify(c.getDataRange().getValues());
-      if (a !== b) throw new Error('The copy of ' + name + ' differs from the original. Nothing was switched; delete the new file and run again.');
+      SpreadsheetApp.flush();
+      const a = s.getDataRange().getValues(), b = c.getDataRange().getValues();
+      for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        if (JSON.stringify(a[i]) === JSON.stringify(b[i])) continue;
+        const x = a[i] || [], y = b[i] || [], j = Math.max(0, x.findIndex(function (v, k) { return JSON.stringify(v) !== JSON.stringify(y[k]); }));
+        dst.rename('FAILED COPY, delete me');   // the real name must belong only to a finished copy
+        throw new Error('The copy of ' + name + ' differs at row ' + (i + 1) + ', column ' + (j + 1) + ' (types: ' + typeof x[j] + ' / ' + typeof y[j] + '; sizes: ' + a.length + 'x' + x.length + ' / ' + b.length + 'x' + y.length + '). Nothing was switched. Delete the file "FAILED COPY, delete me".');
+      }
     });
     if (dst.getSheets().length > 1) dst.deleteSheet(first);
     SpreadsheetApp.flush();
