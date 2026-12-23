@@ -158,7 +158,7 @@ whose tasks are all right moves its drilled errors to fixed; a missed topic goes
 - **Fix My Errors**
   - Diagnostic first: up to 3 of your own wrong fragments to repair before the rule is shown (not scored).
   - Deeper lesson: `lesson.deep` in `v3/fixbank.json` = `steps_ru` (decision steps), `contrast` (`a`, `b`, `note_ru`), `text` (short text, targets in `**bold**`), `say` (lines to say aloud), `more_ru` (fine points). Written for all 42 rules. A FixBank-tab lesson without `deep` keeps the repo one.
-  - Set: 8 bank tasks plus up to 2 of your own errors ("Your own words"). A missed task returns once at the end. Pass = 80% of first attempts.
+  - Set: 8 bank tasks plus up to 2 of your own errors ("Your own words"). A missed task returns once at the end. Pass: see v3.4 (points, 70%).
   - Spaced reviews per rule: after 1, 3 and 7 days (`fix:<topic id>` entries in the card store, synced by the existing script). Review mixes all due rules, production tasks only. Passing the third review marks the errors fixed; a miss sends them back to open.
 - Error journal: repeated words ("in in many") are collapsed before logging; rows that were only a stutter are dropped.
 - `v3/sw.js`: the page itself opens offline (network first, cache as fallback).
@@ -196,3 +196,21 @@ Tab `RolePlay` (`id | topic | n | updated | json`) in `vocabulary_v2` is merged 
 
 ### v3.4: promoted to the root
 Root = v3 (`index.html`, `fixbank.json`, `roleplay.json`, `sw.js`); the old root app moved to `/v2/` with its own manifest and icons; `/v3/` is a redirect plus a service worker that unregisters itself. Roleplay: phrase bank and RU hidden by default, Skip fill and Skip recall.
+
+## v3.4: Fix My Errors reworked (content standard 2, points, hints)
+
+**Content.** All 42 lessons and 1,080 tasks (repo + `FixBank` tab) were reviewed and folded into `fixbank.json`: 1,018 tasks kept, 62 duplicates or off-rule tasks dropped. Standard 2 (`"v":2` on lessons and tasks):
+
+- A gap tests the rule of the lesson, never the guessing of a word. If the sentence alone does not decide it, the task has `cue_ru` (Russian meaning, always visible) or the base form in brackets.
+- `answers` lists every correct fill. `why_ru` names the signal in the sentence that decides, not just the answer.
+- `tiles` (type `translate`) = build the sentence from chunks; used for word order. An older app version shows it as a plain translation.
+- Lesson fields: `tip_ru` (the decision question, hint 1), `gap_ru` (what kind of word is missing), `set` (closed answer set shown as buttons).
+- Topic field `drop`: task ids that must not come back from the sheet.
+
+**Layers.** `FixBank` still adds lessons and tasks, but a lesson or task never replaces a repo one with a higher `v`.
+
+**Points.** First try 1, with a hint or on the second try 1/2, otherwise 0. Your own errors are a bonus (+1/2, a miss costs nothing). A set passes at 70%; 85%+ starts the schedule at 3 days instead of 1; 50-69% offers a repair set of 4 tasks. Review: a rule passes at 60%, 40-59% repeats a shorter interval, below 40% returns to training. In Review the Rule button counts as a hint.
+
+**Checking.** The Gemini check judges the trained rule and the meaning; another small slip is shown but does not cost points. A correct sentence that avoids the pattern gets one free retry.
+
+`python3 tools/check_fixbank.py` validates the bank.
