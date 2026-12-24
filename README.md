@@ -94,6 +94,7 @@ Missed items are saved and come back after 3 days ("Mistakes to review"). Progre
 
 - The answer is streamed. A model is dropped after 45 s without a first byte (plus upload time at 100 KB/s) or 30 s of silence later; a slow answer that keeps coming may run for 4 minutes.
 - Order: newest Flash on the free key, the usual model on the free key, then the paid key. A free call that hangs or returns a broken answer sends the run to the paid key at once. Two silent paid models end the run.
+- Drills and Fix My Errors use the same policy (`gemRun`) with shorter limits: 25 s to the first byte, 15 s of silence, 90 s in all. Every waiting screen has **Stop**; a stopped or failed check keeps your answer.
 - The screen shows the elapsed time, the current model and the part being written, with **Stop** and, after 20 s on the free key, **Use the paid key now**. The screen stays on; a locked phone resumes with the same model.
 - The last take is kept on the device (IndexedDB `bet3-take`, one slot, 7 days) until it is analysed, and is offered on the Speak start screen. Uploaded files are not copied.
 - Dialogue: no answer from the server in 12 s ends "Connecting…" (free key: one try with the paid key first); about 5 s of unsent voice during a call triggers a reconnect.

@@ -2632,7 +2632,7 @@ async function fetchT(url, init={}, ms=30000){
   catch(e){ if(e.name==='AbortError') throw new Error('timeout'); throw e; }
   finally{ clearTimeout(t); }
 }
-const gemTimeout = kind => kind==='chk' ? 15000 : 60000;   // speech analysis streams and has its own limits, see viaGemini
+const gemTimeout = kind => kind==='chk' ? 15000 : 60000;   // used by the voice check of a card; everything else goes through gemRun
 async function gemModels(key){
   const c=LS.get(SPK.models,null); if(c && c.v===2 && c.k===key.slice(-6) && Date.now()-c.at<DAY) return c.list;
   const r=await fetchT(`${GEM}/models?pageSize=200`,{headers:{'x-goog-api-key':key}},10000);
@@ -2660,7 +2660,7 @@ const runSec = () => RUN ? (Date.now()-RUN.t0)/1000 : 0;
 const runCanSkip = () => !!(RUN && RUN.tier==='free' && RUN.hasPaid && Date.now()-RUN.rt0>20000);
 function runTick(){ if(!RUN) return; const a=$('#spkEl'), b=$('#spkPaid'); if(a) a.textContent=fmtSec(runSec()); if(b) b.hidden=!runCanSkip(); }
 const runWake = async run => { try{ if(!document.hidden) run.wake=await navigator.wakeLock?.request('screen'); if(run!==RUN) run.wake?.release(); }catch(e){} };
-document.addEventListener('visibilitychange', ()=>{ if(!RUN) return; if(document.hidden) RUN.hid=true; else runWake(RUN); });
+document.addEventListener('visibilitychange', ()=>{ if(!RUN) return; if(!document.hidden) runWake(RUN); });
 actions.spkCancel = () => { if(!RUN) return; RUN.off=true; RUN.ac?.abort(); const K=RUN.K; K.phase='review'; K.err=''; go('speak'); toast('Stopped. The recording is kept.'); };
 actions.spkPaid = () => { if(!RUN) return; RUN.skip=true; RUN.noFree=true; RUN.ac?.abort(); };
 const RUN_PARTS = [['transcript','transcript'],['native_version','the native version'],['prosody','intonation'],['pronunciation','pronunciation'],['log','your sentences'],['patterns','error patterns'],['wins','what went well'],['targets','your phrases'],['summary','summary']];
@@ -2668,7 +2668,7 @@ const runPart = txt => (RUN_PARTS.find(([k])=>txt.includes('"'+k+'"'))||[0,'summ
 // Returns { status:200, txt, fin, um } | { status, body } | { status:0, why:'slow'|'net' }. Time limits count only while the page is running:
 // a phone that froze the tab does not wake up to an instant timeout.
 async function gemStream(url, init, lim, run, onText){
-  const ac=run.ac=new AbortController(); run.hid=document.hidden; let why='', got=false, quiet=0, all=0, prev=Date.now();
+  const ac=run.ac=new AbortController(); run.hid=document.hidden; const seen=()=>{ if(document.hidden) run.hid=true; }; document.addEventListener('visibilitychange',seen); let why='', got=false, quiet=0, all=0, prev=Date.now();
   const iv=setInterval(()=>{ const n=Date.now(), d=Math.min(n-prev,1500); prev=n; quiet+=d; all+=d;
     if(quiet>(got?lim.idle:lim.first) || all>lim.total){ why='slow'; ac.abort(); } }, 500);
   try{
@@ -2680,49 +2680,61 @@ async function gemStream(url, init, lim, run, onText){
       const L=buf.split(/\r?\n/); buf=done?'':L.pop(); L.forEach(eat); if(bad) return bad; if(done) break; onText(txt); }
     return { status:200, txt, fin, um };
   }catch(e){ return { status:0, why:why||'net' }; }
-  finally{ clearInterval(iv); run.ac=null; }
+  finally{ clearInterval(iv); document.removeEventListener('visibilitychange',seen); run.ac=null; }
 }
-// Back on screen and online again (a locked phone cuts the request). Gives up after 2 minutes offline.
-async function runAwake(run){ let off=0; while(!run.off && (document.hidden || !navigator.onLine)){ if(!document.hidden) off+=500; if(off>120e3) return; spkStep(navigator.onLine?'Paused while the app is in the background':'No connection, waiting…'); await sleep(500); } }
-async function viaGemini(key, audio, P, run){
-  const models=pickModels(await gemModels(key||freeKey()), 'audio'), fk=freeKey(); run.hasPaid=!!key;
-  const free = fk && fk!==key ? [...new Set([freeBest(),...models].filter(Boolean))].slice(0, key?2:4) : [];
+// Back on screen and online again (a locked phone cuts the request). Gives up after offMax ms offline.
+async function runAwake(run, step, offMax){ let off=0; while(!run.off && (document.hidden || !navigator.onLine)){ if(!document.hidden) off+=500; if(off>offMax) return; step(navigator.onLine?'Paused while the app is in the background':'No connection, waiting…'); await sleep(500); } }
+// ---- One retry policy for speech analysis, Drills and Fix My Errors ----
+// free: up to 2 models, then paid: up to 3. A free call that hangs or returns a broken answer sends the run to the paid key,
+// a silent model is not asked again, two silent paid models end the run, a busy paid model (5xx, 429 per minute) gets one more try.
+// o = { key, kind, think, build(m, extra)->body, lim(body), run, step(text), onModel(m, tier), onText(txt), onBadAudio() }
+async function gemRun({ key, kind, think, build, lim, run, step, onModel=()=>{}, onText=()=>{}, onBadAudio=null }){
+  const models=pickModels(await gemModels(key||freeKey()), kind), fk=freeKey(); run.hasPaid=!!key;
+  // checking jobs start with the newest full Flash on the free key: quality costs nothing there
+  const free = fk && fk!==key ? [...new Set([UP_KINDS.includes(kind)?freeBest():'',...models].filter(Boolean))].slice(0, key?2:4) : [];
   const routes=[...free.map(m=>({ m, tier:'free', k:fk })), ...(key?models.slice(0,3):[]).map(m=>({ m, tier:'paid', k:key }))];
-  let data64=await b64(audio.blob), mime=audio.type||'audio/webm', wavTried=false, noThink=false, i=0, tries=0, net=0, slowPaid=0, last='';
+  let noThink=false, i=0, tries=0, net=0, slowPaid=0, last='';
   const next=()=>{ i++; tries=0; };
   while(i<routes.length){
     const { m, tier, k }=routes[i], isFree=tier==='free';
     if(run.off) throw new SpkStop();
     if(isFree && (run.noFree || freeBlocked(m))){ next(); continue; }
-    run.tier=tier; run.rt0=Date.now(); run.model=`${m} · ${tier} key`; { const el=$('#spkModel'); if(el) el.textContent=run.model; }
-    spkStep(tries||i?'Trying again, waiting for the answer':'Sent to the model, waiting for the answer');
-    const tc=noThink?{}:thinkCfg(m,'mid'); if(tc.thinkingConfig) tc.thinkingConfig.includeThoughts=true;   // thought summaries arrive early and show that the model is alive
-    const body=JSON.stringify({ systemInstruction:{parts:[{text:P.sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mime,data:data64}},{text:P.user}]}],
-      generationConfig:{ responseMimeType:'application/json', temperature:0.3, maxOutputTokens:32768, ...tc } });
-    // first answer: 45 s plus upload time at 100 KB/s; then no silence longer than 30 s; 4 minutes in all
-    const x=await gemStream(`${GEM}/models/${m}:streamGenerateContent?alt=sse`, { method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':k}, body },
-      { first:Math.min(120e3,45e3+body.length/100), idle:30e3, total:240e3 }, run, txt=>spkStep(txt?'Writing: '+runPart(txt):'The model is listening and thinking'));
+    run.tier=tier; run.rt0=Date.now(); onModel(m, tier); step(tries||i?'Trying again, waiting for the answer':'Sent to the model, waiting for the answer');
+    const tc=noThink?{}:thinkCfg(m,think); if(tc.thinkingConfig) tc.thinkingConfig.includeThoughts=true;   // thought summaries arrive early and show that the model is alive
+    const body=build(m, tc);
+    const x=await gemStream(`${GEM}/models/${m}:streamGenerateContent?alt=sse`, { method:'POST', headers:{'Content-Type':'application/json','x-goog-api-key':k}, body }, lim(body), run, onText);
     if(run.off) throw new SpkStop();
     if(run.skip){ run.skip=false; if(x.status!==200){ next(); continue; } }
     if(x.status===200){
-      trackUsage(m,'audio',x.um,tier);
-      try{ const out=parseJSON(x.txt); out._provider='Gemini · '+m+' · '+tier; out._audio=true; return out; }
+      trackUsage(m,kind,x.um,tier);
+      try{ const out=parseJSON(x.txt); out._provider='Gemini · '+m+' · '+tier; return out; }
       catch(e){ last=`${m}: ${x.fin&&x.fin!=='STOP'?x.fin:'broken answer'}`; if(isFree && key) run.noFree=true; next(); continue; }
     }
     if(x.why==='slow'){ last=`${m} did not answer in time`; if(isFree){ freeBlock(m, Date.now()+10*60e3); if(key) run.noFree=true; } else if(++slowPaid>=2) break; next(); continue; }
     if(x.why==='net'){ last='network error'; if(++net>4) break;
-      if(run.hid || !navigator.onLine){ await runAwake(run); if(!navigator.onLine) break; await sleep(800); continue; }   // not the model's fault: same model again
+      if(run.hid || !navigator.onLine){ await runAwake(run, step, kind==='audio'?120e3:30e3); if(!navigator.onLine){ last='no connection'; break; } await sleep(800); continue; }   // not the model's fault: same model again
       if(tries++<1){ await sleep(1500); continue; } next(); continue; }
     const msg=x.body||'', c=x.status; last=c>=500?`Gemini is overloaded now (${m}, HTTP ${c})`:c===429?`The request limit is reached (${m})`:`${m}: HTTP ${c}`;
     if(c===400 && /thinking/i.test(msg) && !noThink){ noThink=true; continue; }
     if(c===401||c===403||(c===400&&/API key/i.test(msg))){ if(isFree){ freeFail(m,c,msg); next(); continue; } throw new SpkFatal('Gemini rejected the key. Check it in Settings.'); }
-    if(c===400 && /mime|audio|unsupported|invalid argument/i.test(msg) && !wavTried){ wavTried=true; spkStep('Converting the audio…'); try{ const w=await toWav(audio.blob); data64=await b64(w); mime='audio/wav'; continue; }catch(e){} }
+    if(c===400 && onBadAudio && /mime|audio|unsupported|invalid argument/i.test(msg)){ const f=onBadAudio; onBadAudio=null; try{ await f(); continue; }catch(e){} }
     if(isFree) freeFail(m,c,msg);
     const again=c===429 ? !isFree && !/per ?day|PerDay/i.test(msg) : c>=500 && (!isFree || !key);
     if(again && tries++<1){ await sleep(c===429?4000:2500); continue; }
     next();
   }
   throw new Error(last?last+'.':key?'No Gemini model is available now.':'The free quota is used up and no paid key is set.');
+}
+async function viaGemini(key, audio, P, run){
+  let data64=await b64(audio.blob), mime=audio.type||'audio/webm';
+  const out=await gemRun({ key, kind:'audio', think:'mid', run, step:spkStep,
+    build:(m,tc)=>JSON.stringify({ systemInstruction:{parts:[{text:P.sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mime,data:data64}},{text:P.user}]}],
+      generationConfig:{ responseMimeType:'application/json', temperature:0.3, maxOutputTokens:32768, ...tc } }),
+    lim:body=>({ first:Math.min(120e3,45e3+body.length/100), idle:30e3, total:240e3 }),   // first answer: 45 s plus upload time at 100 KB/s
+    onModel:(m,tier)=>{ run.model=`${m} · ${tier} key`; const el=$('#spkModel'); if(el) el.textContent=run.model; },
+    onText:txt=>spkStep(txt?'Writing: '+runPart(txt):'The model is listening and thinking'),
+    onBadAudio:async()=>{ spkStep('Converting the audio…'); const w=await toWav(audio.blob); data64=await b64(w); mime='audio/wav'; } });
+  out._audio=true; return out;
 }
 // ---- Fluency measured from the audio, not guessed by the model ----
 // Silent pause = 250 ms or more below an adaptive energy threshold (the usual cut-off in L2 fluency research, de Jong & Bosker 2013).
@@ -3382,43 +3394,32 @@ function thinkCfg(m, lvl){
   return {};
 }
 // Text-only JSON call to Gemini (model chosen per job, see section 13).
-async function aiJSON(P, { temp=0.5, max=8000, think='low', label='', kind='eval', freeOnly=false }={}){
+// stop = aiStop() of the screen that waits: its Stop button ends every call of that screen.
+const aiStop = () => ({ off:false, runs:[] });
+function aiHalt(s){ if(!s) return; s.off=true; s.runs.forEach(r=>{ r.off=true; r.ac?.abort(); }); }
+async function aiJSON(P, { temp=0.5, max=8000, think='low', label='', kind='eval', freeOnly=false, stop=null }={}){
   await ensureKeys();
-  if(freeOnly){ if(!freeKey()) throw new Error('no free key'); return gemText('', P, {temp,max,think,label,kind}); }
+  if(freeOnly){ if(!freeKey()) throw new Error('no free key'); return gemText('', P, {temp,max,think,label,kind,stop}); }
   const order=['gemini'];
   const errs=[];
   for(const p of order){
     for(let pass=0; pass<2; pass++){
       const key=aiKey(p); if(!key && !freeKey()) break;
-      try{ return await gemText(key,P,{temp,max,think,label,kind}); }
+      try{ return await gemText(key,P,{temp,max,think,label,kind,stop}); }
       catch(e){
         if(e instanceof SpkFatal && pass===0 && fromVault() && syncOn()){ await ensureKeys(true); continue; }   // key rotated in the vault
+        if(e instanceof SpkStop) throw e;
         errs.push(e.message); break; }
     }
   }
   throw new Error(errs.join(' | ') || 'No API key. Connect sync or add a key in Settings.');
 }
-async function gemText(key, P, { temp, max, think, label, kind }){
-  const models=pickModels(await gemModels(key||freeKey()), kind); let last='';
-  for(const m of models){
-    let noThink=false;
-    for(let attempt=0; attempt<3; attempt++){
-      coachStep(`${label}Gemini · ${m}${attempt?' · retry '+attempt:''}`);
-      let r;
-      try{ r=await gemFetch(m, JSON.stringify({ systemInstruction:{parts:[{text:P.sys}]}, contents:[{role:'user',parts:[{text:P.user}]}],
-          generationConfig:{ responseMimeType:'application/json', temperature:temp, maxOutputTokens:max, ...(noThink?{}:thinkCfg(m,think)) } }), key, kind); }
-      catch(e){ if(e instanceof SpkFatal) throw e; last='network'; await sleep(1200); continue; }
-      if(r.ok){ const j=await r.json(), c=j.candidates?.[0], txt=(c?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
-        trackUsage(m,kind,j.usageMetadata,r._tier);
-        try{ const out=parseJSON(txt); out._provider='Gemini · '+(r._model||m)+' · '+r._tier; return out; }catch(e){ last=`${m}: ${c?.finishReason||'bad JSON'}`; break; } }
-      const body=await r.text(); last=`${m}: HTTP ${r.status}`;
-      if(r.status===401||r.status===403) throw new SpkFatal('Gemini rejected the key.');
-      if(r.status===400 && /thinking/i.test(body) && !noThink){ noThink=true; attempt--; continue; }
-      if([429,500,502,503,504].includes(r.status)){ if(r.status===429 && /quota|per day|PerDay/i.test(body)) break; await sleep(r.status===429?3500:1500*(attempt+1)); continue; }
-      break;
-    }
-  }
-  throw new Error('Gemini: '+last);
+async function gemText(key, P, { temp, max, think, label, kind, stop }){
+  const run={ off:!!stop?.off }; stop?.runs.push(run); let who='';
+  return gemRun({ key, kind, think, run, step:t=>coachStep(who+(/^Sent/.test(t)?'':' · '+t.toLowerCase())),
+    build:(m,tc)=>JSON.stringify({ systemInstruction:{parts:[{text:P.sys}]}, contents:[{role:'user',parts:[{text:P.user}]}],
+      generationConfig:{ responseMimeType:'application/json', temperature:temp, maxOutputTokens:max+2048, ...tc } }),   // thinking counts as output: leave room so the answer is not cut off
+    lim:()=>({ first:25e3, idle:15e3, total:90e3 }), onModel:(m,tier)=>{ who=`${label}${m} · ${tier}`; } });
 }
 
 // ---------- 12. Context Drills (Mode 4): pushed written output with AI feedback ----------
@@ -3499,10 +3500,10 @@ function genApply(t, g){
   if(t.fmt==='translate'||t.fmt==='create'){ t.prompt=g.ru.trim(); }
   else { t.prompt=g.en.trim(); t.prompt_ru=CYR.test(g.ru||'')?g.ru:''; t.flaw_ru=g.flaw_ru||''; }
 }
-async function genTask(t, freeOnly=false){
+// A second request is only for an unusable task. Failed calls are already retried inside gemRun.
+async function genTask(t, freeOnly=false, stop=null){
   for(let k=0;k<2;k++){
-    try{ const g=await aiJSON(coachGenPrompt(t), { temp:k?0.6:0.9, max:1500, label:'Tasks · ', kind:'gen', freeOnly }); if(genOk(t,g)){ genApply(t,g); return true; } }
-    catch(e){ if(k) throw e; }
+    const g=await aiJSON(coachGenPrompt(t), { temp:k?0.6:0.9, max:1500, label:'Tasks · ', kind:'gen', freeOnly, stop }); if(genOk(t,g)){ genApply(t,g); return true; }
   }
   return false;
 }
@@ -3568,12 +3569,17 @@ function coachStart(){
     <p class="hint">Grades update review dates: A or B = Good, C = Hard, target avoided = back tomorrow. Using hints caps the credit at Hard. Rewrites never change the grade.</p>
   </div>`;
 }
+const STOP_BTN='<div class="row" style="justify-content:center"><button class="btn ghost small" data-act="aiStopNow">Stop</button></div>';
+actions.aiStopNow = () => {
+  if(st.view==='coach' && st.C?.stop){ const C=st.C; aiHalt(C.stop); if(C.phase==='gen'){ st.C={phase:'start'}; go('coach'); } }   // a stopped check returns to the answer by itself
+  else if(st.view==='fix' && st.F?.phase==='wait'){ const F=st.F; aiHalt(F.stop); if(F.lesson){ F.phase='lesson'; F.stop=null; } else st.F={phase:'start'}; go('fix'); }
+};
 function coachWait(){
   const C=st.C;
   return `<div class="stack" style="text-align:center;padding-top:30px">
     <div class="spk-orb"><span></span><span></span><span></span></div>
     <h2>${C.phase==='gen'?'Writing your tasks':'Checking your answer'}</h2>
-    <p class="muted" id="coachStep">${esc(C.step||'')}</p>
+    <p class="muted" id="coachStep">${esc(C.step||'')}</p>${STOP_BTN}
   </div>`;
 }
 const skelOf = t => stripBr(t).split(/\s+/).map(w=>w.replace(/[\p{L}\p{N}]/gu,(c,i)=>i===0?c:'·')).join(' ');
@@ -3670,14 +3676,14 @@ actions.coachGo = async () => {
 actions.coachAgain = () => { const C=st.C, items=C.tasks.filter(t=>!t.res||t.first==='C'||t.first==='D');
   coachStart2(C.fmt, items.map(t=>({ fmt:t.fmt, targets:t.targets, hints:0, tries:[] }))); };
 async function coachStart2(fmt, tasks){
-  st.C={ phase:'gen', fmt, tasks, i:0, at:Date.now(), step:'' }; go('coach');
+  const C=st.C={ phase:'gen', fmt, tasks, i:0, at:Date.now(), step:'', stop:aiStop() }; go('coach');
   try{
-    const res=await Promise.allSettled(tasks.map(genTask));
+    const res=await Promise.allSettled(tasks.map(t=>genTask(t,false,C.stop))); if(st.C!==C) return;
     if(res.every(r=>r.status==='rejected')) throw new Error(res[0].reason?.message||'no response');
     if(res.every(r=>r.status!=='fulfilled'||!r.value)) throw new Error('the model returned no usable tasks');
     tasks.forEach((t,i)=>{ if(res[i].status!=='fulfilled'||!res[i].value){ t.fmt='create'; t.prompt=''; } });   // a failed item still trains the target
-    st.C.phase='task';
-  }catch(e){ toast('Could not create tasks: '+e.message.slice(0,180)); st.C={phase:'start'}; }
+    C.phase='task';
+  }catch(e){ if(st.C!==C) return; toast('Could not create tasks: '+e.message.slice(0,180)); st.C={phase:'start'}; }
   if(st.view==='coach') go('coach');
 }
 actions.coachHint = () => { const C=st.C, t=C.tasks[C.i]; C.draft=$('#cAns')?.value||''; t.hints=Math.min(2,t.hints+1); render(); $('#cAns')?.focus(); };
@@ -3690,9 +3696,9 @@ actions.coachCheck = async () => {
   const C=st.C, t=C.tasks[C.i], el=$('#cAns'), ans=(el?.value||'').trim();
   if(ans.split(/\s+/).length<3) return toast('Write at least a short sentence.');
   dictStop(); const retry=t.tries.length>0; t.tries.push(ans); C.draft=ans;
-  const back=C.phase; C.phase='check'; C.step=''; go('coach');
+  const back=C.phase; C.phase='check'; C.step=''; C.stop=aiStop(); go('coach');
   try{
-    const r=await aiJSON(coachEvalPrompt(t, ans, retry), { temp:0.2, max:3000, label:'Check · ', kind:'eval' });
+    const r=await aiJSON(coachEvalPrompt(t, ans, retry), { temp:0.2, max:3000, label:'Check · ', kind:'eval', stop:C.stop }); if(st.C!==C) return;
     r.grade=String(r.grade||'C').trim().toUpperCase()[0]; if(!GR[r.grade]) r.grade='C';
     const ids=t.targets.map(i=>i.deck+':'+i.id);
     r.targets=ids.map(id=>{ const x=(r.targets||[]).find(y=>String(y.id)===id) || (r.targets||[]).find(y=>norm(String(y.id))===norm(id)) || {status:'avoided'}; return { ...x, id, status:['used','error','avoided'].includes(x.status)?x.status:'avoided' }; });
@@ -3700,7 +3706,7 @@ actions.coachCheck = async () => {
     t.res=r; if(!retry){ t.first=r.grade; coachSRS(t); markActive(); }
     C.phase='fb'; C.retry=false; C.draft='';
     if(cfg.autoSpeak && r.native && (r.grade==='C'||r.grade==='D')) speak(r.native);
-  }catch(e){ t.tries.pop(); C.phase=retry?'fb':back; C.retry=retry; toast('Check failed: '+e.message.slice(0,180)); }
+  }catch(e){ t.tries.pop(); C.phase=retry?'fb':back; C.retry=retry; if(st.C!==C) return; if(!(e instanceof SpkStop)) toast('Check failed: '+e.message.slice(0,180)+' Your answer is kept.'); }
   if(st.view==='coach') go('coach');
 };
 function coachSRS(t){
@@ -3725,7 +3731,7 @@ actions.coachTok = d => {
 };
 function coachBack(){
   const ph=st.C?.phase;
-  if(ph==='gen'||ph==='check') return toast('One moment, the coach is working.');
+  if(ph==='gen'||ph==='check') return actions.aiStopNow();
   if(ph==='task'||ph==='fb'){ if(st.C.tasks.some(t=>t.res)) return coachFinish(); if(!confirm('Leave this session?')) return; }
   if(ph&&ph!=='start'){ st.C={phase:'start'}; return go('coach'); }
   go('home');
@@ -4040,7 +4046,7 @@ function fixStart(){
     <p class="hint">Every mistake from Speak and Drills is saved to the "Errors" tab of vocabulary_v2 (one row per mistake), so you can also filter or pivot it there.</p>
   </div>`;
 }
-function fixWait(){ return `<div class="stack" style="text-align:center;padding-top:30px"><div class="spk-orb"><span></span><span></span><span></span></div><h2>${esc(st.F.wait||'Preparing')}</h2><p class="muted" id="coachStep">${esc(st.F.step||'')}</p></div>`; }
+function fixWait(){ return `<div class="stack" style="text-align:center;padding-top:30px"><div class="spk-orb"><span></span><span></span><span></span></div><h2>${esc(st.F.wait||'Preparing')}</h2><p class="muted" id="coachStep">${esc(st.F.step||'')}</p>${STOP_BTN}</div>`; }
 function lessonBody(ls, compact){
   return `${compact?'':`<div class="note"><b>В чём ошибка</b>${esc(ls.why_ru||'')}</div>`}
     <div><div class="eyebrow" style="margin-bottom:6px">Правило</div><ul class="f-rule">${(ls.rule_ru||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
@@ -4218,17 +4224,17 @@ actions.fixGo = async d => {
   { const T=LS.get(FIX_TRIED,{}); T[d.c]=Date.now(); LS.set(FIX_TRIED,T); }
   const g=fixGroups().find(x=>x.id===d.c); if(!g || !g.ready) return;
   const rows=g.bank?g.rows:g.rows.slice(0,15), cache=LS.get(ERR.lessons,{}), c=cache[d.c];
-  st.F={ phase:'wait', wait:'Writing your lesson', code:d.c, cat:g.code, rows };
-  await bankLoad(); const bk=BANK?.[d.c];
+  const F=st.F={ phase:'wait', wait:'Writing your lesson', code:d.c, cat:g.code, rows, stop:aiStop() };
+  await bankLoad(); if(st.F!==F) return; const bk=BANK?.[d.c];
   if(bk && !d.fresh){ st.F.lesson=bk.lesson; st.F.fromBank=bk.updated||true; st.F.phase='lesson'; return go('fix'); }
   if(c && Date.now()-c.at<30*DAY && g.n-c.n<5 && !d.fresh){ st.F.lesson=c.lesson; st.F.phase='lesson'; return go('fix'); }
   go('fix');
-  try{ const ls=await aiJSON(fixLessonPrompt(g.code, rows), { temp:0.3, max:2500, label:'Lesson · ', kind:'eval' });
+  try{ const ls=await aiJSON(fixLessonPrompt(g.code, rows), { temp:0.3, max:2500, label:'Lesson · ', kind:'eval', stop:F.stop }); if(st.F!==F) return;
     ['rule_ru','pairs','keys'].forEach(k=>{ if(!Array.isArray(ls[k])) ls[k]=[]; });
     if(!ls.title_ru || !ls.rule_ru.length) throw new Error('empty lesson');
     cache[d.c]={ at:Date.now(), n:g.n, lesson:ls }; LS.set(ERR.lessons, cache);
     st.F.lesson=ls; st.F.phase='lesson'; }
-  catch(e){ toast('Could not write the lesson: '+e.message.slice(0,160)); st.F={phase:'start'}; }
+  catch(e){ if(st.F!==F) return; toast('Could not write the lesson: '+e.message.slice(0,160)); st.F={phase:'start'}; }
   if(st.view==='fix') go('fix');
 };
 actions.fixRelesson = () => actions.fixGo({ c:st.F.code, fresh:true });
@@ -4237,14 +4243,14 @@ actions.fixMore = () => actions.fixTasks();
 actions.fixTasks = async () => {
   const F=st.F;
   if(F.fromBank){ const bt=bankPick(F.code); if(bt){ Object.assign(F,{ tasks:bt.map(bankTask), i:0, phase:'task', draft:'', showRule:false, at:Date.now() }); return go('fix'); } }
-  F.phase='wait'; F.wait='Writing 8 tasks'; F.step=''; go('fix');
-  try{ const out=await aiJSON(fixTasksPrompt(F.lesson), { temp:0.7, max:4000, label:'Tasks · ', kind:'eval' });
+  const stop=F.stop=aiStop(); F.phase='wait'; F.wait='Writing 8 tasks'; F.step=''; go('fix');
+  try{ const out=await aiJSON(fixTasksPrompt(F.lesson), { temp:0.7, max:4000, label:'Tasks · ', kind:'eval', stop }); if(st.F!==F || stop.off) return;
     const tasks=(out.tasks||[]).map(t=>({ ...t, type:String(t.type||'').toLowerCase(), q:String(t.q||''), answers:(Array.isArray(t.answers)?t.answers:[t.answers]).filter(a=>a!=null).map(String), options:Array.isArray(t.options)?t.options.map(String):[], answer:+t.answer||0 }))
       .filter(t=>FTYPE[t.type] && t.q && (t.type==='choose' ? t.options.length>=2 && t.answer<t.options.length : t.answers.length))
       .filter(t=>t.type!=='gap' || /_{2,}/.test(t.q));
     if(tasks.length<4) throw new Error('too few usable tasks');
     Object.assign(F, { tasks, i:0, phase:'task', draft:'', showRule:false, at:Date.now() }); }
-  catch(e){ toast('Could not write tasks: '+e.message.slice(0,160)); F.phase='lesson'; }
+  catch(e){ if(st.F!==F || stop.off) return; toast('Could not write tasks: '+e.message.slice(0,160)); F.phase='lesson'; }
   if(st.view==='fix') go('fix');
 };
 actions.fixCat = d => { LS.set('bet3.fixcat', d.c); render(); };
@@ -4285,7 +4291,7 @@ function fixFinish(){
 }
 function fixBack(){
   const ph=st.F?.phase;
-  if(ph==='wait') return toast('One moment, the coach is working.');
+  if(ph==='wait') return actions.aiStopNow();
   if(ph==='task'){ if(!confirm('Leave this set?')) return; if(st.F.mix) st.F={phase:'start'}; else st.F.phase='lesson'; return go('fix'); }
   if(ph==='lesson'||ph==='sum'){ st.F={phase:'start'}; return go('fix'); }
   go('home');
