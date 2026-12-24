@@ -534,7 +534,10 @@ input.spk-in.spk-topic{font-family:inherit;font-size:.95rem}
 .c-ask{display:grid;gap:8px}
 .c-in{position:relative}.c-in textarea{font-family:var(--serif);font-size:1.08rem;padding-right:56px}
 .c-mic{position:absolute;right:8px;bottom:10px;width:40px;height:40px;border-radius:50%;border:0;background:var(--surface-2);color:var(--fg);display:flex;align-items:center;justify-content:center}
-.c-mic svg{width:20px;height:20px}.c-mic.on{background:var(--primary);color:var(--primary-ink);animation:spkBreath 1.6s ease-in-out infinite}
+.c-mic svg{width:20px;height:20px}.c-mic.wait svg,.vx-say.wait svg{display:none}.c-mic.wait::after,.vx-say.wait::before{content:'';width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--primary);border-radius:50%;animation:sp .9s linear infinite}
+.vx-in{position:relative}.vx-in>input,.vx-in>textarea{padding-right:56px!important}.vx-in>input~.c-mic{top:50%;bottom:auto;margin-top:-20px}
+.vx-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.vx-say{display:inline-flex;align-items:center;gap:8px}.vx-say svg{width:18px;height:18px}.vx-say.on{background:var(--primary);color:var(--primary-ink)}
+.c-mic.on{background:var(--primary);color:var(--primary-ink);animation:spkBreath 1.6s ease-in-out infinite}
 .c-fb{display:grid;gap:12px;border-top:3px solid var(--line);animation:enter .25s var(--ease)}
 .c-fb.ok{border-top-color:var(--ok)}.c-fb.warn{border-top-color:var(--warn)}.c-fb.bad{border-top-color:var(--bad)}
 .c-grade{width:48px;height:48px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-weight:700;font-size:1.6rem}
@@ -2685,14 +2688,14 @@ async function gemStream(url, init, lim, run, onText){
 // Back on screen and online again (a locked phone cuts the request). Gives up after offMax ms offline.
 async function runAwake(run, step, offMax){ let off=0; while(!run.off && (document.hidden || !navigator.onLine)){ if(!document.hidden) off+=500; if(off>offMax) return; step(navigator.onLine?'Paused while the app is in the background':'No connection, waiting…'); await sleep(500); } }
 // ---- One retry policy for speech analysis, Drills and Fix My Errors ----
-// free: up to 2 models, then paid: up to 3. A free call that hangs or returns a broken answer sends the run to the paid key,
+// free: up to 2 models, then paid: up to 3 (the other way round for PAID_FIRST kinds, where you wait with the microphone in hand). A free call that hangs or returns a broken answer sends the run to the paid key,
 // a silent model is not asked again, two silent paid models end the run, a busy paid model (5xx, 429 per minute) gets one more try.
 // o = { key, kind, think, build(m, extra)->body, lim(body), run, step(text), onModel(m, tier), onText(txt), onBadAudio() }
 async function gemRun({ key, kind, think, build, lim, run, step, onModel=()=>{}, onText=()=>{}, onBadAudio=null }){
   const models=pickModels(await gemModels(key||freeKey()), kind), fk=freeKey(); run.hasPaid=!!key;
   // checking jobs start with the newest full Flash on the free key: quality costs nothing there
   const free = fk && fk!==key ? [...new Set([UP_KINDS.includes(kind)?freeBest():'',...models].filter(Boolean))].slice(0, key?2:4) : [];
-  const routes=[...free.map(m=>({ m, tier:'free', k:fk })), ...(key?models.slice(0,3):[]).map(m=>({ m, tier:'paid', k:key }))];
+  const F=free.map(m=>({ m, tier:'free', k:fk })), Pd=(key?models.slice(0,3):[]).map(m=>({ m, tier:'paid', k:key })), routes=PAID_FIRST.includes(kind)?[...Pd,...F]:[...F,...Pd];
   let noThink=false, i=0, tries=0, net=0, slowPaid=0, last='';
   const next=()=>{ i++; tries=0; };
   while(i<routes.length){
@@ -3609,7 +3612,7 @@ function coachTask(){
       ${coachTargets(t, f)}
       ${f?'':`<div class="c-ask"><label class="eyebrow" for="cAns">${ask}</label>
         <div class="c-in"><textarea id="cAns" rows="4" autocomplete="off" autocapitalize="sentences" spellcheck="false" placeholder="${t.fmt==='scenario'?'Your reply…':'Your sentence…'}">${esc(C.draft||'')}</textarea>
-        ${dictOk()?`<button class="c-mic ${C.dict?'on':''}" data-act="coachDict" aria-label="Dictate">${ICON_MIC}</button>`:''}</div>
+        </div>
         <div class="actions">${t.hints<2?`<button class="btn ghost" data-act="coachHint" style="flex:0 0 auto">Hint ${t.hints+1}/2</button>`:''}<button class="btn ghost" data-act="coachSkip" style="flex:0 0 auto">Skip</button><button class="btn" data-act="coachCheck">Check</button></div>
         <p class="hint" style="margin:0">${t.fmt==='translate'?'Hint 1 shows the first letters, hint 2 the expression.':'Hint 1 explains the expression, hint 2 shows an example.'} Ctrl + Enter checks.</p></div>`}
     </div>
@@ -3634,7 +3637,7 @@ function coachFeedback(t, last){
     ${(r.rules||[]).map(x=>`<div class="note"><b><span class="c-code">${esc(x.code||'')}</span> ${esc(CODE_RU[x.code]||'')}</b>${esc(x.rule)}</div>`).join('')}
     ${r.praise?`<div class="spk-win" style="margin:0"><b>Сильная сторона</b><div class="muted" style="font-size:.9rem;margin-top:2px">${esc(r.praise)}</div></div>`:''}
     ${t.tries.length>1?`<div class="hint" style="margin:0">Attempt ${t.tries.length}. The grade for review dates comes from your first attempt.</div>`:''}
-    ${C.retry?`<div class="c-in"><textarea id="cAns" rows="3" spellcheck="false" placeholder="Rewrite using the feedback…">${esc(C.draft||'')}</textarea>${dictOk()?`<button class="c-mic ${C.dict?'on':''}" data-act="coachDict" aria-label="Dictate">${ICON_MIC}</button>`:''}</div>
+    ${C.retry?`<div class="c-in"><textarea id="cAns" rows="3" spellcheck="false" placeholder="Rewrite using the feedback…">${esc(C.draft||'')}</textarea></div>
       <div class="actions"><button class="btn ghost" data-act="coachRetryOff" style="flex:0 0 auto">Cancel</button><button class="btn" data-act="coachCheck">Check rewrite</button></div>`
     :`<div class="actions">${t.tries.length<3&&r.grade!=='A'?'<button class="btn ghost" data-act="coachRetry" style="flex:0 0 auto">Rewrite</button>':''}<button class="btn" data-act="coachNext">${last?'See summary':'Next'}</button></div>`}
   </div>`;
@@ -3737,22 +3740,9 @@ function coachBack(){
   go('home');
 }
 
-// ---- 12e. Dictation (Web Speech API): speak the answer, then edit. Recognisers auto-correct, so the coach still sees clean text. ----
+// ---- 12e. Voice answers: see section 21 (one microphone for every typed exercise). The browser recogniser is only the fallback without a key or a network.
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-const dictOk = () => !!SR;
-let dictRec=null;
-function dictStop(){ try{ dictRec?.stop(); }catch(e){} dictRec=null; if(st.C) st.C.dict=false; document.querySelectorAll('.c-mic').forEach(b=>b.classList.remove('on')); }
-actions.coachDict = () => {
-  if(dictRec) return dictStop();
-  const ta=$('#cAns'); if(!ta) return;
-  const r=new SR(); r.lang=cfg.ygAccent==='uk'?'en-GB':'en-US'; r.interimResults=true; r.continuous=true;
-  const base=ta.value.trim(); let fin='';
-  r.onresult=e=>{ let tmp=''; for(let i=e.resultIndex;i<e.results.length;i++){ const x=e.results[i]; if(x.isFinal) fin+=x[0].transcript+' '; else tmp+=x[0].transcript; }
-    const el=$('#cAns'); if(el){ el.value=(base?base+' ':'')+(fin+tmp).replace(/\s+/g,' ').trim(); st.C.draft=el.value; } };
-  r.onerror=e=>{ if(e.error==='not-allowed') toast('Microphone access was blocked.'); dictStop(); };
-  r.onend=()=>{ if(dictRec===r) dictStop(); };
-  try{ r.start(); dictRec=r; st.C.dict=true; document.querySelectorAll('.c-mic').forEach(b=>b.classList.add('on')); buzz(20); }catch(e){ toast('Dictation is not available here.'); }
-};
+function dictStop(){ micStop(); }
 
 // ---- 12f. One-tap setup for a new device: the sync link carries URL + token, keys then come from the vault ----
 function setupLink(){ return location.origin+location.pathname+'#setup='+btoa(unescape(encodeURIComponent(JSON.stringify({u:cfg.syncUrl,t:cfg.syncToken})))); }
@@ -4324,15 +4314,15 @@ const halfPt = x => x.hint||x.tr ? .5 : 1;
 const pctOf = (p,n) => n ? Math.round(p/n*100) : 0;
 // One dictation helper for every box with a microphone next to it
 let micRec=null;
-function micStop(){ try{ micRec?.stop(); }catch(e){} micRec=null; document.querySelectorAll('.c-mic').forEach(b=>b.classList.remove('on')); }
+function micStop(){ try{ micRec?.stop(); }catch(e){} micRec=null; vxDrop(); }
 function micTo(sel, onText){
   if(micRec) return micStop(); const ta=$(sel); if(!ta||!SR) return; speechSynthesis?.cancel();
   const r=new SR(); r.lang=cfg.ygAccent==='uk'?'en-GB':'en-US'; r.interimResults=true; r.continuous=true; const base=ta.value.trim(); let fin='';
   r.onresult=e=>{ let tmp=''; for(let i=e.resultIndex;i<e.results.length;i++){ const x=e.results[i]; if(x.isFinal) fin+=x[0].transcript+' '; else tmp+=x[0].transcript; }
-    const el=$(sel); if(el){ el.value=(base?base+' ':'')+(fin+tmp).replace(/\s+/g,' ').trim(); onText?.(el.value); } };
+    const el=$(sel); if(el) onText((base?base+' ':'')+(fin+tmp).replace(/\s+/g,' ').trim()); };
   r.onerror=e=>{ if(e.error==='not-allowed') toast('Microphone access was blocked.'); micStop(); };
   r.onend=()=>{ if(micRec===r) micStop(); };
-  try{ r.start(); micRec=r; document.querySelectorAll('.c-mic').forEach(b=>b.classList.add('on')); buzz(20); }catch(e){ toast('Dictation is not available here.'); } }
+  try{ r.start(); micRec=r; vxPaint(); buzz(20); }catch(e){ toast('Dictation is not available here.'); } }
 // Is a phrase inside a longer answer? A misspelled word is fine, a wrong preposition is not.
 function phraseIn(phrase, text){ const p=norm(phrase), t=norm(text), n=p.split(' ').length, w=t.split(' '); if(!p||!t) return false; if((' '+t+' ').includes(' '+p+' ')) return true;
   for(let k=Math.max(1,n-1);k<=n+1;k++) for(let i=0;i+k<=w.length;i++) if(check1(w.slice(i,i+k).join(' '),p)!=='wrong') return true; return false; }
@@ -4665,10 +4655,10 @@ fixLesson = function(){
         :`<div class="note ${L.miss?'':''}"><b>${L.miss?`Done · ${L.miss} wrong tap${L.miss===1?'':'s'}`:'Done · no mistakes'}</b>Послушайте текст целиком и прочитайте его вслух. ${audioBtn(L.parts.join(''))}</div>`}`;
   } else if(step==='say'){
     body=`${eb('Say it aloud · listen, then record yourself')}
-      ${L.say.map((s,i)=>`<div class="f-sayx"><div class="row" style="gap:10px;flex-wrap:nowrap;justify-content:space-between;align-items:center"><span class="serif">${esc(s.t)}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${audioBtn(s.t)}${SR?`<button class="audio f-rec ${L.rec===i?'on':''}" data-act="lsSay" data-n="${i}" aria-label="Record">${ICON_MIC}</button>`:''}</span></div>
-        ${s.score!==null?`<div class="muted" style="font-size:.88rem"><b style="color:var(--${s.score>=80?'ok':'warn'})">${s.score}%</b> · heard: ${esc(s.heard||'nothing')}</div>`:L.rec===i?'<div class="muted" style="font-size:.88rem">Listening…</div>':''}
-        ${!SR&&!s.self?`<button class="btn ghost small" data-act="lsSelf" data-n="${i}" style="justify-self:start">I said it aloud</button>`:''}</div>`).join('')}
-      ${SR?'<p class="hint" style="margin:0">The score shows how many words the recogniser caught. 80% or more counts as clear.</p>':'<p class="hint" style="margin:0">Speech recognition is not available in this browser, so mark each line yourself.</p>'}`;
+      ${L.say.map((s,i)=>`<div class="f-sayx"><div class="row" style="gap:10px;flex-wrap:nowrap;justify-content:space-between;align-items:center"><span class="serif">${esc(s.t)}</span><span class="row" style="gap:6px;flex-wrap:nowrap">${audioBtn(s.t)}${vxCan()?`<button class="audio f-rec ${L.rec===i?'on':''}" data-act="lsSay" data-n="${i}" aria-label="Record">${ICON_MIC}</button>`:''}</span></div>
+        ${s.score!==null?`<div class="muted" style="font-size:.88rem"><b style="color:var(--${s.score>=80?'ok':'warn'})">${s.score}%</b> · heard: ${esc(s.heard||'nothing')}</div>`:L.rec===i?`<div class="muted" style="font-size:.88rem">${VX.st==='wait'?'Checking what you said…':'Listening… tap the mic again when done'}</div>`:''}
+        ${!vxCan()&&!s.self?`<button class="btn ghost small" data-act="lsSelf" data-n="${i}" style="justify-self:start">I said it aloud</button>`:''}</div>`).join('')}
+      ${vxCan()?'<p class="hint" style="margin:0">The score shows how many words the recogniser caught. 80% or more counts as clear.</p>':'<p class="hint" style="margin:0">Speech recognition is not available in this browser, so mark each line yourself.</p>'}`;
     ready=L.say.every(s=>s.score!==null||s.self);
   } else {
     const mine=F.rows.filter(r=>r.wrong&&r.fix);
@@ -4690,7 +4680,7 @@ fixLesson = function(){
   </div>`;
 };
 let lsRec=null;
-const lsStopRec = () => { try{ lsRec?.abort(); }catch(e){} lsRec=null; if(st.F?.L) st.F.L.rec=undefined; };
+const lsStopRec = () => { vxDrop(); try{ lsRec?.abort(); }catch(e){} lsRec=null; if(st.F?.L) st.F.L.rec=undefined; };
 actions.lsNext = () => { lsStopRec(); const L=st.F.L; if(L.i<L.steps.length-1) L.i++; go('fix'); };
 actions.lsPrev = () => { lsStopRec(); const L=st.F.L; if(L.i>0) L.i--; go('fix'); };
 actions.lsMode = () => { lsStopRec(); st.F.lmode=st.F.lmode==='all'?'':'all'; go('fix'); };
@@ -4702,7 +4692,11 @@ actions.lsFill = d => { const L=st.F.L, b=L.bank[+d.n], cur=L.blanks.find(i=>L.f
   else { L.miss++; L.bad=+d.n; buzz([30,40,30]); }
   render(); };
 actions.lsSelf = d => { st.F.L.say[+d.n].self=true; render(); };
-actions.lsSay = d => { const L=st.F.L, i=+d.n, s=L.say[i]; if(!SR) return; if(lsRec){ const same=L.rec===i; lsStopRec(); render(); if(same) return; }
+actions.lsSay = d => { const L=st.F.L, i=+d.n, s=L.say[i];
+  if(vxOn()){ if(L.rec===i && VX.st) return vxGo(VX.id); if(VX.st) vxDrop(); L.rec=i; s.score=null;
+    const show=()=>{ if(st.view==='fix' && st.F?.phase==='lesson') render(); };
+    return vxGo('ls'+i, 20, async(blob,run)=>{ const h=await vxHear(blob,{},run); s.heard=h; s.score=sayScore(s.t,h); buzz(s.score>=80?15:[30,40,30]); }, ()=>{ if(!VX.st && L.rec===i) L.rec=undefined; show(); }); }
+  if(!SR) return; if(lsRec){ const same=L.rec===i; lsStopRec(); render(); if(same) return; }
   speechSynthesis?.cancel(); const r=new SR(); r.lang=cfg.ygAccent==='uk'?'en-GB':'en-US'; r.interimResults=false; r.maxAlternatives=3;
   r.onresult=e=>{ const alts=[...e.results[0]].map(a=>a.transcript), best=alts.map(a=>[sayScore(s.t,a),a]).sort((a,b)=>b[0]-a[0])[0]; s.score=best[0]; s.heard=best[1]; buzz(s.score>=80?15:[30,40,30]); };
   r.onerror=e=>{ if(e.error==='not-allowed') toast('Microphone access was blocked.'); else if(e.error==='no-speech'){ s.score=0; s.heard=''; } };
@@ -4864,7 +4858,7 @@ function rpRecall(){ const R=st.R, i=R.i, lines=R.rp.lines; let out='';
       ${R.res.list.map(x=>`<div class="spk-t ${x.ok?'ok':'bad'}"><div class="spk-ti">${x.ok?'✓':'×'}</div><div class="meta"><span class="serif">${esc(x.s)}</span></div></div>`).join('')}</div>`:'';
   return `<div class="stack">${rpHead(R)}<div class="t-chat">${out}${R.pop&&R.pop.i===i?rpPopHtml(R,i):''}</div>
     ${R.res?'':`<div class="note"><b>Your line, say it in English</b>${esc(L.ru||'')}${R.rh?`<div class="serif" style="margin-top:6px">${L.t.filter(q=>typeof q!=='string').map(q=>esc(rpHintOf(q.t))).join(' · ')}</div>`:''}</div>`}
-    ${R.res?'':`<div class="c-in"><textarea id="rAns" rows="3" spellcheck="false" autocomplete="off" placeholder="${SR?'Tap the mic and say it, or type':'Type your line'}">${esc(R.draft||'')}</textarea>${SR?`<button class="c-mic ${R.dict?'on':''}" data-act="rpDict" aria-label="Dictate">${ICON_MIC}</button>`:''}</div>`}
+    ${R.res?'':`<div class="c-in"><textarea id="rAns" rows="3" spellcheck="false" autocomplete="off" placeholder="${vxCan()?'Tap the mic and say it, or type':'Type your line'}">${esc(R.draft||'')}</textarea></div>`}
     ${res}
     <div class="actions">${R.res?`<button class="btn" data-act="rpRecNext">${rpYs(R).indexOf(i)===rpYs(R).length-1?'Finish':'Continue'}</button>`
       :`<button class="btn ghost" data-act="rpGiveUp" style="flex:0 0 auto">Show line</button>${R.rh?'':'<button class="btn ghost" data-act="rpRecHint" style="flex:0 0 auto">Hint</button>'}<button class="btn" data-act="rpRecCheck">Check</button>`}</div>
@@ -4909,7 +4903,6 @@ actions.rpHint = () => { const R=st.R; R.gv=[...document.querySelectorAll('.rp-g
 actions.rpRecHint = () => { const R=st.R; R.draft=$('#rAns')?.value||R.draft||''; R.rh=true; render(); };
 actions.rpShow = () => { const R=st.R, L=rpLine(R,R.i), segs=L.t.filter(s=>typeof s!=='string'); R.gv=segs.map(()=>''); R.gres=segs.map(()=>false); R.ft=(R.ft||0)+segs.length; R.chk=true; render(); };
 actions.rpFillNext = () => { const R=st.R, ys=rpYs(R), n=ys.indexOf(R.i); R.chk=false; R.tr=0; R.hint=false; R.typo=false; R.gv=[]; if(n>=ys.length-1){ return actions.rpPass({v:'recall'}); } R.i=ys[n+1]; render(); };
-actions.rpDict = () => micTo('#rAns', v=>{ if(st.R) st.R.draft=v; });
 function rpScore(R, answer, i){ const L=rpLine(R,i), segs=L.t.filter(s=>typeof s!=='string'), a=String(answer||'');
   const list=segs.map(s=>({ s:rpSegs(R,i).find(x=>x.seg===s).s, ru:rpItem(s.id)?.ru||'', ok:!!a && rpVariants(s).some(v=>phraseIn(v,a)) }));
   return { list, hits:list.filter(x=>x.ok).length, tot:list.length, score:sayScore(rpPlain(R,i), answer||'') }; }
@@ -5066,10 +5059,9 @@ function edRecall(){ const E=st.E, T=edT(), idx=E.rl[E.ri], L=T.dialogue[idx], p
     ${E.rs?`${E.rv?`<div class="note ${E.rv.ok?'':'warn-note'}"><b>${E.rv.ok?'Got it':'Not yet'}${E.rv.miss.length?' · missing: '+esc(E.rv.miss.join(', ')):''}</b><span class="serif">${esc(E.rv.v)}</span></div>`:''}
       <div class="t-msg me"><div>${engMark(L.t)}</div>${audioBtn(engPlain(L.t))}</div>
       <div class="grades" style="grid-template-columns:1fr 1fr"><button class="grade again ${E.rv&&!E.rv.ok?'c4-sug':''}" data-act="edRecall" data-v="0">Not yet</button><button class="grade easy ${E.rv?.ok?'c4-sug':''}" data-act="edRecall" data-v="1">Got it</button></div>`
-     :`<div class="c-in"><textarea id="edAns" rows="2" spellcheck="false" autocomplete="off" placeholder="${SR?'Tap the mic and say it, or type':'Say it aloud, then type it'}">${esc(E.rd||'')}</textarea>${SR?`<button class="c-mic" data-act="edDict" aria-label="Dictate">${ICON_MIC}</button>`:''}</div>
+     :`<div class="c-in"><textarea id="edAns" rows="2" spellcheck="false" autocomplete="off" placeholder="${vxCan()?'Tap the mic and say it, or type':'Say it aloud, then type it'}">${esc(E.rd||'')}</textarea></div>
       <div class="actions"><button class="btn ghost" data-act="edShow" style="flex:0 0 auto">Show the line</button><button class="btn" data-act="edRecCheck">Check</button></div>`}</div>`; }
 // Recall is checked by the app: every collocation of the line is there and most of the other words too. The learner has the last word.
-actions.edDict = () => micTo('#edAns', v=>{ if(st.E) st.E.rd=v; });
 actions.edRecCheck = () => { const E=st.E, L=edT().dialogue[E.rl[E.ri]], v=($('#edAns')?.value||'').trim(); if(!v) return toast('Say or type the line first.'); micStop();
   const miss=engTargets(L.t).filter(t=>!phraseIn(edNorm(t),edNorm(v))), sc=sayScore(engPlain(L.t),v); E.rv={ v, miss, ok:!miss.length && sc>=60 }; E.rs=true; buzz(E.rv.ok?15:[30,40,30]); render(); };
 
@@ -5803,6 +5795,99 @@ actions.c4goal = d => { cfg.c4goal=+d.v; touchCfg(); render(); };
       <p class="hint" style="margin:6px 0 0">New and missed cards come back in the same session (1 min, then 10 min). After that FSRS sets each interval so you still remember the card with this probability. Higher = more reviews. Chunks start with recognition (EN → RU); typing or saying them (RU → EN) opens once recognition holds for ${C4.prodUnlock}+ days. Voice answers are checked by Gemini Flash-Lite (a fraction of a cent each).</p></div>`;
     return _set().replace(/<div><div class="eyebrow" style="margin-bottom:6px">Days until next review<\/div>[\s\S]*?Default 3 · 10 · 20 · 40<\/button><\/div>/, block)
       .replace('<h3>Scheduler</h3>','<h3>Scheduler · Everyday English</h3>'); }; }
+
+// ---------- 21. Voice answers: one microphone for every typed exercise ----------
+// Tap, say it, tap again: Gemini Flash-Lite writes down what was said and the text lands in the field. Nothing is checked or sent on:
+// you see the text, can edit it, and tap Check yourself. Gaps are filled from the missing words or from the whole sentence read aloud.
+// The model is told not to correct anything and never gets the answer key. Kind "chk": paid Flash-Lite first, the free key as the fallback.
+// Left out on purpose: grammar items graded on punctuation, search, settings.
+const VX = { st:'', id:'', sig:'', tok:0, mr:null, stream:null, timer:null, run:null, paint:null };   // st: '' | 'ask' | 'rec' | 'wait'
+const vxOn = () => !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder && navigator.onLine && aiKeysOk());
+const vxCan = () => vxOn() || !!SR;
+const vxSig = () => { const { S, C, F, R, E, G, K:Q }=st; return JSON.stringify([st.view, S?.i, S?.step, S?.kind, C?.at, C?.i, C?.phase, F?.at, F?.i, F?.phase, F?.diag?.i, F?.L?.i, R?.phase, R?.i, E?.phase, E?.fi, E?.ri, E?.c?.i, G?.phase, G?.i, Q?.at, Q?.phase]); };
+function vxCtx(box, sel){ if(!box) return ''; const c=box.cloneNode(true); c.querySelectorAll('button,.muted,.rp-ru').forEach(x=>x.remove()); let n=0;
+  c.querySelectorAll(sel).forEach(x=>x.replaceWith(` [${++n}] `)); return c.textContent.replace(/\s+/g,' ').trim(); }
+// [selector, options for the element on screen, or null for no microphone]
+const VX_SPECS = [
+  ['#typeForm #ans', () => ({ max:st.S?.step==='sentence'?25:12 })],
+  ['#cAns', () => ({ max:60, append:true })],
+  ['#fAns', () => { const t=st.F.tasks[st.F.i]; return t.type==='gap' ? { max:25, gaps:1, ctx:vxCtx($('.f-q'),'.f-gap'), dash:gapDash(t) } : { max:30 }; }],
+  ['#dAns', () => ({ max:30 })], ['#rAns', () => ({ max:40 })], ['#edAns', () => ({ max:30 })],
+  ['#grFix', () => { const it=st.G.items[st.G.i]; return it.exact ? null : { max:30, words:/in words/i.test(it.exh||'') }; }],
+  ['#spkTopic', () => ({ max:15, any:true })], ['#dTopic', () => ({ max:15, any:true })],
+  ['.rp-gap', el => ({ max:30, gaps:2, ctx:vxCtx(el.closest('.t-msg')||el.parentElement,'.rp-gap') })],
+  ['.ed-in', el => ({ max:30, gaps:2, ctx:vxCtx(el.parentElement,'.ed-in') })],
+  ['.gr-in', el => st.G.items[st.G.i].exact ? null : { max:30, gaps:2, ctx:vxCtx(el.parentElement,'.gr-in') }]
+];
+function vxSpec(){ for(const [sel,f] of VX_SPECS){ const els=[...document.querySelectorAll(sel)].filter(e=>!e.disabled); if(els.length){ const o=f(els[0]); return o && { sel, els, ...o }; } } return null; }
+function vxDrop(){ if(!VX.st) return vxPaint(); VX.tok++; clearTimeout(VX.timer); if(VX.run){ VX.run.off=true; VX.run.ac?.abort(); }
+  try{ if(VX.mr && VX.mr.state!=='inactive'){ VX.mr.onstop=null; VX.mr.stop(); } }catch(e){} VX.stream?.getTracks().forEach(t=>t.stop());
+  Object.assign(VX,{ st:'', id:'', mr:null, stream:null, run:null }); vxPaint(); }
+function vxPaint(){ const on=VX.st==='rec'||!!micRec, wait=VX.st==='wait';
+  document.querySelectorAll('.c-mic,.vx-say').forEach(b=>{ b.classList.toggle('on',on); b.classList.toggle('wait',wait); b.setAttribute('aria-label', on?'Stop recording':wait?'Cancel':'Say the answer'); });
+  document.querySelectorAll('.vx-say span').forEach(x=>{ x.textContent=on?'Done':wait?'Writing it down…':'Say it'; }); }
+// Records until the second tap (or max seconds), then handle(blob, run) does the rest. A tap while the text is on its way cancels it.
+async function vxGo(id, max, handle, after){
+  if(VX.st==='rec' && VX.id===id){ clearTimeout(VX.timer); try{ VX.mr.stop(); }catch(e){ vxDrop(); } return; }
+  if(VX.st) { const same=VX.id===id; vxDrop(); if(same) return after?.(); }
+  const tok=++VX.tok; Object.assign(VX,{ st:'ask', id, sig:vxSig() }); speechSynthesis?.cancel(); document.activeElement?.blur?.();
+  let stream; try{ stream=await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true } }); }
+  catch(e){ if(tok===VX.tok){ VX.st=''; vxPaint(); after?.(); toast('Microphone access was blocked. Allow it for this site and try again.'); } return; }
+  if(tok!==VX.tok) return stream.getTracks().forEach(t=>t.stop());
+  const mime=recMime(), chunks=[], mr=new MediaRecorder(stream, mime?{ mimeType:mime, audioBitsPerSecond:recBps(mime) }:{}), t0=Date.now();
+  mr.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
+  mr.onstop=async()=>{ stream.getTracks().forEach(t=>t.stop()); if(tok!==VX.tok) return;
+    const blob=new Blob(chunks,{ type:(mr.mimeType||mime||'audio/webm').split(';')[0] });
+    if(Date.now()-t0<600 || blob.size<1000){ vxDrop(); after?.(); return toast('Too short. Tap, say it, then tap again.'); }
+    const run=VX.run={}; VX.st='wait'; vxPaint(); after?.(); let msg='';
+    try{ await handle(blob, run); }catch(e){ if(!(e instanceof SpkStop)) msg=e.message||'error'; }
+    if(tok!==VX.tok) return; Object.assign(VX,{ st:'', id:'', run:null, mr:null, stream:null }); vxPaint(); after?.(); if(msg) toast('Could not write it down: '+msg.slice(0,140)+' Try again or type.'); };
+  Object.assign(VX,{ st:'rec', mr, stream }); mr.start(); VX.timer=setTimeout(()=>{ if(tok===VX.tok) vxGo(id); }, max*1000); buzz(20); vxPaint(); after?.();
+}
+async function vxHear(blob, o, run){
+  await ensureKeys(); const key=aiKey(); if(!key && !freeKey()) throw new Error('No Gemini key.');
+  const n=o.gaps ? (o.ctx.match(/\[\d+\]/g)||[1]).length : 0;
+  const sys=`You write down what a learner of English said. The learner is a Russian speaker at B2+ level and works in corporate finance; this is an exercise, and the exercise tests exactly the small mistakes.
+- Write the words that were really said. NEVER correct grammar, articles, prepositions, tenses, word order or word choice, never add a missing word, never complete the sentence.
+- Leave out fillers (um, uh). If the learner restarts, keep only the last version.
+- ${o.any?'Write in the language that was spoken.':'Write in English.'} Normal spelling, capitals and punctuation. ${o.words?'Write all numbers in words.':'Numbers above ten in digits (25%, $300 million).'}
+- If no speech is audible, return empty text. Never guess the answer from the exercise.
+${n?`The exercise is a sentence with ${n} gap${n>1?'s':''}, marked [1]${n>1?' to ['+n+']':''}. The learner either says only the missing words, in order, or reads the whole sentence with the gaps filled. Return the words said for each gap only, without the words already printed around it. A gap that was not said is "".${o.dash?' If the learner says "nothing", "no article", "zero" or "dash" for a gap, return "-".':''}
+Return ONLY JSON: {"heard":"everything that was said","gaps":[${Array(n).fill('"..."').join(',')}]}`:'Return ONLY JSON: {"heard":"..."}'}`;
+  let d=await b64(blob), mt=blob.type||'audio/webm';
+  const r=await gemRun({ key, kind:'chk', think:null, run, step:()=>{},
+    build:()=>JSON.stringify({ systemInstruction:{parts:[{text:sys}]}, contents:[{role:'user',parts:[{inline_data:{mime_type:mt,data:d}},{text:n?'Exercise: '+o.ctx:'Write down the recording.'}]}],
+      generationConfig:{ responseMimeType:'application/json', temperature:0, maxOutputTokens:2048 } }),
+    lim:()=>({ first:12e3, idle:8e3, total:30e3 }), onBadAudio:async()=>{ d=await b64(await toWav(blob)); mt='audio/wav'; } });
+  const heard=String(r.heard||'').replace(/\s+/g,' ').trim(); if(!n) return heard;
+  const g=(Array.isArray(r.gaps)?r.gaps:[]).slice(0,n).map(x=>String(x??'').trim().replace(/[.,!?;:]+$/,'')); return g.some(Boolean) ? g : n===1 && heard ? [heard] : [];
+}
+const vxPut = (el, v) => { el.value=v; el.dispatchEvent(new Event('input',{ bubbles:true })); if(el.id==='fAns' && st.F) st.F.draft=v; };
+actions.vxTap = () => {
+  const sp=vxSpec(); if(!sp) return; if(micRec) return micStop();
+  if(!vxOn()){ if(!SR) return toast('Voice needs a connection and an AI key.');   // browser recogniser: the first empty gap, or the field
+    const el=sp.els.find(e=>!e.value.trim())||sp.els[0], ds=Object.entries(el.dataset)[0], sel=sp.els.length>1&&ds?`${sp.sel}[data-${ds[0]}="${ds[1]}"]`:sp.sel; return micTo(sel, v=>{ const x=$(sel); if(x) vxPut(x,v); }); }
+  vxGo(sp.sel, sp.max, async(blob,run)=>{
+    const h=await vxHear(blob, sp, run), els=[...document.querySelectorAll(sp.sel)].filter(e=>!e.disabled); if(run.off || !els.length) return;
+    if(!h.length) return toast('Nothing was heard. Try again closer to the phone.');
+    if(sp.gaps) h.forEach((v,i)=>{ if(v && els[i]) vxPut(els[i],v); });
+    else vxPut(els[0], sp.append && els[0].value.trim() ? els[0].value.trim()+' '+h : h);
+    buzz(15); });
+};
+// Puts the microphone next to the field (or a "Say it" row under a sentence with gaps) after every render
+function vxMount(){
+  const sp=vxSpec(); if(VX.st && (VX.sig!==vxSig() || (!sp && !VX.id.startsWith('ls')))) vxDrop();
+  if(!sp || !vxCan()) return; const el=sp.els[0];
+  if(sp.gaps===2){ if(document.querySelector('.vx-row')) return vxPaint();
+    const box=el.closest('.t-chat,.t-msg,.card')||el.parentElement, row=document.createElement('div'); row.className='vx-row';
+    row.innerHTML=`<button class="btn soft small vx-say" data-act="vxTap">${ICON_MIC}<span>Say it</span></button><span class="hint" style="margin:0">${sp.els.length>1?'The missing words in order, or the whole sentence':'The missing words, or the whole sentence'}</span>`; box.after(row); }
+  else{ let w=el.parentElement; if(w.querySelector('.c-mic')) return vxPaint();
+    if(!w.classList.contains('c-in')){ const f=document.activeElement===el; w=document.createElement('div'); w.className='vx-in'; el.before(w); w.append(el); if(f) el.focus(); }
+    const b=document.createElement('button'); b.type='button'; b.className='c-mic'; b.dataset.act='vxTap'; b.innerHTML=ICON_MIC; w.append(b); }
+  vxPaint();
+}
+{ const _r=render; render=function(){ const x=_r(); vxMount(); return x; }; }   // not afterRender: Roleplay, Everyday and Grammar draw without it
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden && (VX.st==='rec'||VX.st==='ask')){ const ls=st.F?.L; vxDrop(); if(ls) ls.rec=undefined; } });
 
 tagChunks(); metaLoad();
 setTimeout(decksAuto, 2500);

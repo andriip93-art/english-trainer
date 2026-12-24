@@ -100,6 +100,19 @@ Missed items are saved and come back after 3 days ("Mistakes to review"). Progre
 - Dialogue: no answer from the server in 12 s ends "Connecting…" (free key: one try with the paid key first); about 5 s of unsent voice during a call triggers a reconnect.
 - Apps Script calls time out (60 s, keys 15 s), and cached keys are refreshed in the background.
 
+## Voice answers in every typed exercise (Dec 2026)
+
+One microphone (`index.html`, section 21) for Cards drills, Context Drills, Fix My Errors, Roleplay, Everyday, Grammar and the topic fields.
+Tap, say it, tap again: Gemini Flash-Lite writes down what was said (kind `chk`: paid key first, free key as the fallback) and the text lands in the field.
+
+- Nothing is checked until you tap Check, so a misheard word can be corrected first.
+- Sentences with gaps: say only the missing words in order, or read the whole sentence; the model sorts the words into the gaps.
+- The model is told not to correct mistakes and never gets the answer key or the Russian line.
+- Context Drills add a second recording to the text; everywhere else a new recording replaces it.
+- No microphone where punctuation is graded (10 grammar items), in search and in Settings.
+- Without a key or a network the browser's own recogniser is used where it exists.
+- New exercise: add its field to `VX_SPECS`.
+
 ## AI keys (Mode 3 Speak & Record, Mode 4 Context Drills)
 
 The key lives only in the Script Properties of your Apps Script (`GEMINI_KEY`), never in the repo or the sheet. Use a key from a
