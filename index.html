@@ -2358,7 +2358,7 @@ function focusBox(K){
   if(K.focus===undefined){ if(!BANK) bankLoad().then(()=>{ if(st.K===K && K.focus===undefined && BANK){ focusSet(K); if(st.view==='speak' && ['ready','dready','rec'].includes(K.phase)) render(); } }).catch(()=>{}); else focusSet(K); }
   const f=K.focus; if(!f) return '';
   return `<div class="note"><b>Rule in focus · ${esc(f.title)}</b>${f.pair?`<span class="x"><span class="x-w">${esc(f.pair.wrong)}</span><span class="x-a">→</span><span class="x-r">${esc(f.pair.right)}</span></span>`:''}
-    <div class="muted" style="font-size:.9rem">${f.state==='wait'?'The written reviews are done. Use the rule twice or more with no slip and its errors are fixed.':f.state==='train'?'Use it at least twice. A clean take counts for this rule.':'Your most frequent mistake now. Watch it as you speak.'}</div>
+    <div class="muted" style="font-size:.9rem">${f.state==='wait'?'The written reviews are done. Use the rule at least twice: 80% right, and its errors are fixed.':f.state==='train'?'Use it at least twice. A take with 80% right counts for this rule.':'Your most frequent mistake now. Watch it as you speak.'}</div>
     ${K.fmany&&['ready','dready'].includes(K.phase)?'<button class="linkish" data-act="spkFocus" style="padding:4px 0 0">Another rule</button>':''}</div>`; }
 actions.spkFocus = () => { focusSet(st.K,(st.K.fn||0)+1); render(); };
 { const _p=spkPrompt; spkPrompt=function(items, audio){ const P=_p(items, audio), f=st.K?.focus; if(!f) return P;
@@ -2367,16 +2367,22 @@ actions.spkFocus = () => { focusSet(st.K,(st.K.fn||0)+1); render(); };
     return P; }; }
 { const _c=spkClean; spkClean=function(r, items){ r=_c(r, items); const f=st.K?.focus, x=r.focus; if(!f || !x || typeof x!=='object'){ delete r.focus; return r; }
     const n=v=>Math.max(0,Math.min(99,Math.round(+v)||0)); r.focus={ id:f.id, title:f.title, state:f.state, ok:n(x.ok), bad:n(x.bad), quotes:(Array.isArray(x.quotes)?x.quotes:[]).slice(0,3).map(String), note:String(x.note||'') }; return r; }; }
-const focusClean = f => f && f.bad===0 && f.ok>=2;
-// Applied once, when the session is counted. Clean speech closes a rule that waits for it; a slip sends the rule back to the first review.
-function focusCommit(f, at){ const c=f && fixCard(f.id); if(!c) return;
-  if(focusClean(f)){ if(c.stage>=3){ errSetStatus(errAll().filter(r=>topicOf(r)===f.id && (r.status==='drilled'||r.status==='open')).map(r=>r.key),'fixed'); fixCardOff(f.id,true); }
+// How a rule did in one take. pass: 80% right or more, with two right uses at least. back: under 60%. hold: in between, nothing changes.
+// few: right, but used once. One slip among many right uses is normal at B2 and C1, so it no longer cancels the reviews already passed.
+const SP_PASS=.8, SP_BACK=.6;
+const focusPct = f => { const n=f?f.ok+f.bad:0; return n ? f.ok/n : 0; };
+const focusVerdict = f => { const p=focusPct(f); return !f || !(f.ok+f.bad) ? 'none' : p>=SP_PASS-1e-9 ? (f.ok>=2?'pass':'few') : p<SP_BACK-1e-9 ? 'back' : 'hold'; };
+const SP_LOOK = { pass:['ok','✓'], few:['warn','–'], none:['warn','–'], hold:['warn','½'], back:['bad','×'] };
+const focusCount = f => `right ${f.ok} · broken ${f.bad}${f.bad?` · ${Math.floor(focusPct(f)*100+1e-9)}%`:''}`;
+// Applied once, when the session is counted. A pass closes a rule that waits for speech; under 60% the rule goes back to the first review.
+function focusCommit(f, at){ const c=f && fixCard(f.id), v=focusVerdict(f); if(!c) return;
+  if(v==='pass'){ if(c.stage>=3){ errSetStatus(errAll().filter(r=>topicOf(r)===f.id && (r.status==='drilled'||r.status==='open')).map(r=>r.key),'fixed'); fixCardOff(f.id,true); }
     else { srs['fix:'+f.id]={ ...c, sp:at, u:Date.now() }; LS.set(K.srs,srs); queueSync(); } }
-  else if(f.bad>0) fixCardSet(f.id, 0); }
-function focusHtml(r){ const f=r.focus; if(!f) return ''; const ok=focusClean(f);
-  return `<section><h3 class="spk-h">Rule in focus</h3><div class="spk-t ${ok?'ok':f.bad?'bad':'warn'}"><div class="spk-ti">${ok?'✓':f.bad?'×':'–'}</div><div class="meta"><b>${esc(f.title)}</b>
-    <div class="muted" style="font-size:.9rem">${f.ok+f.bad?`right ${f.ok} · broken ${f.bad}`:'not needed in this take'}${f.note?' · '+esc(f.note):''}</div>${f.quotes.length?`<div class="spk-q">${f.quotes.map(q=>`“${esc(q)}”`).join(' · ')}</div>`:''}
-    <div class="muted" style="font-size:.86rem;margin-top:4px">${f.state==='open'?(ok?'Clean. Train the rule in Fix My Errors to start closing its errors.':'This rule is not trained yet: open it in Fix My Errors.'):ok?'Counts as proof that the rule works in speech.':f.bad?'If you count this session, the rule goes back to the first review.':'Two clear uses with no slip are needed to count.'}</div></div></div></section>`; }
+  else if(v==='back') fixCardSet(f.id, 0); }
+function focusHtml(r){ const f=r.focus; if(!f) return ''; const v=focusVerdict(f), ok=v==='pass', [cls,ico]=SP_LOOK[v];
+  return `<section><h3 class="spk-h">Rule in focus</h3><div class="spk-t ${cls}"><div class="spk-ti">${ico}</div><div class="meta"><b>${esc(f.title)}</b>
+    <div class="muted" style="font-size:.9rem">${v==='none'?'not needed in this take':focusCount(f)}${f.note?' · '+esc(f.note):''}</div>${f.quotes.length?`<div class="spk-q">${f.quotes.map(q=>`“${esc(q)}”`).join(' · ')}</div>`:''}
+    <div class="muted" style="font-size:.86rem;margin-top:4px">${f.state==='open'?(ok?'Good. Train the rule in Fix My Errors to start closing its errors.':'This rule is not trained yet: open it in Fix My Errors.'):ok?'Counts as proof that the rule works in speech.':v==='back'?'Under 60% right. If you count this session, the rule goes back to the first review.':v==='hold'?'Close. Nothing changes for this rule: 80% right is needed to count.':'At least two right uses are needed to count.'}</div></div></div></section>`; }
 
 // ---- 10c3. Second take: the same story again, shorter, right after the feedback ----
 const takeStats = (r, sec, n) => { const m=r?.metrics||{}, w=m.words||0; return { sec:sec||0, epw:w?(m.errors_total||0)/w*100:null, fpw:w&&m.fillers!=null?m.fillers/w*100:null, wpm:m.wpm??null, used:n?spkUsed(r):null, n }; };
@@ -4328,7 +4334,7 @@ function fixBack(){
 //   contrast pairs, fine points, a text in context, lines to say aloud), your own errors as tasks, missed tasks come
 //   back at the end of the set (mastery), and a spaced schedule per rule: reviews after 1, 3 and 7 days, then fixed.
 // · Stutter filter for the error journal, offline app shell (service worker).
-const V3 = '3.6';
+const V3 = '3.6.1';
 const FIX_STEPS = [1, 3, 7];            // days until the review after: the lesson, review 1, review 2. Passing the last review marks the errors fixed.
 FTYPE.mine = 'Your own words';
 // The same scale in every exercise with typed answers: 1 point at once, half after a hint or on the second try, 0 when the answer is shown.
@@ -4354,7 +4360,7 @@ const plain = s => String(s||'').replace(/\*\*/g,'');
 
 // ---- 17a. Spaced schedule per rule. Stored next to the cards ("fix:<topic id>"), so it syncs with the existing script.
 const fixCard = id => { const c=srs['fix:'+id]; return c && c.stage>=0 ? c : null; };
-// Stage 3 = all written reviews passed, the rule waits for a clean use in Speak or Dialogue. With no speech for 30 days one more written review closes it.
+// Stage 3 = all written reviews passed, the rule waits for a take in Speak or Dialogue with 80% right. With no speech for 30 days one more written review closes it.
 const FIX_WAIT = 30;
 function fixCardSet(id, stage){ const now=Date.now(), sp=stage>0?srs['fix:'+id]?.sp:0; srs['fix:'+id]={ stage, due:startOfDay(now+(stage>=FIX_STEPS.length?FIX_WAIT:FIX_STEPS[stage])*DAY), last:now, u:now, ...(sp?{ sp }:{}), ...(srs['fix:'+id]?.lapse?{ lapse:srs['fix:'+id].lapse }:{}) }; LS.set(K.srs,srs); queueSync(); }
 function fixCardOff(id, won){ const c=srs['fix:'+id]; if(!c) return; srs['fix:'+id]={ stage:-1, ...(won?{ won:1 }:{}), due:0, last:Date.now(), u:Date.now(), ...(c.lapse?{ lapse:c.lapse }:{}) }; LS.set(K.srs,srs); queueSync(); }
@@ -4518,9 +4524,9 @@ fixSum = function(){
   const F=st.F, n=F.n, P=F.promoted||{}, pass=F.pass, pct=Math.round(F.pct*100), base=F.tasks.filter(t=>!t.retry), again=F.tasks.filter(t=>t.retry), won=again.filter(t=>t.res?.ok).length, almost=!F.mix&&!pass&&F.weak?.length;
   const days=d=>`${d} day${d===1?'':'s'}`;
   const note = F.mix
-    ? `<div class="note ${P.back?'warn-note':''}"><b>${P.fixed?P.fixed+' errors fixed':'Review done'}${P.back?` · ${P.back} back to training`:''}</b>A rule passes at ${REV_PASS*100}% of its points and moves to a longer gap (1, 3, then 7 days); after the last one it needs one clean use in Speak, and its errors are fixed. Just below that it repeats a shorter gap. Under ${REV_BACK*100}% it repeats tomorrow, and the second time it returns with another explanation.</div>
+    ? `<div class="note ${P.back?'warn-note':''}"><b>${P.fixed?P.fixed+' errors fixed':'Review done'}${P.back?` · ${P.back} back to training`:''}</b>A rule passes at ${REV_PASS*100}% of its points and moves to a longer gap (1, 3, then 7 days); after the last one it needs one take in Speak with 80% right, and its errors are fixed. Just below that it repeats a shorter gap. Under ${REV_BACK*100}% it repeats tomorrow, and the second time it returns with another explanation.</div>
        <section><h3 class="spk-h">By rule</h3>${(F.mixRes||[]).map(m=>`<div class="spk-t ${m.ok?'ok':m.again?'warn':'bad'}"><div class="spk-ti">${m.ok?'✓':m.again?'½':'×'}</div><div class="meta"><span>${esc(m.title)}</span><div class="muted" style="font-size:.85rem">${ptsStr(m.pts)} of ${m.n} · ${m.fixed?m.fixed+' errors fixed':m.speech?'now use it in Speak':m.back||!m.next?m.back+' back to training':(m.again?'once more in ':'next review in ')+days(m.next)}</div></div></div>`).join('')}</section>`
-    : `<div class="note ${pass?'':'warn-note'}"><b>${pass?(F.fromBank?`${F.pct>=FIX_STRONG&&!F.repair?'Strong':'Passed'} · review in ${days(F.next||1)}`:(P.fixed?`${P.fixed} errors marked fixed`:`${P.drilled||0} errors marked drilled`)):almost?`Almost · ${pct}%, ${FIX_PASS*100}% needed`:`Not yet · ${pct}%, ${FIX_PASS*100}% needed`}</b>${pass?(F.fromBank?`${P.drilled?P.drilled+' errors marked drilled. ':''}The rule comes back in Review, mixed with other rules and with no hint which one applies. Pass the reviews, use it cleanly in Speak, and the errors are fixed.`:'They are confirmed on another day.'):almost?'You know most of this rule. Four more tasks on what went wrong are enough to close it.':'Go through the rule once more, then take a new set.'}</div>`;
+    : `<div class="note ${pass?'':'warn-note'}"><b>${pass?(F.fromBank?`${F.pct>=FIX_STRONG&&!F.repair?'Strong':'Passed'} · review in ${days(F.next||1)}`:(P.fixed?`${P.fixed} errors marked fixed`:`${P.drilled||0} errors marked drilled`)):almost?`Almost · ${pct}%, ${FIX_PASS*100}% needed`:`Not yet · ${pct}%, ${FIX_PASS*100}% needed`}</b>${pass?(F.fromBank?`${P.drilled?P.drilled+' errors marked drilled. ':''}The rule comes back in Review, mixed with other rules and with no hint which one applies. Pass the reviews, use it in Speak with 80% right, and the errors are fixed.`:'They are confirmed on another day.'):almost?'You know most of this rule. Four more tasks on what went wrong are enough to close it.':'Go through the rule once more, then take a new set.'}</div>`;
   const row=t=>{ const p=fixPts(t); return `<div class="spk-t ${p===1?'ok':p?'warn':'bad'}"><div class="spk-ti">${p===1?'✓':p?'½':'×'}</div><div class="meta"><div class="muted" style="font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase">${FTYPE[kindOf(t)]}${t.type==='mine'?' · bonus':''}${F.mix?' · '+esc(lsOf(t).title_ru||''):''}</div>
       <span class="serif">${esc(t.type==='choose'?t.options[t.answer]:t.type==='gap'?fillGap(t.q,t.answers[0]):t.answers[0])}</span></div></div>`; };
   return `<div class="stack spk-res">
@@ -4555,7 +4561,7 @@ fixStart = function(){
     <div class="hero spk-hero">
       <div class="lbl">Mode 5 · Fix My Errors</div>
       <div class="q">Your own mistakes, one rule at a time.</div>
-      <ol class="spk-how"><li>Repair your own sentences first, then read the rule: steps, contrasts, a text, lines to say aloud</li><li>A set of about ten tasks, two of them your own errors. A hint or a second try gives half a point, 70% passes</li><li>Review after 1, 3 and 7 days, rules mixed with no hint. Then one clean use in Speak, and the errors are fixed</li></ol>
+      <ol class="spk-how"><li>Repair your own sentences first, then read the rule: steps, contrasts, a text, lines to say aloud</li><li>A set of about ten tasks, two of them your own errors. A hint or a second try gives half a point, 70% passes</li><li>Review after 1, 3 and 7 days, rules mixed with no hint. Then one take in Speak with 80% right, and the errors are fixed</li></ol>
     </div>
     ${mx.length?`<button class="btn spk-go" data-act="fixMix">${ICON_FIX} Review due · ${Math.min(4,mx.length)} rule${Math.min(4,mx.length)===1?'':'s'}</button>`:''}
     ${top?`<button class="btn ${mx.length?'ghost':'spk-go'}" data-act="fixGo" data-c="${esc(top.id)}">${mx.length?'':ICON_FIX+' '}Train: ${esc(top.title)} · ${top.n}</button>`
@@ -4785,7 +4791,7 @@ function vStats(){
       <p class="hint" style="margin:0">${fair?`${w0} words, then ${w1} words. Lower is better.`:`Counts only: the app needs 150 spoken words in each period to compare fairly (now ${w0} and ${w1}). More speech means more logged errors, so a rise here is not a step back.`}</p></div>
     <div class="card stack"><div class="eyebrow">Errors by stage</div>
       <div class="c-keys" style="grid-template-columns:repeat(3,1fr)"><div><span>Open</span><b>${cnt('open')}</b></div><div><span>Drilled</span><b>${cnt('drilled')}</b></div><div><span>Fixed</span><b class="ok">${cnt('fixed')}</b></div></div>
-      <div><div class="s-sub">Rules waiting for a review</div><div class="c-keys" style="grid-template-columns:repeat(3,1fr)">${FIX_STEPS.map((d,i)=>`<div><span>in ${d} day${d===1?'':'s'}</span><b>${stg(i)}</b></div>`).join('')}</div>${stg(3)?`<p class="hint" style="margin:8px 0 0">${stg(3)} rule${stg(3)===1?'':'s'} passed all reviews and wait${stg(3)===1?'s':''} for a clean use in Speak.</p>`:''}</div></div>
+      <div><div class="s-sub">Rules waiting for a review</div><div class="c-keys" style="grid-template-columns:repeat(3,1fr)">${FIX_STEPS.map((d,i)=>`<div><span>in ${d} day${d===1?'':'s'}</span><b>${stg(i)}</b></div>`).join('')}</div>${stg(3)?`<p class="hint" style="margin:8px 0 0">${stg(3)} rule${stg(3)===1?'':'s'} passed all reviews and wait${stg(3)===1?'s':''} for a take in Speak with 80% right.</p>`:''}</div></div>
     <div class="card stack"><div class="eyebrow">Cards</div>${dk('phr')}${dk('voc')}
       <div class="s-line" style="border-top:1px solid var(--line);padding-top:10px"><span>Recall, last 30 days</span><b>${rev?Math.round(ok/rev*100)+'%':'–'}</b></div>${rev?`<p class="hint" style="margin:0">${rev} reviews in 30 days.</p>`:''}</div>
     <div class="card stack"><div class="eyebrow">Activity · last 6 weeks</div>
@@ -5939,7 +5945,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden && (VX.st
 // · Practice is hybrid: one new rule in focus, with tasks on rules already learned mixed in, so that choosing the rule is trained too.
 // · Collocations, calques, false friends and terms are not rules: each is a card with its own review dates (1, 3, 7, 21 days).
 // · A rule that fails twice comes back explained another way (alt_ru), not with the same text.
-// · Every step has a spoken and a quiet version. Errors are fixed only after the reviews and a clean use in Speak or Dialogue.
+// · Every step has a spoken and a quiet version. Errors are fixed only after the reviews and a take in Speak or Dialogue with 80% right.
 // Data: fixblocks.json (blocks, concept checks, speaking prompts, phrase cards) + rows "_phrases" and "_meta" of the FixBank tab,
 // written by the scheduled run. State: srs "fix:<rule>", "fixb:<block>", "fixp:<phrase>", synced like every other card.
 let FB = LS.get('bet3.fblocks', { blocks:[], topics:{}, phrases:[] });
@@ -6079,7 +6085,7 @@ const blockMap = b => b?.map_ru?.length ? `<div class="card c-card"><div class="
     if((t.mixin||F.chk) && t.res) h=h.replace('<div class="spk-native"><span>Answer</span>',`<div class="f-rl"><b>Правило:</b> ${esc(lsOf(t).title_ru||'')}</div><div class="spk-native"><span>Answer</span>`);
     return h; }; }
 
-// ---- 22e. Use it: a short answer of your own that needs the rule at least three times. Practice only, the proof is a clean take in Speak or Dialogue.
+// ---- 22e. Use it: a short answer of your own that needs the rule at least three times. Practice only, the proof is a take in Speak or Dialogue.
 function outStart(id){ const p=shuffle(extra(id).out||[])[0], ls=BANK?.[id]?.lesson; if(!p || !ls) return false; st.F={ phase:'out', code:id, lesson:ls, p, at:Date.now(), draft:'', wait:false, res:null }; go('fix'); return true; }
 function outView(){ const F=st.F, r=F.res, rec=VX.id==='ls-out'?VX.st:'', voice=aloud()&&vxOn();
   return `<div class="stack"><div class="card c-card">
@@ -6095,7 +6101,7 @@ function outView(){ const F=st.F, r=F.res, rec=VX.id==='ls-out'?VX.st:'', voice=
     ${r?`<div class="card c-fb ${r.bad?'bad':'ok'}"><div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center"><div class="c-grade ${r.bad?'bad':'ok'}">${r.bad?r.bad:'✓'}</div><div><b>${r.self?'Checked by you':`Right ${r.ok} · slips ${r.bad}`}</b>${r.note?`<div class="muted" style="font-size:.92rem">${esc(r.note)}</div>`:''}</div></div>
       ${F.text?`<div class="f-ctx"><span>${F.voice?'What you said':'Your text'}</span>${esc(F.text)}</div>`:''}
       ${r.fixes.map(x=>`<div class="f-pair"><div class="w">${esc(x.wrong)}</div><div class="r">${esc(x.right)} ${audioBtn(x.right)}</div>${x.why_ru?`<div class="muted" style="font-size:.88rem">${esc(x.why_ru)}</div>`:''}</div>`).join('')}
-      <div class="f-rl">Это тренировка. Правило закроется после чистого употребления в Speak или Dialogue.</div></div>`:''}
+      <div class="f-rl">Это тренировка. Правило закроется, когда в Speak или Dialogue будет от 80% верных употреблений.</div></div>`:''}
     ${r?(fsBar()||'<button class="btn" data-act="fixHome">Back to Fix</button>'):''}</div>`; }
 async function outJudge(text, voice){ const F=st.F, ls=F.lesson; text=String(text||'').trim(); if(text.split(/\s+/).length<8) return toast('Too short to judge. Aim for four or five sentences.');
   F.text=text; F.voice=voice; F.busy=true; const stop=F.stop=aiStop(); render();
@@ -6160,7 +6166,7 @@ VX_SPECS.push(['#pAns', () => ({ max:20 })], ['#oAns', () => ({ max:75, append:t
 fixStart = function(){
   const bs=fixBlocks(), plan=fsPlan(), left=plan.filter(x=>!x.done), mins=left.reduce((t,x)=>t+x.min,0), all=errAll(), cnt=s=>all.filter(r=>r.status===s).length;
   const ph=phrCards(), pd=ph.filter(p=>p.done).length, pl=ph.filter(p=>p.c&&!p.done).length, notes=all.filter(r=>r.status==='note'), rest=fixGroups().filter(g=>!g.bank), h=LS.get(ERR.hist,[]), cur=nextStep()?.block?.id;
-  const stR=g=>g.state==='new'?(lapseOf(g.id)?'ещё раз':'урок'):g.state==='speech'?'ждёт чистой речи':g.card.due<=Date.now()?'<b style="color:var(--warn)">повторить</b>':`повторение ${g.card.stage+1} из ${FIX_STEPS.length}, через ${dueIn(g.card)} ${plural(dueIn(g.card),'день','дня','дней')}`;
+  const stR=g=>g.state==='new'?(lapseOf(g.id)?'ещё раз':'урок'):g.state==='speech'?'ждёт проверки в речи':g.card.due<=Date.now()?'<b style="color:var(--warn)">повторить</b>':`повторение ${g.card.stage+1} из ${FIX_STEPS.length}, через ${dueIn(g.card)} ${plural(dueIn(g.card),'день','дня','дней')}`;
   return `<div class="stack">
     <div class="hero spk-hero fs-hero"><div class="lbl">Mode 5 · Fix My Errors</div>
       <div class="q">${left.length?`Today · about ${mins} minutes`:plan.length?'Done for today':'Nothing to fix yet'}</div>
@@ -6186,13 +6192,13 @@ fixStart = function(){
 };
 actions.noteBack = d => { errSetStatus([d.k],'open'); toast('Back among your errors.'); render(); };
 
-// ---- 22h. Speech proves several rules in one take: besides the rule in focus the coach also counts up to four rules that wait for a clean use
+// ---- 22h. Speech proves several rules in one take: besides the rule in focus the coach also counts up to four rules that wait for speech
 const alsoList = () => { const f=st.K?.focus?.id; return BANK ? fixGroups().filter(g=>g.bank && g.id!==f && fixCard(g.id)?.stage>=FIX_STEPS.length).slice(0,4).map(g=>({ id:g.id, l:BANK[g.id].lesson })) : []; };
 { const _p=spkPrompt; spkPrompt=function(items, audio){ const P=_p(items, audio), A=alsoList(); if(!A.length || !P.sys.includes('"native_version":"...",')) return P;
     P.sys=P.sys.replace('"native_version":"...",','"also":[{"id":"...","ok":0,"bad":0}],\n"native_version":"...",')+`\n\nAlso count these rules in the learner's own words, one entry per rule, clear cases only, ok = needed and right, bad = needed and broken:\n${A.map(x=>`${x.id}: ${x.l.hint_en||x.l.title_en}`).join('\n')}`;
     return P; }; }
 { const _c=spkClean; spkClean=function(r, items){ r=_c(r, items); const ok=new Set(alsoList().map(x=>x.id)), n=v=>Math.max(0,Math.min(99,Math.round(+v)||0)); r.also=(Array.isArray(r.also)?r.also:[]).filter(x=>ok.has(x?.id)).slice(0,4).map(x=>({ id:x.id, title:BANK[x.id].lesson.title_ru, ok:n(x.ok), bad:n(x.bad) })); return r; }; }
-{ const _h=focusHtml; focusHtml=function(r){ const A=(r.also||[]).filter(x=>x.ok+x.bad); return _h(r)+(A.length?`<section><h3 class="spk-h">Other rules in this take</h3>${A.map(x=>`<div class="spk-t ${focusClean(x)?'ok':x.bad?'bad':'warn'}"><div class="spk-ti">${focusClean(x)?'✓':x.bad?'×':'–'}</div><div class="meta"><span>${esc(x.title)}</span><div class="muted" style="font-size:.85rem">right ${x.ok} · broken ${x.bad}</div></div></div>`).join('')}</section>`:''); }; }
+{ const _h=focusHtml; focusHtml=function(r){ const A=(r.also||[]).filter(x=>x.ok+x.bad); return _h(r)+(A.length?`<section><h3 class="spk-h">Other rules in this take</h3>${A.map(x=>`<div class="spk-t ${SP_LOOK[focusVerdict(x)][0]}"><div class="spk-ti">${SP_LOOK[focusVerdict(x)][1]}</div><div class="meta"><span>${esc(x.title)}</span><div class="muted" style="font-size:.85rem">${focusCount(x)}</div></div></div>`).join('')}</section>`:''); }; }
 
 tagChunks(); metaLoad();
 setTimeout(decksAuto, 2500);
