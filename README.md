@@ -258,8 +258,8 @@ New rows in the sheet have no tags until they are added to `tools/chunk_tags.txt
 - After a Speak analysis: "Say it again, shorter" repeats the same story at about 70% of the time with the corrections on screen, then compares the takes.
   The second take does not move card dates.
 - Rule in focus: Speak and Dialogue name one rule from Fix My Errors and the coach counts right and broken uses. After the reviews on days 1, 3 and 7 a rule waits
-  (stage 3) for a take with two or more right uses and no slip; then its errors are fixed. A slip sends it back to the first review. With no speech for 30 days one
-  more written review closes it.
+  (stage 3) for a take with two or more right uses and 80% right (`SP_PASS`); then its errors are fixed. Under 60% (`SP_BACK`) it goes back to the first review; in between
+  nothing changes (since v3.6.1, before that a single slip was enough). With no speech for 30 days one more written review closes it.
 - Today: the third step takes turns, Speak every second day, Roleplay and Write in between.
 - Progress: rule families per 100 spoken words when both periods have 150 words or more (daily log field `sw`); plain counts without arrows otherwise.
 
@@ -294,7 +294,7 @@ explanation (`alt_ru`). The count is kept in the card (`lapse`) and synced, so t
 **Phrase cards.** Collocations, calques, false friends, idioms and terms (LEX, FF) are no longer lessons: one card per phrase with reviews after 1, 3, 7 and 21 days,
 three new a day, eight at most. From the third review on only the Russian cue is shown. A phrase mistake without a card gets a plain one until the scheduled run writes it.
 
-**Speech.** Besides the rule in focus the coach counts up to four rules that wait for a clean use, so one take can close several (`also`).
+**Speech.** Besides the rule in focus the coach counts up to four rules that wait for speech, so one take can close several (`also`). The same 80% and 60% apply to each.
 
 **Not errors.** Status `note` in the Errors tab = the original was correct English (style) or a transcript slip. Such rows do not count; "This is a real error" brings one back.
 
