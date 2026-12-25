@@ -2370,7 +2370,7 @@ actions.spkFocus = () => { focusSet(st.K,(st.K.fn||0)+1); render(); };
 const focusClean = f => f && f.bad===0 && f.ok>=2;
 // Applied once, when the session is counted. Clean speech closes a rule that waits for it; a slip sends the rule back to the first review.
 function focusCommit(f, at){ const c=f && fixCard(f.id); if(!c) return;
-  if(focusClean(f)){ if(c.stage>=3){ errSetStatus(errAll().filter(r=>topicOf(r)===f.id && r.status==='drilled').map(r=>r.key),'fixed'); fixCardOff(f.id); }
+  if(focusClean(f)){ if(c.stage>=3){ errSetStatus(errAll().filter(r=>topicOf(r)===f.id && (r.status==='drilled'||r.status==='open')).map(r=>r.key),'fixed'); fixCardOff(f.id,true); }
     else { srs['fix:'+f.id]={ ...c, sp:at, u:Date.now() }; LS.set(K.srs,srs); queueSync(); } }
   else if(f.bad>0) fixCardSet(f.id, 0); }
 function focusHtml(r){ const f=r.focus; if(!f) return ''; const ok=focusClean(f);
@@ -4357,7 +4357,7 @@ const fixCard = id => { const c=srs['fix:'+id]; return c && c.stage>=0 ? c : nul
 // Stage 3 = all written reviews passed, the rule waits for a clean use in Speak or Dialogue. With no speech for 30 days one more written review closes it.
 const FIX_WAIT = 30;
 function fixCardSet(id, stage){ const now=Date.now(), sp=stage>0?srs['fix:'+id]?.sp:0; srs['fix:'+id]={ stage, due:startOfDay(now+(stage>=FIX_STEPS.length?FIX_WAIT:FIX_STEPS[stage])*DAY), last:now, u:now, ...(sp?{ sp }:{}), ...(srs['fix:'+id]?.lapse?{ lapse:srs['fix:'+id].lapse }:{}) }; LS.set(K.srs,srs); queueSync(); }
-function fixCardOff(id){ const c=srs['fix:'+id]; if(!c) return; srs['fix:'+id]={ stage:-1, due:0, last:Date.now(), u:Date.now(), ...(c.lapse?{ lapse:c.lapse }:{}) }; LS.set(K.srs,srs); queueSync(); }
+function fixCardOff(id, won){ const c=srs['fix:'+id]; if(!c) return; srs['fix:'+id]={ stage:-1, ...(won?{ won:1 }:{}), due:0, last:Date.now(), u:Date.now(), ...(c.lapse?{ lapse:c.lapse }:{}) }; LS.set(K.srs,srs); queueSync(); }
 // lapse = failed attempts at a rule (a set under 50%, a review under 40%). From the second one on the lesson opens with another explanation,
 // and the scheduled run sees the number in the Progress tab and rewrites the lesson.
 function lapseUp(id){ const now=Date.now(), c=srs['fix:'+id]||{ stage:-1, due:0, last:now }; srs['fix:'+id]={ ...c, lapse:(c.lapse||0)+1, u:now }; LS.set(K.srs,srs); queueSync(); }
@@ -4374,6 +4374,9 @@ mixTopics = function(){
 // ---- 17b. Error journal: a repeated word is a slip of the tongue, not a rule to learn
 const unstutter = s => String(s||'').replace(/\b([\p{L}']+)(\s+\1\b)+/giu,'$1').replace(/\s+/g,' ').trim();
 { const _log=errLog; errLog=function(rows){ _log((rows||[]).map(r=>({ ...r, wrong:unstutter(r.wrong) })).filter(r=>r.wrong && norm(r.wrong)!==norm(r.fix))); }; }
+
+{ const _log=errLog; errLog=function(rows){ _log(rows); new Set((rows||[]).map(topicOf)).forEach(id=>{ if(!srs['fix:'+id]?.won) return;
+    const k=errAll().filter(r=>topicOf(r)===id && r.status==='open').map(r=>r.key); if(k.length){ errSetStatus(k,'drilled'); fixCardSet(id,0); } }); }; }
 
 // ---- 17c. Your own errors as material
 function pickMine(rows, n, skip){
@@ -4485,10 +4488,10 @@ fixFinish = function(){
   const hist=e=>{ const h=LS.get(ERR.hist,[]); h.unshift(e); LS.set(ERR.hist, h.slice(0,30)); };
   if(F.mix){ F.mixRes=[];
     [...new Set(base.map(t=>t.topic))].forEach(id=>{ const ls=BANK?.[id]?.lesson||{}, R=fixScore(base.filter(t=>t.topic===id)), pass=R.pct>=REV_PASS-1e-9, back=R.pct<REV_BACK;
-      const dr=live.filter(r=>topicOf(r)===id && r.status==='drilled').map(r=>r.key), c=fixCard(id), stage=c?c.stage:0, m={ id, title:ls.title_ru||id, ok:pass, pts:R.pts, n:R.n, fixed:0, back:0, next:0 };
-      if(pass && (stage>=FIX_STEPS.length || (stage+1>=FIX_STEPS.length && c?.sp))){ errSetStatus(dr,'fixed'); fixCardOff(id); m.fixed=dr.length; }
-      else if(pass && stage+1>=FIX_STEPS.length){ fixCardSet(id, FIX_STEPS.length); m.speech=true; m.next=FIX_WAIT; }
-      else if(pass){ fixCardSet(id, stage+1); m.next=FIX_STEPS[stage+1]; }
+      const dr=live.filter(r=>topicOf(r)===id && (r.status==='drilled' || (pass && r.status==='open'))).map(r=>r.key), c=fixCard(id), stage=c?c.stage:0, m={ id, title:ls.title_ru||id, ok:pass, pts:R.pts, n:R.n, fixed:0, back:0, next:0 };
+      if(pass && (stage>=FIX_STEPS.length || (stage+1>=FIX_STEPS.length && c?.sp))){ errSetStatus(dr,'fixed'); fixCardOff(id,true); m.fixed=dr.length; }
+      else if(pass && stage+1>=FIX_STEPS.length){ errSetStatus(dr,'drilled'); fixCardSet(id, FIX_STEPS.length); m.speech=true; m.next=FIX_WAIT; }
+      else if(pass){ errSetStatus(dr,'drilled'); fixCardSet(id, stage+1); m.next=FIX_STEPS[stage+1]; }
       else if(!back){ const s1=Math.max(0,Math.min(stage,FIX_STEPS.length)-1); fixCardSet(id, s1); m.next=FIX_STEPS[s1]; m.again=true; }
       else { lapseUp(id); if(srs['fix:'+id].lapse>=2){ errSetStatus(dr,'open'); fixCardOff(id); m.back=dr.length; } else { fixCardSet(id,0); m.next=FIX_STEPS[0]; m.again=true; } }   // one bad day is not a reason to start over
       F.promoted.fixed+=m.fixed; F.promoted.back+=m.back; F.mixRes.push(m); });
@@ -5988,7 +5991,10 @@ function phrToday(more){
   const list=due.slice(0,PHR_MAX), room=PHR_MAX-list.length; return [...list, ...fresh.slice(0, more?room:Math.min(room, Math.max(0,PHR_NEW-intro)))];
 }
 const phrFill = (p, a) => p.gap ? fillGap(p.gap, a) : a;
-function phrOk(ans, p){ const z=norm(ans); return !!z && [p.en,...p.alts].some(a=>check(ans,a)!=='wrong' || (p.gap && check(ans,phrFill(p,a))!=='wrong') || (norm(a).split(' ').length>1 && !z.includes(norm(p.wrong)) && phraseIn(a,ans))); }
+const hasPhr = (text, x) => { const w=norm(x); return !!w && (' '+norm(text)+' ').includes(' '+w+' '); };
+// the original mistake is never right, however close it is to the answer in letters ("letter of credits")
+const phrOld = (ans, p) => hasPhr(ans, p.wrong) && ![p.en,...p.alts].some(a=>hasPhr(a, p.wrong) && hasPhr(ans, a));
+function phrOk(ans, p){ const z=norm(ans); return !!z && !phrOld(ans,p) && [p.en,...p.alts].some(a=>check(ans,a)!=='wrong' || (p.gap && check(ans,phrFill(p,a))!=='wrong') || (norm(a).split(' ').length>1 && !z.includes(norm(p.wrong)) && phraseIn(a,ans))); }
 function phrSave(p, pts){
   const now=Date.now(), c=p.c||{ stage:0, intro:today() }, st0=p.again?0:c.stage||0, stage=pts===1?st0+1:pts?st0:0, done=stage>=PHR_STEPS.length;
   srs['fixp:'+p.id]={ stage, intro:c.intro||today(), last:now, u:now, due:startOfDay(now+(done?3650:pts===1?PHR_STEPS[stage]:pts?PHR_STEPS[Math.max(0,stage-1)]:1)*DAY) };
@@ -6114,7 +6120,7 @@ function fsPlan(){
   add('mix', mx.length>0, 'Mixed review', !s.done.mix?`${Math.min(3,mx.length)} of your rules, no label`:'done', Math.min(3,mx.length)+1);
   const busy=(s.busy ?? mx.length>3) && !s.done.new;   // four or more rules due: today is for keeping them, not for a new one
   const chk=nx?.kind==='check' && !s.done.chk, few=chk && nx.block.fresh.length<=3;   // a small block: check and the first lesson on the same day
-  add('chk', chk && !busy, 'Block check', s.done.chk?'done':chk?nx.block.title_ru:'', chk?Math.max(2,nx.block.fresh.length):1);
+  add('chk', chk && !busy && !s.done.new, 'Block check', s.done.chk?'done':chk?nx.block.title_ru:'', chk?Math.max(2,nx.block.fresh.length):1);
   const fresh=!busy && !s.big && (nx?.kind==='rule' || few);
   add('new', fresh, 'New rule', s.done.new?'done':few?'the first one the check shows':nx?.rule?.title||'', 7);
   add('out', !!(s.rule || (fresh && !s.done.new)), 'Use it', s.done.out?'done':aloud()?'one minute aloud':'a few sentences', 2);
