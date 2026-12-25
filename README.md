@@ -268,3 +268,43 @@ New rows in the sheet have no tags until they are added to `tools/chunk_tags.txt
 **Tools**
 - `python3 tools/patch_grammar.py` after `build_grammar.py`: adds the explanations from `tools/grammar_why.txt`, repairs 16 answer keys, adds more correct answers.
 - `python3 tools/build_chunkmeta.py Eng_Chunks.csv` builds `chunkmeta.json` from the two text files and a CSV export of the tab.
+
+## v3.6: Fix My Errors as one guided session, blocks by impact, phrase cards
+
+**Why.** After seven weeks: 493 errors logged, 1 rule of 42 in review, none fixed. The lessons were fine, the system around them was not: 42 separate lessons,
+practice on one rule at a time that did not survive the first mixed review, word lists taught as if they were rules, articles ahead of tense errors.
+
+**Order.** What the mistake does to the listener comes first, frequency second (`TOPIC_SEV`): 3 changes the meaning, 2 noticeable, 1 minor.
+Old and new errors weigh the same (no discount for age); the same slip logged twice counts once.
+
+**Blocks.** 33 grammar rules in 10 blocks (`fixblocks.json`): time, conditions, questions, the frame (be, do, no), one or many, second verb, word form, word order,
+prepositions, articles. A block opens with a **check** (two production tasks per rule, no rule on screen): right at once = straight to review in 3 days, no lesson.
+Topic ids did not change, so progress and the Errors tab stay valid.
+
+**Session** (`fixSession`, 10 to 15 minutes, resumes the same day): phrases > mixed review > block check or one new rule > use it.
+- Four or more rules due: that day is for reviews, no new rule. A check of more than three rules: the first lesson comes the next day.
+- New rule: two of your own errors to repair, what the listener hears, the rule and steps, two concept checks, pairs, contrasts, then six production tasks,
+  two of your own errors and two tasks on rules already learned, mixed in (`mixin`, not counted for the pass). "Longer lesson" keeps the text and the fine points.
+- "I can speak" / "Quiet place" switches every step between voice and text.
+- Use it: 40 to 60 seconds aloud or 4 to 5 sentences that need the rule three times. Practice only, it proves nothing.
+
+**Failing.** A review under 40% repeats tomorrow instead of reopening every error. The second failure sends the rule back to a lesson that starts with another
+explanation (`alt_ru`). The count is kept in the card (`lapse`) and synced, so the scheduled run can rewrite the lesson.
+
+**Phrase cards.** Collocations, calques, false friends, idioms and terms (LEX, FF) are no longer lessons: one card per phrase with reviews after 1, 3, 7 and 21 days,
+three new a day, eight at most. From the third review on only the Russian cue is shown. A phrase mistake without a card gets a plain one until the scheduled run writes it.
+
+**Speech.** Besides the rule in focus the coach counts up to four rules that wait for a clean use, so one take can close several (`also`).
+
+**Not errors.** Status `note` in the Errors tab = the original was correct English (style) or a transcript slip. Such rows do not count; "This is a real error" brings one back.
+
+**Rows of the FixBank tab written by the scheduled run** (older app versions ignore them; JSON in the `lesson` column):
+- `_phrases`: `[{id, topic, ru, en, alts, gap, wrong, why_ru, keys}]`, added to the cards of `fixblocks.json`, same id replaces.
+- `_meta`: `{judged, sev:{topic:1..3}, blockSev:{block:1..3}, block:{topic:block}, merge:{from:to}}`. `merge` joins two topics: errors and tasks move to `to`.
+
+**Files.** `tools/fix_blocks_src.py` (blocks, concept checks, prompts) and `tools/fix_phrases.txt` are the source; `python3 tools/build_fixblocks.py` checks them and builds
+`fixblocks.json`. No names, places or real figures: the repo is public. Fifteen tasks and lesson lines were corrected where a right answer was marked wrong
+(for example "too strict for me", "all details"), real names were removed, and all explanations now address the learner the same way.
+
+**Basis.** CEFR: at B2 errors should not cause misunderstanding, at C1 they are rare. Research on interleaved and hybrid practice in L2 grammar, and on spacing. Studies of
+error gravity do not agree that "global" errors always hurt more, so the level is a starting point that the scheduled run may correct, and frequency still counts.

@@ -616,6 +616,23 @@ input.spk-in.spk-topic{font-family:inherit;font-size:.95rem}
 .f-line{display:flex;flex-wrap:wrap;gap:8px;min-height:54px;padding:8px 0;border-bottom:2px solid var(--line)}
 .f-line .chip{background:var(--surface-2)}
 .f-rl{font-size:.92rem;line-height:1.5;color:var(--muted)}
+.fs-steps{list-style:none;margin:12px 0 0;padding:0;display:grid}
+.fs-steps li{display:grid;grid-template-columns:8.2em 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:.93rem;line-height:1.35}
+.fs-steps li span{color:var(--muted);min-width:0;overflow-wrap:anywhere}
+.fs-steps li.done b,.fs-steps li.done span{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.fs-mode button{min-height:42px}
+.fs-block{border-bottom:1px solid var(--line)}
+.fs-block summary{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:12px 0;cursor:pointer;list-style:none;min-height:56px}
+.fs-block summary::-webkit-details-marker{display:none}
+.fs-block .t{font-weight:600;line-height:1.3;min-width:0}.fs-block .t small{display:block;font-weight:400;font-size:.85rem;margin-top:2px}
+.fs-block .c{font-family:var(--serif);font-weight:700;font-variant-numeric:tabular-nums}
+.fs-block summary i{grid-column:1/-1;height:3px;border-radius:99px;background:var(--line);overflow:hidden;display:block}
+.fs-block summary u{display:block;height:100%;background:var(--ok);border-radius:99px}
+.fs-cost{margin:0 0 6px;font-size:.92rem;line-height:1.5;color:var(--muted)}
+.fs-rule{display:grid;gap:2px;width:100%;text-align:left;background:none;border:0;border-top:1px dashed var(--line);color:var(--fg);font:inherit;padding:10px 0;cursor:pointer;min-height:48px}
+.fs-rule small{font-size:.84rem}.fs-block>:last-child{margin-bottom:10px}
+.chip.cc-ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}.chip.cc-bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.f-aloud .c-mic:not(.on){background:var(--primary);color:var(--primary-ink)}
 .f-shake{animation:fshake .3s;border-color:var(--bad)!important;color:var(--bad)!important}
 @keyframes fshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .f-sayx{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -2353,7 +2370,7 @@ actions.spkFocus = () => { focusSet(st.K,(st.K.fn||0)+1); render(); };
 const focusClean = f => f && f.bad===0 && f.ok>=2;
 // Applied once, when the session is counted. Clean speech closes a rule that waits for it; a slip sends the rule back to the first review.
 function focusCommit(f, at){ const c=f && fixCard(f.id); if(!c) return;
-  if(focusClean(f)){ if(c.stage>=3){ errSetStatus(errAll().filter(r=>String(r.type).trim()===f.id && r.status==='drilled').map(r=>r.key),'fixed'); fixCardOff(f.id); }
+  if(focusClean(f)){ if(c.stage>=3){ errSetStatus(errAll().filter(r=>topicOf(r)===f.id && r.status==='drilled').map(r=>r.key),'fixed'); fixCardOff(f.id); }
     else { srs['fix:'+f.id]={ ...c, sp:at, u:Date.now() }; LS.set(K.srs,srs); queueSync(); } }
   else if(f.bad>0) fixCardSet(f.id, 0); }
 function focusHtml(r){ const f=r.focus; if(!f) return ''; const ok=focusClean(f);
@@ -2532,7 +2549,7 @@ function spkCommitAt(at){
   if(s.items?.length && !r._applied) spkApplySRS(r, s.items);
   if(!r._logged){ errLog(errFromSpeak(s.at, r, s.scene)); r._logged=true; }
   if(!r._out){ r._out=true; dayLog('out'); dayLog('aud'); }
-  if(!r._w){ r._w=true; spkWords(s); focusCommit(r.focus, s.at); }
+  if(!r._w){ r._w=true; spkWords(s); focusCommit(r.focus, s.at); (r.also||[]).forEach(x=>x.ok+x.bad&&focusCommit(x, s.at)); }
   r._state='counted'; LS.set(SPK.hist,h); return true;
 }
 // Words spoken per day (log field "sw"): without them "3 errors, then 34" says nothing, because the second week may simply have more speech.
@@ -3575,6 +3592,7 @@ function coachStart(){
 const STOP_BTN='<div class="row" style="justify-content:center"><button class="btn ghost small" data-act="aiStopNow">Stop</button></div>';
 actions.aiStopNow = () => {
   if(st.view==='coach' && st.C?.stop){ const C=st.C; aiHalt(C.stop); if(C.phase==='gen'){ st.C={phase:'start'}; go('coach'); } }   // a stopped check returns to the answer by itself
+  else if(st.view==='fix' && st.F?.phase==='out'){ aiHalt(st.F.stop); st.F.busy=false; render(); }
   else if(st.view==='fix' && st.F?.phase==='wait'){ const F=st.F; aiHalt(F.stop); if(F.lesson){ F.phase='lesson'; F.stop=null; } else st.F={phase:'start'}; go('fix'); }
 };
 function coachWait(){
@@ -3852,6 +3870,8 @@ const TYPE_CODE = [[/article/i,'ART'],[/prepos/i,'PREP'],[/tense|aspect|perfect/
   [/spell/i,'OTHER'],[/grammar|agreement|plural|countable|conditional|question|negat|modal|subject/i,'GRAM']];
 // Topic ids ("ART.a-an-adj") live in the type column. The coaches tag errors with them; the code is the prefix.
 const isTopic = s => /^[A-Z]+\.[a-z0-9-]+$/.test(String(s||'').trim());
+const topicOf = r => { const t=String(r.type||'').trim(); return fixMeta().merge?.[t]||t; };   // a merged topic answers for the errors of both
+const isPhr = id => /^(LEX|FF|REG|CLICHE)\./.test(id||'');   // phrases are trained as cards, not as rules (section 22)
 const typeLabel = s => (isTopic(s) && BANK?.[String(s).trim()]?.lesson?.title_ru) || s || '';
 const topicList = () => Object.entries(BANK||{}).map(([id,b])=>`${id}: ${b.lesson?.hint_en||b.lesson?.title_en||''}`).join('\n');
 const topicRule = () => BANK && Object.keys(BANK).length
@@ -3925,40 +3945,37 @@ const FTYPE = { choose:'Choose', gap:'Fill the gap', fix:'Fix the mistake', tran
 // Groups: every error carries a topic id in its type column ("ART.a-an-adj"); the bank (fixbank.json in the repo + FixBank tab) holds
 // one lesson and a task set per topic. Errors with no known topic (rare: new ones the coach could not place) fall back to one group per code.
 function fixGroups(){
-  const live=errAll().filter(r=>r.status!=='fixed'), now=Date.now(), by={}, rest={};
-  const rec=d=>{ const a=(now-new Date(d||0).getTime())/DAY; return a<=14?1:a<=60?.7:.5; };
+  const live=errAll().filter(r=>r.status!=='fixed' && r.status!=='note'), by={}, rest={};   // "note" = marked by the scheduled run as style or a transcript slip
   const mk=(id,code,title,rows,bank)=>{ const drilled=rows.filter(r=>r.status==='drilled').length, last=rows.reduce((m,r)=>String(r.date)>m?String(r.date):m,'');
     return { id, code, title, bank, rows:rows.slice().reverse(), n:rows.length, drilled, last, min:bank?1:FIX_MIN,
-      score:rows.reduce((t,r)=>t+(r.status==='drilled'?.3:1)*rec(r.date),0) }; };
-  live.forEach(r=>{ const t=String(r.type||'').trim(); if(isTopic(t) && BANK?.[t]) (by[t]=by[t]||[]).push(r); else { const c=r.code||'OTHER'; (rest[c]=rest[c]||[]).push(r); } });
+      score:[...new Map(rows.map(r=>[norm(r.wrong)+'>'+norm(r.fix),r])).values()].reduce((t,r)=>t+(r.status==='drilled'?.3:1),0) }; };   // old and new errors weigh the same
+  live.forEach(r=>{ const t=topicOf(r); if(isTopic(t) && BANK?.[t]) (by[t]=by[t]||[]).push(r); else { const c=r.code||'OTHER'; (rest[c]=rest[c]||[]).push(r); } });
   const out=Object.entries(by).map(([id,rows])=>mk(id, id.split('.')[0], BANK[id].lesson.title_ru||id, rows, true)), topics=out.length>0;
   Object.entries(rest).forEach(([c,rows])=>out.push(mk(c, c, (CODE_RU[c]||c)+(topics?' · not in a lesson yet':''), rows, false)));
   out.forEach(x=>x.ready=x.n>=x.min);
   return out.sort((a,b)=>(b.ready-a.ready)||(b.score-a.score));
 }
-// ---- 16a. Priority: how much a rule matters for the goal (confident C1 business English with banks, investors, the board),
-// not only how often it is broken. score = weight(severity) x ln(1 + recent frequency) x relapse x rotation.
-// · severity 3 = changes the meaning or marks the speaker as below B2 in front of a counterpart (false friends, calques, missing be,
-//   he-does, base form, no any, question order); 2 = noticeable, rarely misleading; 1 = understood without effort (articles, most prepositions).
-// · ln() damps volume: 30 article slips weigh less than 15 calques, but a rule with many errors still beats a rare one of the same tier.
+// ---- 16a. Priority: what the mistake does to the listener comes first, frequency second.
+// score = weight(severity) x ln(1 + open errors) x relapse x turn.
+// · severity 3 = the listener gets another meaning, time or intention (tenses, conditions, question order, false friends, calques, wrong verbs);
+//   2 = understood, but it stands out at once (he go, no any, missing be, word form, word order); 1 = understood without effort (articles, most prepositions).
+// · Frequency only sorts inside a level: 90 article slips do not outrank 15 tense errors. ln() damps volume.
 // · relapse x1.25: the rule was drilled and the error came back.
-// · One Fix slot a day, so the queue must move through the untouched rules. A rule whose lesson was opened but not passed rests for
-//   clamp(untouched / 3, 3, 14) days (about 40 untouched rules: 14 days; under 10 left: 3 days), then comes back at x0.7, behind untouched
-//   rules of the same weight. A rule that was passed is on its review schedule (1, 3, 7 days) and leaves the "new rule" queue unless it relapses.
-const TOPIC_SEV = {"FF.business":3,"LEX.calques":3,"LEX.terms":3,"LEX.precise-verbs":3,"GRAM.be-missing":3,"GRAM.agreement-s":3,"GRAM.base-form":3,"GRAM.aux-do":3,"NEG.no-any":3,"QUES.direct-questions":3,"COND.if-when-present":3,"PERF.would-have-v3":3,"PERF.present-perfect":2,"GRAM.past-story":2,"COMP.verb-patterns":2,"GRAM.agreement-plural":2,"GRAM.word-form":2,"LEX.idioms":2,"LEX.make-do-take":2,"LEX.discussion":2,"WO.indirect-questions":2,"WO.adverbs":2,"FF.everyday":2,"UNC.countable":2,"GRAM.comparatives":2,"PREP.after-verbs":2,"PREP.after-nouns-adj":2,"GRAM.present-general":2,"ART.a-an-adj":1,"ART.a-an-phrases":1,"ART.country-names":1,"ART.the-specific":1,"ART.no-article":1,"ART.one-determiner":1,"PREP.place-time":1,"PREP.to-me-for-me":1,"PREP.no-preposition":1,"GRAM.adverb-ly":1,"GRAM.so-such":1,"GRAM.noun-modifiers":1,"WO.object-place":1,"LEX.time-phrases":1};
-const CODE_SEV = { FF:3, NEG:3, QUES:3, COND:3, SUBJ:3, LEX:2, CLICHE:3, GRAM:2, PERF:2, COMP:2, WO:2, UNC:2, MOD:2, REG:2, PREP:1, ART:1, PRON:1, OTHER:1 };
-const SEV_W = { 3:1, 2:.6, 1:.45 }, SEV_L = { 3:'critical', 2:'important', 1:'minor' };
-const topicSev = (id, code) => TOPIC_SEV[id] || CODE_SEV[code] || 2;
+// · A passed rule is on its review schedule (1, 3, 7 days, then speech) and leaves the queue unless it relapses.
+// · The scheduled run may correct a level in the "_meta" row of the FixBank tab (sev). The order of blocks is in section 22.
+const TOPIC_SEV = {"GRAM.past-story":3,"GRAM.present-general":3,"PERF.present-perfect":3,"COND.if-when-present":3,"PERF.would-have-v3":3,"QUES.direct-questions":3,"FF.business":3,"FF.everyday":3,"LEX.calques":3,"LEX.precise-verbs":3,
+  "WO.indirect-questions":2,"GRAM.be-missing":2,"GRAM.aux-do":2,"NEG.no-any":2,"GRAM.agreement-s":2,"GRAM.agreement-plural":2,"UNC.countable":2,"GRAM.base-form":2,"COMP.verb-patterns":2,"GRAM.word-form":2,"GRAM.comparatives":2,"WO.adverbs":2,"WO.object-place":2,"GRAM.noun-modifiers":2,"PREP.place-time":2,"LEX.terms":2,"LEX.make-do-take":2,"LEX.idioms":2,"LEX.discussion":2,"LEX.time-phrases":2,
+  "GRAM.adverb-ly":1,"GRAM.so-such":1,"PREP.after-verbs":1,"PREP.after-nouns-adj":1,"PREP.to-me-for-me":1,"PREP.no-preposition":1,"ART.a-an-adj":1,"ART.a-an-phrases":1,"ART.country-names":1,"ART.the-specific":1,"ART.no-article":1,"ART.one-determiner":1};
+const CODE_SEV = { FF:3, QUES:3, COND:3, PERF:3, LEX:2, CLICHE:2, NEG:2, SUBJ:2, GRAM:2, COMP:2, WO:2, UNC:2, MOD:2, REG:2, PREP:1, ART:1, PRON:1, OTHER:1 };
+const SEV_W = { 3:1, 2:.55, 1:.3 }, SEV_L = { 3:'changes the meaning', 2:'noticeable', 1:'minor' };
+const topicSev = (id, code) => +fixMeta().sev?.[id] || TOPIC_SEV[id] || CODE_SEV[code] || 2;
 const FIX_TRIED = 'bet3.fixTried';
 { const _fg=fixGroups; fixGroups=function(){
-    const tried=LS.get(FIX_TRIED,{}), now=Date.now(), base=_fg();
-    const untouched=base.filter(g=>g.ready && !tried[g.id] && !fixCard(g.id)).length, rest=Math.min(14, Math.max(3, Math.round(untouched/3)))*DAY;
-    fixGroups.restDays=Math.round(rest/DAY); fixGroups.untouched=untouched;
+    const tried=LS.get(FIX_TRIED,{}), base=_fg();
     return base.map(g=>{ const sv=topicSev(g.id, g.code), lastDr=g.rows.filter(r=>r.status==='drilled').reduce((m,r)=>String(r.updated||r.date)>m?String(r.updated||r.date):m,'');
         const relapse = lastDr && g.rows.some(r=>r.status==='open' && String(r.date)>lastDr) ? 1.25 : 1;
         const sched=!!fixCard(g.id), t=tried[g.id];
-        const turn = sched ? (relapse>1 ? .7 : .05)            // passed: reviews handle it; back in the queue only on relapse
-                   : t ? (now-t<rest ? .05 : .7) : 1;           // opened, not passed: rests, then returns behind untouched rules
+        const turn = sched ? (relapse>1 ? .7 : .05) : 1;       // passed: reviews handle it; back in the queue only on relapse
         return { ...g, freq:g.score, sev:sv, sevL:SEV_L[sv], untouched:!t&&!sched, score:SEV_W[sv]*Math.log(1+g.score)*relapse*turn }; })
       .sort((a,b)=>(b.ready-a.ready)||(b.score-a.score)); }; }
 // Mixed review: interleaved tasks from several topics you already drilled on an earlier day. Retrieval without knowing the rule in advance is the real test.
@@ -4007,7 +4024,7 @@ Return {"ok":true,"avoided":false,"minor_ru":"","hint_ru":"","why_ru":"one short
 function vFix(){ const F=st.F||(st.F={phase:'start'}); return ({ start:fixStart, wait:fixWait, lesson:fixLesson, task:fixTask, sum:fixSum })[F.phase](); }
 // Focus filter: train one family of rules at a time. Affects the rule list, the Train button and Mixed review.
 const FIX_CATS=[['all','All'],['gram','Grammar',/^(GRAM|NEG|COND|PERF|QUES|UNC|COMP)$/],['art','Articles',/^ART$/],['prep','Prepositions',/^PREP$/],['wo','Word order',/^WO$/],['lex','Vocabulary',/^(LEX|FF|REG|CLICHE)$/]];
-const fixCat = () => LS.get('bet3.fixcat','all');
+const fixCat = () => 'all';   // the family filter gave way to blocks (section 22)
 const inCat = (g, c=fixCat()) => c==='all' || !!FIX_CATS.find(x=>x[0]===c)?.[2]?.test(g.code);
 function fixStart(){
   const gAll=fixGroups(), cat=fixCat(), gs=gAll.filter(g=>inCat(g,cat)), all=errAll(), ready=gs.filter(g=>g.ready), top=ready[0], h=LS.get(ERR.hist,[]), mx=mixTopics().filter(g=>inCat(g,cat));
@@ -4160,26 +4177,29 @@ function fixSum(){
     <button class="btn ghost" data-act="fixHome">All rules</button>
   </div>`;
 }
-const lsOf = t => (st.F.mix ? BANK?.[t.topic]?.lesson : null) || st.F.lesson;
+const lsOf = t => (t.topic ? BANK?.[t.topic]?.lesson : null) || st.F.lesson;
 
 
 // ---- 16d. FixBank: lessons and task banks prepared every 3 days by a scheduled Claude run (tab "FixBank": code | updated | basis | lesson | tasks).
 // The app prefers the bank (deeper analysis of all errors, instant start); Gemini is the fallback when a pattern has no bank yet.
 let BANK=null;
+const fixExtra = () => LS.get('bet3.fixextra',{}), fixMeta = () => fixExtra().meta||{};   // rows "_phrases" and "_meta" of the FixBank tab
 async function bankLoad(force){
   // Base bank: fixbank.json shipped with the app. Layer: FixBank tab, written by the scheduled run (new topics, new or corrected
   // tasks by id, a newer lesson). Rows whose code has no "." are from the old one-row-per-code bank and are ignored.
   // "v" is the content standard (2 = with cues, hints and all accepted answers). A sheet lesson or task never replaces a repo one of a
   // higher standard, and ids listed in the topic's "drop" (duplicates and broken tasks) stay out.
   if(BANK && !force) return BANK;
-  const c=LS.get('bet3.bank4',null);
+  const c=LS.get('bet3.bank5',null);
   if(c && !force && Date.now()-c.at<6*3600e3) return (BANK=c.v);
-  const v={}; let got=false;
+  const v={}, fx={ ...fixExtra() }; let got=false;
   try{ const r=await fetch('fixbank.json',{cache:'no-store'}); if(r.ok){ Object.assign(v, await r.json()); got=true; } }catch(e){}
   try{ const id=sheetId(cfg.sheet)||sheetId(LIB_URL), r=await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=1&sheet=FixBank`,{cache:'no-store'});
     const t=await r.text(); if(!r.ok || /^\s*<(!doctype|html)/i.test(t)) throw 0;
     const rows=splitTSV(t), h=(rows[0]||[]).map(x=>x.trim().toLowerCase()), col=n=>h.indexOf(n);
-    if(col('code')>=0){ got=true; rows.slice(1).forEach(r=>{ try{ const code=(r[col('code')]||'').trim(); if(!isTopic(code)) return;
+    if(col('code')>=0){ got=true; rows.slice(1).forEach(r=>{ try{ const code=(r[col('code')]||'').trim();
+      if(code==='_phrases' || code==='_meta'){ const x=JSON.parse(r[col('lesson')]||'null'); if(x) fx[code.slice(1)]=x; return; }   // phrase cards and priorities of the scheduled run (v3.6)
+      if(!isTopic(code)) return;
       const lesson=r[col('lesson')]?JSON.parse(r[col('lesson')]):{}, tasks=r[col('tasks')]?JSON.parse(r[col('tasks')]):[];
       const base=v[code]||{ updated:'', lesson:{}, tasks:[] }, m=new Map(base.tasks.map(x=>[x.id,x]));
       const gone=new Set(base.drop||[]); (Array.isArray(tasks)?tasks:[]).forEach(x=>{ if(!x||!x.id||!x.type||gone.has(x.id)) return; const o=m.get(x.id); if(!o || (x.v||1)>=(o.v||1)) m.set(x.id,x); });
@@ -4187,7 +4207,9 @@ async function bankLoad(force){
       if(ls?.title_ru && m.size) v[code]={ ...base, updated:up>base.updated?up:base.updated, lesson:ls, tasks:[...m.values()] }; }catch(e){} }); } }
   catch(e){}
   if(!got) return (BANK=c?.v||{});
-  try{ localStorage.removeItem('bet3.bank3'); }catch(e){} LS.set('bet3.bank4',{ at:Date.now(), v }); return (BANK=v);
+  // Topics merged by the scheduled run: the tasks move to the surviving topic, the old id stops being a rule of its own
+  Object.entries(fx.meta?.merge||{}).forEach(([from,to])=>{ if(from===to || !v[from] || !v[to]) return; const ids=new Set(v[to].tasks.map(t=>t.id)); v[to]={ ...v[to], tasks:[...v[to].tasks, ...v[from].tasks.filter(t=>!ids.has(t.id))] }; delete v[from]; });
+  try{ localStorage.removeItem('bet3.bank3'); localStorage.removeItem('bet3.bank4'); }catch(e){} LS.set('bet3.fixextra',fx); LS.set('bet3.bank5',{ at:Date.now(), v }); return (BANK=v);
 }
 const kindOf = t => t.tiles?.length ? 'build' : t.type;
 FTYPE.build='Build the sentence';
@@ -4232,7 +4254,7 @@ actions.fixLessonAgain = () => { st.F.phase='lesson'; go('fix'); };
 actions.fixMore = () => actions.fixTasks();
 actions.fixTasks = async () => {
   const F=st.F;
-  if(F.fromBank){ const bt=bankPick(F.code); if(bt){ Object.assign(F,{ tasks:bt.map(bankTask), i:0, phase:'task', draft:'', showRule:false, at:Date.now() }); return go('fix'); } }
+  if(F.fromBank){ const bt=bankPick(F.code, F.core?{ gap:2, fix:2, translate:2 }:undefined); if(bt){ Object.assign(F,{ tasks:bt.map(bankTask), i:0, phase:'task', draft:'', showRule:false, at:Date.now() }); return go('fix'); } }
   const stop=F.stop=aiStop(); F.phase='wait'; F.wait='Writing 8 tasks'; F.step=''; go('fix');
   try{ const out=await aiJSON(fixTasksPrompt(F.lesson), { temp:0.7, max:4000, label:'Tasks · ', kind:'eval', stop }); if(st.F!==F || stop.off) return;
     const tasks=(out.tasks||[]).map(t=>({ ...t, type:String(t.type||'').toLowerCase(), q:String(t.q||''), answers:(Array.isArray(t.answers)?t.answers:[t.answers]).filter(a=>a!=null).map(String), options:Array.isArray(t.options)?t.options.map(String):[], answer:+t.answer||0 }))
@@ -4266,7 +4288,7 @@ function fixFinish(){
   const F=st.F, ok=F.tasks.filter(t=>t.res?.ok).length; F.phase='sum'; F.promoted={ drilled:0, fixed:0 };
   if(F.mix){ const t0=today(), live=errAll(); F.promoted.back=0; F.mixRes=[];
     [...new Set(F.tasks.map(t=>t.topic))].forEach(id=>{ const ls=BANK?.[id]?.lesson||{}, pass=F.tasks.filter(t=>t.topic===id).every(t=>t.res?.ok);
-      const dr=live.filter(r=>String(r.type).trim()===id && r.status==='drilled'), fix=pass?dr.filter(r=>String(r.updated||r.date)<t0).map(r=>r.key):[], back=pass?[]:dr.map(r=>r.key);
+      const dr=live.filter(r=>topicOf(r)===id && r.status==='drilled'), fix=pass?dr.filter(r=>String(r.updated||r.date)<t0).map(r=>r.key):[], back=pass?[]:dr.map(r=>r.key);
       errSetStatus(fix,'fixed'); errSetStatus(back,'open'); F.promoted.fixed+=fix.length; F.promoted.back+=back.length;
       F.mixRes.push({ id, title:ls.title_ru||id, ok:pass, fixed:fix.length, back:back.length }); });
     const h=LS.get(ERR.hist,[]); h.unshift({ at:F.at, code:'MIX', title:'Mixed review', score:ok, of:F.tasks.length }); LS.set(ERR.hist, h.slice(0,30));
@@ -4288,10 +4310,10 @@ function fixBack(){
 }
 
 // ---- 16c. Wiring ----
-{ const _home=vHome; vHome=function(){ const open=errAll().filter(r=>r.status!=='fixed').length, ready=fixGroups().some(g=>g.ready);
+{ const _home=vHome; vHome=function(){ const open=errAll().filter(r=>r.status!=='fixed' && r.status!=='note').length, ready=fixGroups().some(g=>g.ready);
     const tile=`<button class="deck" data-act="openFix">
       <div class="ico" style="background:var(--surface-2);color:var(--fg)">${ICON_FIX}</div>
-      <div class="meta"><h3>Fix My Errors</h3><div class="muted" style="font-size:.85rem">Mode 5 · one rule at a time from your own mistakes</div>
+      <div class="meta"><h3>Fix My Errors</h3><div class="muted" style="font-size:.85rem">Mode 5 · your own mistakes, the ones that hurt most first</div>
       <div class="row" style="margin-top:8px;gap:6px"><span class="pill ${open?'due':''}">${open} open errors</span>${ready?'<span class="pill ok">lesson ready</span>':''}</div></div></button>`;
     return _home().replace('<p class="hint">', tile+'<p class="hint">'); }; }
 { const _ar=afterRender; afterRender=function(){ _ar();
@@ -4306,7 +4328,7 @@ function fixBack(){
 //   contrast pairs, fine points, a text in context, lines to say aloud), your own errors as tasks, missed tasks come
 //   back at the end of the set (mastery), and a spaced schedule per rule: reviews after 1, 3 and 7 days, then fixed.
 // · Stutter filter for the error journal, offline app shell (service worker).
-const V3 = '3.5';
+const V3 = '3.6';
 const FIX_STEPS = [1, 3, 7];            // days until the review after: the lesson, review 1, review 2. Passing the last review marks the errors fixed.
 FTYPE.mine = 'Your own words';
 // The same scale in every exercise with typed answers: 1 point at once, half after a hint or on the second try, 0 when the answer is shown.
@@ -4334,8 +4356,11 @@ const plain = s => String(s||'').replace(/\*\*/g,'');
 const fixCard = id => { const c=srs['fix:'+id]; return c && c.stage>=0 ? c : null; };
 // Stage 3 = all written reviews passed, the rule waits for a clean use in Speak or Dialogue. With no speech for 30 days one more written review closes it.
 const FIX_WAIT = 30;
-function fixCardSet(id, stage){ const now=Date.now(), sp=stage>0?srs['fix:'+id]?.sp:0; srs['fix:'+id]={ stage, due:startOfDay(now+(stage>=FIX_STEPS.length?FIX_WAIT:FIX_STEPS[stage])*DAY), last:now, u:now, ...(sp?{ sp }:{}) }; LS.set(K.srs,srs); queueSync(); }
-function fixCardOff(id){ if(!srs['fix:'+id]) return; srs['fix:'+id]={ stage:-1, due:0, last:Date.now(), u:Date.now() }; LS.set(K.srs,srs); queueSync(); }
+function fixCardSet(id, stage){ const now=Date.now(), sp=stage>0?srs['fix:'+id]?.sp:0; srs['fix:'+id]={ stage, due:startOfDay(now+(stage>=FIX_STEPS.length?FIX_WAIT:FIX_STEPS[stage])*DAY), last:now, u:now, ...(sp?{ sp }:{}), ...(srs['fix:'+id]?.lapse?{ lapse:srs['fix:'+id].lapse }:{}) }; LS.set(K.srs,srs); queueSync(); }
+function fixCardOff(id){ const c=srs['fix:'+id]; if(!c) return; srs['fix:'+id]={ stage:-1, due:0, last:Date.now(), u:Date.now(), ...(c.lapse?{ lapse:c.lapse }:{}) }; LS.set(K.srs,srs); queueSync(); }
+// lapse = failed attempts at a rule (a set under 50%, a review under 40%). From the second one on the lesson opens with another explanation,
+// and the scheduled run sees the number in the Progress tab and rewrites the lesson.
+function lapseUp(id){ const now=Date.now(), c=srs['fix:'+id]||{ stage:-1, due:0, last:now }; srs['fix:'+id]={ ...c, lapse:(c.lapse||0)+1, u:now }; LS.set(K.srs,srs); queueSync(); }
 const dueIn = c => Math.max(0, Math.ceil((c.due-Date.now())/DAY));
 // Rules whose review is due. Rules drilled in v2 (no schedule yet) are due from the next day, as before.
 mixTopics = function(){
@@ -4343,7 +4368,7 @@ mixTopics = function(){
   return fixGroups().filter(g=>g.bank && g.rows.some(r=>r.status==='drilled')).map(g=>{ const c=fixCard(g.id);
       const due = c ? c.due : g.rows.some(r=>r.status==='drilled' && String(r.updated||r.date)<t) ? 0 : Infinity;
       return { ...g, due, stage:c?c.stage:0 }; })
-    .filter(g=>g.due<=now).sort((a,b)=>a.due-b.due);
+    .filter(g=>g.due<=now && !isPhr(g.id)).sort((a,b)=>a.due-b.due);
 };
 
 // ---- 17b. Error journal: a repeated word is a slip of the tongue, not a rule to learn
@@ -4353,7 +4378,8 @@ const unstutter = s => String(s||'').replace(/\b([\p{L}']+)(\s+\1\b)+/giu,'$1').
 // ---- 17c. Your own errors as material
 function pickMine(rows, n, skip){
   const seen=new Set(skip||[]), out=[];
-  rows.slice().sort((a,b)=>(a.status==='open'?0:1)-(b.status==='open'?0:1) || String(b.date).localeCompare(String(a.date))).forEach(r=>{
+  const thin=r=>unstutter(r.wrong).split(' ').length<3?1:0;   // one or two words out of context can only be guessed: they come last
+  rows.slice().sort((a,b)=>thin(a)-thin(b) || (a.status==='open'?0:1)-(b.status==='open'?0:1) || String(b.date).localeCompare(String(a.date))).forEach(r=>{
     const w=unstutter(r.wrong), f=String(r.fix||'').trim(), k=norm(w);
     if(out.length>=n || !w || !f || w.length>70 || f.length>90 || seen.has(k) || k===norm(f)) return;
     seen.add(k); out.push({ ...r, wrong:w });
@@ -4393,7 +4419,7 @@ actions.diagSkip = () => { st.F.phase='lesson'; go('fix'); };
 { const _v=vFix; vFix=function(){ const F=st.F||(st.F={phase:'start'}); return F.phase==='diag' ? fixDiag() : _v(); }; }
 { const _b=fixBack; fixBack=function(){ if(st.F?.phase==='diag'){ st.F={phase:'start'}; return go('fix'); } _b(); }; }
 { const _go=actions.fixGo; actions.fixGo=async d=>{ await _go(d); const F=st.F;
-    if(st.view==='fix' && F?.phase==='lesson' && !d.fresh){ const mine=pickMine(F.rows,3);
+    if(st.view==='fix' && F?.phase==='lesson' && !d.fresh){ const mine=pickMine(F.rows,2);
       if(mine.length){ F.diag={ i:0, items:mine.map(r=>({ r, ans:'', res:null })) }; F.phase='diag'; go('fix'); } } }; }
 
 // ---- 17e. The lesson: base rule + the deep block (when the bank has one) + every error behind it
@@ -4450,7 +4476,7 @@ actions.fixNext = () => { const F=st.F, t=F.tasks[F.i];
 // · 50-69% = almost: a short repair set of 4 on the task types that failed, instead of the whole set again.
 // · Review: a rule passes at 60% of its points. 40-59% repeats an earlier interval; below 40% it goes back to training.
 const FIX_PASS=.7, FIX_STRONG=.85, FIX_ALMOST=.5, REV_PASS=.6, REV_BACK=.4;
-const fixScore = tt => { const b=tt.filter(t=>!t.retry && t.type!=='mine'), m=tt.filter(t=>!t.retry && t.type==='mine'), n=b.length||m.length, p=(b.length?b:m).reduce((a,t)=>a+fixPts(t),0)+(b.length?m.reduce((a,t)=>a+fixPts(t)*.5,0):0);
+const fixScore = tt => { const b=tt.filter(t=>!t.retry && !t.mixin && t.type!=='mine'), m=tt.filter(t=>!t.retry && t.type==='mine'), n=b.length||m.length, p=(b.length?b:m).reduce((a,t)=>a+fixPts(t),0)+(b.length?m.reduce((a,t)=>a+fixPts(t)*.5,0):0);
   const pts=Math.min(n,p); return { n, pts, pct:n?pts/n:0 }; };
 const ptsStr = x => String(Math.round(x*100)/100);
 fixFinish = function(){
@@ -4459,17 +4485,17 @@ fixFinish = function(){
   const hist=e=>{ const h=LS.get(ERR.hist,[]); h.unshift(e); LS.set(ERR.hist, h.slice(0,30)); };
   if(F.mix){ F.mixRes=[];
     [...new Set(base.map(t=>t.topic))].forEach(id=>{ const ls=BANK?.[id]?.lesson||{}, R=fixScore(base.filter(t=>t.topic===id)), pass=R.pct>=REV_PASS-1e-9, back=R.pct<REV_BACK;
-      const dr=live.filter(r=>String(r.type).trim()===id && r.status==='drilled').map(r=>r.key), c=fixCard(id), stage=c?c.stage:0, m={ id, title:ls.title_ru||id, ok:pass, pts:R.pts, n:R.n, fixed:0, back:0, next:0 };
+      const dr=live.filter(r=>topicOf(r)===id && r.status==='drilled').map(r=>r.key), c=fixCard(id), stage=c?c.stage:0, m={ id, title:ls.title_ru||id, ok:pass, pts:R.pts, n:R.n, fixed:0, back:0, next:0 };
       if(pass && (stage>=FIX_STEPS.length || (stage+1>=FIX_STEPS.length && c?.sp))){ errSetStatus(dr,'fixed'); fixCardOff(id); m.fixed=dr.length; }
       else if(pass && stage+1>=FIX_STEPS.length){ fixCardSet(id, FIX_STEPS.length); m.speech=true; m.next=FIX_WAIT; }
       else if(pass){ fixCardSet(id, stage+1); m.next=FIX_STEPS[stage+1]; }
       else if(!back){ const s1=Math.max(0,Math.min(stage,FIX_STEPS.length)-1); fixCardSet(id, s1); m.next=FIX_STEPS[s1]; m.again=true; }
-      else { errSetStatus(dr,'open'); fixCardOff(id); m.back=dr.length; }
+      else { lapseUp(id); if(srs['fix:'+id].lapse>=2){ errSetStatus(dr,'open'); fixCardOff(id); m.back=dr.length; } else { fixCardSet(id,0); m.next=FIX_STEPS[0]; m.again=true; } }   // one bad day is not a reason to start over
       F.promoted.fixed+=m.fixed; F.promoted.back+=m.back; F.mixRes.push(m); });
     F.pass=F.mixRes.every(m=>m.ok);
     hist({ at:F.at, code:'MIX', title:'Review', score:S.pts, of:S.n, pct:S.pct, pass:F.pass }); dayLog('fix'); markActive(); return go('fix'); }
   if(F.pass){
-    const keys=new Set(F.rows.map(r=>r.key)), rows=live.filter(r=>(keys.has(r.key) || (F.fromBank && String(r.type).trim()===F.code)) && r.status!=='fixed');
+    const keys=new Set(F.rows.map(r=>r.key)), rows=live.filter(r=>(keys.has(r.key) || (F.fromBank && topicOf(r)===F.code)) && r.status!=='fixed' && r.status!=='note');
     const toDrill=rows.filter(r=>r.status!=='drilled').map(r=>r.key);
     if(F.fromBank){ errSetStatus(toDrill,'drilled'); F.promoted.drilled=toDrill.length; if(toDrill.length || !fixCard(F.code)) fixCardSet(F.code, S.pct>=FIX_STRONG && !F.repair ? 1 : 0); F.next=dueIn(fixCard(F.code)); }
     else { const toFix=rows.filter(r=>r.status==='drilled' && String(r.updated||r.date)<today()).map(r=>r.key);   // no bank yet: the v2 two-day rule
@@ -4489,7 +4515,7 @@ fixSum = function(){
   const F=st.F, n=F.n, P=F.promoted||{}, pass=F.pass, pct=Math.round(F.pct*100), base=F.tasks.filter(t=>!t.retry), again=F.tasks.filter(t=>t.retry), won=again.filter(t=>t.res?.ok).length, almost=!F.mix&&!pass&&F.weak?.length;
   const days=d=>`${d} day${d===1?'':'s'}`;
   const note = F.mix
-    ? `<div class="note ${P.back?'warn-note':''}"><b>${P.fixed?P.fixed+' errors fixed':'Review done'}${P.back?` · ${P.back} back to training`:''}</b>A rule passes at ${REV_PASS*100}% of its points and moves to a longer gap (1, 3, then 7 days); after the last one it needs one clean use in Speak, and its errors are fixed. Just below that it repeats a shorter gap. Only under ${REV_BACK*100}% does it return for a fresh lesson.</div>
+    ? `<div class="note ${P.back?'warn-note':''}"><b>${P.fixed?P.fixed+' errors fixed':'Review done'}${P.back?` · ${P.back} back to training`:''}</b>A rule passes at ${REV_PASS*100}% of its points and moves to a longer gap (1, 3, then 7 days); after the last one it needs one clean use in Speak, and its errors are fixed. Just below that it repeats a shorter gap. Under ${REV_BACK*100}% it repeats tomorrow, and the second time it returns with another explanation.</div>
        <section><h3 class="spk-h">By rule</h3>${(F.mixRes||[]).map(m=>`<div class="spk-t ${m.ok?'ok':m.again?'warn':'bad'}"><div class="spk-ti">${m.ok?'✓':m.again?'½':'×'}</div><div class="meta"><span>${esc(m.title)}</span><div class="muted" style="font-size:.85rem">${ptsStr(m.pts)} of ${m.n} · ${m.fixed?m.fixed+' errors fixed':m.speech?'now use it in Speak':m.back||!m.next?m.back+' back to training':(m.again?'once more in ':'next review in ')+days(m.next)}</div></div></div>`).join('')}</section>`
     : `<div class="note ${pass?'':'warn-note'}"><b>${pass?(F.fromBank?`${F.pct>=FIX_STRONG&&!F.repair?'Strong':'Passed'} · review in ${days(F.next||1)}`:(P.fixed?`${P.fixed} errors marked fixed`:`${P.drilled||0} errors marked drilled`)):almost?`Almost · ${pct}%, ${FIX_PASS*100}% needed`:`Not yet · ${pct}%, ${FIX_PASS*100}% needed`}</b>${pass?(F.fromBank?`${P.drilled?P.drilled+' errors marked drilled. ':''}The rule comes back in Review, mixed with other rules and with no hint which one applies. Pass the reviews, use it cleanly in Speak, and the errors are fixed.`:'They are confirmed on another day.'):almost?'You know most of this rule. Four more tasks on what went wrong are enough to close it.':'Go through the rule once more, then take a new set.'}</div>`;
   const row=t=>{ const p=fixPts(t); return `<div class="spk-t ${p===1?'ok':p?'warn':'bad'}"><div class="spk-ti">${p===1?'✓':p?'½':'×'}</div><div class="meta"><div class="muted" style="font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase">${FTYPE[kindOf(t)]}${t.type==='mine'?' · bonus':''}${F.mix?' · '+esc(lsOf(t).title_ru||''):''}</div>
@@ -4507,8 +4533,9 @@ fixSum = function(){
 
 // ---- 17h. Review: every rule that is due (one is enough), production tasks only, plus one of your own errors per rule
 actions.fixMix = async () => {
-  await bankLoad(); const mx=mixTopics().filter(g=>inCat(g)).slice(0,4); if(!mx.length) return toast('No rule is due for review yet.');
-  const per = mx.length>=4 ? {fix:1,translate:1} : mx.length===3 ? {gap:1,fix:1,translate:1} : mx.length===2 ? {gap:1,fix:2,translate:1} : {gap:2,fix:2,translate:2};
+  await bankLoad(); const mx=mixTopics().filter(g=>inCat(g) && !isPhr(g.id)).slice(0,st.FS?3:4); if(!mx.length) return toast('No rule is due for review yet.');
+  const per = st.FS ? (mx.length>1 ? {fix:1,translate:1} : {gap:1,fix:1,translate:1})   // inside the daily session the review stays under 4 minutes
+    : mx.length>=4 ? {fix:1,translate:1} : mx.length===3 ? {gap:1,fix:1,translate:1} : mx.length===2 ? {gap:1,fix:2,translate:1} : {gap:2,fix:2,translate:2};
   const tasks=[]; mx.forEach(g=>{ (bankPick(g.id, per)||[]).forEach(t=>tasks.push({ ...bankTask(t), topic:g.id })); pickMine(g.rows,1).forEach(r=>tasks.push({ ...mineTask(r), topic:g.id })); });
   if(tasks.length<3) return toast('Not enough tasks in the bank yet.');
   st.F={ phase:'task', mix:true, code:'MIX', cat:'Review', rows:[], lesson:{}, tasks:shuffle(tasks), i:0, draft:'', showRule:false, at:Date.now() }; go('fix');
@@ -4582,7 +4609,7 @@ actions.todayFixMix = async () => { st.F={phase:'start'}; go('fix'); await actio
     return h.replace(a, todayPlan()+a.replace('Your decks','All modes')).replace('<p class="hint">','<p class="hint">The previous version stays at <a href="v2/">/v2/</a> with the same progress. '); }; }
 { const _set=vSettings; vSettings=function(){
     const card=`<div class="card stack"><h3>Version ${V3}</h3>
-      <p class="hint" style="margin:0">Adds the Today plan, step-by-step interactive lessons in Fix My Errors, spaced rule reviews (1, 3, 7 days), Live Roleplay, the Progress page, an optional FSRS scheduler and an offline app shell. Cards, progress, errors and sync are shared with the previous version, so you can switch back at any time.</p>
+      <p class="hint" style="margin:0">Adds the Today plan, a guided session in Fix My Errors (blocks by impact, phrase cards, mixed reviews, short lessons, speaking), Live Roleplay, the Progress page, an optional FSRS scheduler and an offline app shell. Cards, progress, errors and sync are shared with the previous version, so you can switch back at any time.</p>
       <a class="btn ghost small" href="v2/" style="align-self:flex-start">Open the previous version</a></div>`;
     return _set().replace(/<\/div>\s*$/, card+'</div>'); }; }
 { const _ar=afterRender; afterRender=function(){ _ar(); if(st.view==='fix' && st.F?.phase==='diag'){ bar((st.F.diag.i+(st.F.diag.items[st.F.diag.i].res?1:0))/st.F.diag.items.length*100);
@@ -4609,9 +4636,10 @@ const X_VIEWS = { stats:{ title:'Progress', v:()=>vStats() }, talk:{ title:'Role
 const fixLessonAll = fixLesson;                       // the one-page version stays as the reference view
 const lsParts = s => String(s||'').split(/\*\*(.+?)\*\*/g);   // even index = plain text, odd index = target
 function lessonSteps(ls){
-  const d=ls.deep||{}, out=['rule'];
+  const d=ls.deep||{}, out=['rule'], F=st.F, x=extra(F.code); if(x.ccq?.length) out.push('ccq');
   if((ls.pairs||[]).length) out.push('spot');
   if((d.contrast||[]).length) out.push('contrast');
+  if(F.core){ if(aloud() && (d.say||[]).length) out.push('say'); return out; }   // first pass, about 4 minutes: meaning, form, contrast, voice. The rest is in the full lesson
   if(d.text && lsParts(d.text).length>=5) out.push('text');
   if((d.say||[]).length) out.push('say');
   out.push('more'); return out;
@@ -4620,7 +4648,7 @@ function lessonInit(F){
   const ls=F.lesson, d=ls.deep||{}, parts=lsParts(d.text), tg=parts.map((x,i)=>i%2?i:-1).filter(i=>i>=0), blanks=shuffle(tg).slice(0,6).sort((a,b)=>a-b);
   F.L={ i:0, steps:lessonSteps(ls),
     spot:shuffle(ls.pairs||[]).slice(0,4).map(p=>({ p, flip:Math.random()<.5, pick:null })), si:0,
-    con:(d.contrast||[]).map(()=>false),
+    con:(d.contrast||[]).map(()=>false), ccq:(extra(F.code).ccq||[]).map(q=>({ q, pick:null })), ci:0,
     parts, blanks, fill:{}, bank:shuffle(blanks.map(i=>({ i, t:parts[i] }))), miss:0, bad:-1,
     say:(d.say||[]).map(t=>({ t, heard:'', score:null, self:false })) };
 }
@@ -4633,10 +4661,20 @@ fixLesson = function(){
   let body='', ready=true;
   if(step==='rule'){
     body=`${done.length?`<div class="note ${hit===done.length?'':'warn-note'}"><b>Diagnostic: ${hit} of ${done.length} repaired without the rule</b>${hit===done.length?'Правило вы знаете. Цель урока: автоматизм в речи.':'Правило ещё не автоматическое. Пройдите шаги по порядку.'}</div>`:''}
-      <div class="note"><b>В чём ошибка</b>${esc(ls.why_ru||'')}</div>
+      ${F.alt&&extra(F.code).alt_ru?`<div class="note"><b>Объясним иначе</b>${esc(extra(F.code).alt_ru)}</div>`:''}
+      ${extra(F.code).hear_ru?`<div class="note"><b>Что слышит собеседник</b>${esc(extra(F.code).hear_ru)}</div>`:''}
+      ${F.core?'':`<div class="note"><b>В чём ошибка</b>${esc(ls.why_ru||'')}</div>`}
       <div>${eb('Правило')}<ul class="f-rule">${(ls.rule_ru||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
       ${ls.formula?`<div class="spk-native"><span>Pattern</span>${esc(ls.formula)}</div>`:''}
-      ${d.steps_ru?.length?`<div>${eb('Как решать: по шагам')}<ol class="f-steps">${d.steps_ru.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`:''}`;
+      ${d.steps_ru?.length?`<div>${eb('Как решать: по шагам')}<ol class="f-steps">${d.steps_ru.map(x=>`<li>${esc(x)}</li>`).join('')}</ol></div>`:''}
+      ${F.core?`<details class="f-more"><summary>Почему мы так ошибаемся</summary><p style="margin:8px 0 0;line-height:1.5">${esc(ls.why_ru||'')}</p>${extra(F.code).pron_ru?`<p style="margin:8px 0 0;line-height:1.5"><b>В речи.</b> ${esc(extra(F.code).pron_ru)}</p>`:''}</details>`
+        :extra(F.code).pron_ru?`<div class="f-rl"><b>В речи.</b> ${esc(extra(F.code).pron_ru)}</div>`:''}`;
+  } else if(step==='ccq'){   // concept check: meaning before form
+    const c=L.ccq[L.ci], done=c.pick!==null, ok=done && c.pick===c.q.a; ready=L.ci===L.ccq.length-1 && done;
+    body=`${eb(`Проверка смысла · ${L.ci+1} из ${L.ccq.length}`)}
+      <div class="f-q">${esc(c.q.s)}</div><div style="font-weight:600">${esc(c.q.q)}</div>
+      <div class="f-set">${[[1,'Да'],[0,'Нет']].map(([v,l])=>`<button class="chip ${done&&v===c.q.a?'cc-ok':done&&v===c.pick?'cc-bad':''}" data-act="lsCcq" data-v="${v}" ${done?'disabled':''}>${l}</button>`).join('')}</div>
+      ${done?`<div class="note ${ok?'':'warn-note'}"><b>${ok?'Верно':'Наоборот'}</b>${esc(c.q.why)}</div>${L.ci<L.ccq.length-1?'<button class="btn" data-act="lsCcqNext">Дальше</button>':''}`:''}`;
   } else if(step==='spot'){
     const q=L.spot[L.si], opts=q.flip?[q.p.right,q.p.wrong]:[q.p.wrong,q.p.right], ok=q.pick!==null && opts[q.pick]===q.p.right; ready=L.si===L.spot.length-1 && q.pick!==null;
     body=`${eb(`Which one is correct? · ${L.si+1} of ${L.spot.length}`)}
@@ -4676,7 +4714,7 @@ fixLesson = function(){
       <div class="actions">${L.i?'<button class="btn ghost" data-act="lsPrev" style="flex:0 0 auto">Back</button>':''}
         ${last?'<button class="btn" data-act="fixTasks">Start practice</button>':`<button class="btn ${ready?'':'ghost'}" data-act="lsNext">${ready?'Next':'Skip'}</button>`}</div>
     </div>
-    <button class="btn ghost small" data-act="lsMode" style="align-self:center">Whole lesson on one page</button>
+    <div class="row" style="justify-content:center;gap:8px">${F.core?'<button class="btn ghost small" data-act="lsFull">Longer lesson</button>':''}<button class="btn ghost small" data-act="lsMode">Whole lesson on one page</button></div>
   </div>`;
 };
 let lsRec=null;
@@ -4685,6 +4723,8 @@ actions.lsNext = () => { lsStopRec(); const L=st.F.L; if(L.i<L.steps.length-1) L
 actions.lsPrev = () => { lsStopRec(); const L=st.F.L; if(L.i>0) L.i--; go('fix'); };
 actions.lsMode = () => { lsStopRec(); st.F.lmode=st.F.lmode==='all'?'':'all'; go('fix'); };
 actions.lsSpot = d => { const L=st.F.L, q=L.spot[L.si]; if(q.pick!==null) return; q.pick=+d.n; const ok=(q.flip?[q.p.right,q.p.wrong]:[q.p.wrong,q.p.right])[q.pick]===q.p.right; buzz(ok?15:[30,40,30]); render(); };
+actions.lsCcq = d => { const c=st.F.L.ccq[st.F.L.ci]; if(c.pick!==null) return; c.pick=+d.v; buzz(c.pick===c.q.a?15:[30,40,30]); render(); };
+actions.lsCcqNext = () => { st.F.L.ci++; render(); };
 actions.lsSpotNext = () => { st.F.L.si++; render(); };
 actions.lsCon = d => { st.F.L.con[+d.n]=true; render(); };
 actions.lsFill = d => { const L=st.F.L, b=L.bank[+d.n], cur=L.blanks.find(i=>L.fill[i]===undefined); if(cur===undefined||!b) return;
@@ -4708,7 +4748,7 @@ actions.lsSay = d => { const L=st.F.L, i=+d.n, s=L.say[i];
 // ---- 18c. Progress
 const wkStart = d => { const x=new Date(d); x.setHours(12,0,0,0); x.setDate(x.getDate()-((x.getDay()+6)%7)); return today(x); };
 function vStats(){
-  const errs=errAll(), now=Date.now(), bars=(vals,labels,fmt)=>{ const mx=Math.max(1,...vals); return `<div class="s-bars">${vals.map((v,i)=>`<div><em>${fmt?fmt(v):v}</em><span style="height:${4+Math.round(v/mx*56)}px"></span><small>${labels[i]}</small></div>`).join('')}</div>`; };
+  const errs=errAll().filter(r=>r.status!=='note'), now=Date.now(), bars=(vals,labels,fmt)=>{ const mx=Math.max(1,...vals); return `<div class="s-bars">${vals.map((v,i)=>`<div><em>${fmt?fmt(v):v}</em><span style="height:${4+Math.round(v/mx*56)}px"></span><small>${labels[i]}</small></div>`).join('')}</div>`; };
   // 1. speech accuracy: errors per 100 words, per recorded session
   const sp=spkHist().filter(s=>s.result?._state!=='discarded' && s.result?.metrics?.words>30).map(s=>({ at:s.at, r:(s.result.metrics.errors_total||0)/s.result.metrics.words*100 })).reverse().slice(-10);
   const tk=LS.get('bet3.talkhist',[]).filter(t=>t.words>30).map(t=>({ at:t.at, r:t.errors/t.words*100 })).reverse().slice(-10);
@@ -5758,15 +5798,15 @@ function c4Summary(){
   return { due, nl, unloaded:['phr','voc'].some(d=>!data[d]) };
 }
 todayPlan = function(){
-  const t=log[today()]||{}, mx=mixTopics(), top=topRule(), day=Math.floor(Date.now()/DAY), n4=c4Count(), goal=c4Goal(), sm=c4Summary(), rev=reviewTurn(mx, top), out=outTurn();
+  const t=log[today()]||{}, n4=c4Count(), goal=c4Goal(), sm=c4Summary(), out=outTurn();
   const cardsDone=n4>=goal;
   const steps=[
     { done:cardsDone, act:sm.due||sm.nl||sm.unloaded?'todayCards':'todayBrowse', h:'Cards', s:sm.unloaded&&!sm.due?`${Math.min(n4,goal)} of ${goal} today · tap to load your decks`:`${Math.min(n4,goal)} of ${goal} today · ${sm.due} due · ${sm.nl} new left${!sm.due&&!sm.nl&&!cardsDone?' · browse to reach the goal':''}` },
-    { done:(t.fix||0)>0, act:rev?'todayFixMix':top?'todayFix':'openFix', h:'Fix one rule', s:rev?`Review · ${mx.length} rule${mx.length===1?'':'s'} due`:top?`New · ${top.title}${mx.length?' · review tomorrow':''}`:'All rules on schedule' },
+    (()=>{ const p=fsPlan(), l=p.filter(x=>!x.done); return { done:(t.fs||0)>0 || (p.length>0 && !l.length), act:l.length?'fixSession':'openFix', h:'Fix my errors', s:l.length?`${l.map(x=>x.h).join(', ')} · about ${l.reduce((a,x)=>a+x.min,0)} min`:'Nothing due today' }; })(),
     { done:(t[out.k]||0)>0||(t.aud||0)>0, act:out.act, h:out.h, s:out.s }
   ];
   const n=steps.filter(x=>x.done).length, next=steps.findIndex(x=>!x.done);
-  return `<div class="card t-plan"><div class="row" style="justify-content:space-between"><span class="eyebrow">Today</span><span class="hint" style="margin:0">${n===3?'Done for today':n+' of 3 · about 15 minutes'}</span></div>
+  return `<div class="card t-plan"><div class="row" style="justify-content:space-between"><span class="eyebrow">Today</span><span class="hint" style="margin:0">${n===3?'Done for today':n+' of 3'}</span></div>
     ${steps.map((x,i)=>`<button class="t-step ${x.done?'done':i===next?'next':''}" data-act="${x.act}"><span class="t-n">${x.done?'✓':i+1}</span><span class="t-m"><b>${x.h}</b><small>${esc(x.s)}</small></span><span class="t-go">${x.done?'':i===next?'Start':''}</span></button>`).join('')}
     <div class="row" style="gap:8px;margin-top:8px"><span class="hint" style="margin:0;align-self:center">Extra:</span>${[['openSpeak','Speak'],['openCoach','Write'],['openTalk','Roleplay']].filter(x=>x[0]!==out.act).map(x=>`<button class="btn ghost small" data-act="${x[0]}">${x[1]}</button>`).join('')}</div>
     ${cardsDone&&(sm.due||sm.nl)?`<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost small" data-act="todayCards">More cards · ${sm.due} due, ${sm.nl} new</button></div>`:''}
@@ -5888,6 +5928,264 @@ function vxMount(){
 }
 { const _r=render; render=function(){ const x=_r(); vxMount(); return x; }; }   // not afterRender: Roleplay, Everyday and Grammar draw without it
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden && (VX.st==='rec'||VX.st==='ask')){ const ls=st.F?.L; vxDrop(); if(ls) ls.rec=undefined; } });
+
+// ---------- 22. v3.6: blocks, phrase cards, one guided session of 10 to 15 minutes ----------
+// Why: 42 separate lessons at one a day never got finished, and rules passed in a set of ten look-alike tasks fell apart in the first mixed review.
+// · Order: rules that change the meaning first, then the noticeable ones, articles and most prepositions last. Old and new errors weigh the same.
+// · 33 grammar rules live in 10 blocks. A block starts with a check without the rule on screen: what is already right skips the lesson and goes to review.
+// · Practice is hybrid: one new rule in focus, with tasks on rules already learned mixed in, so that choosing the rule is trained too.
+// · Collocations, calques, false friends and terms are not rules: each is a card with its own review dates (1, 3, 7, 21 days).
+// · A rule that fails twice comes back explained another way (alt_ru), not with the same text.
+// · Every step has a spoken and a quiet version. Errors are fixed only after the reviews and a clean use in Speak or Dialogue.
+// Data: fixblocks.json (blocks, concept checks, speaking prompts, phrase cards) + rows "_phrases" and "_meta" of the FixBank tab,
+// written by the scheduled run. State: srs "fix:<rule>", "fixb:<block>", "fixp:<phrase>", synced like every other card.
+let FB = LS.get('bet3.fblocks', { blocks:[], topics:{}, phrases:[] });
+async function fbLoad(){ try{ const r=await fetch('fixblocks.json',{cache:'no-store'}); if(!r.ok) return; const v=await r.json(); if(v?.blocks?.length){ FB=v; LS.set('bet3.fblocks', v); } }catch(e){} }
+{ const _b=bankLoad; let first=null; bankLoad=async function(force){ if(!first || force) first=fbLoad(); await first; return _b(force); }; }
+const PHR_STEPS = [1, 3, 7, 21], PHR_NEW = 3, PHR_MAX = 8;
+const FIX_MODE = 'bet3.fixmode', FS_KEY = 'bet3.fs';
+const aloud = () => LS.get(FIX_MODE,'aloud')==='aloud';
+const SEV_RU = { 3:'меняет смысл', 2:'заметно', 1:'мелочь' };
+const CODE_BLOCK = { ART:'art', PREP:'prep', NEG:'clause', GRAM:'clause', COND:'hypo', PERF:'time', QUES:'questions', UNC:'agreement', COMP:'verbform', WO:'order' };
+const blockOf = id => fixMeta().block?.[id] || FB.blocks.find(b=>b.topics.includes(id))?.id || CODE_BLOCK[String(id).split('.')[0]] || '';
+const extra = id => FB.topics?.[id] || {};
+const lapseOf = id => srs['fix:'+id]?.lapse || 0;
+const plural = (n, a, b, c) => n%10===1&&n%100!==11 ? a : n%10>=2&&n%10<=4&&(n%100<10||n%100>=20) ? b : c;
+
+// ---- 22a. Blocks and the next step
+function fixBlocks(){
+  const by={}, ever={};
+  errAll().forEach(r=>{ const t=topicOf(r); if(r.status!=='note' && isTopic(t) && !isPhr(t) && BANK?.[t]){ const b=blockOf(t); if(b) (ever[b]=ever[b]||new Set()).add(t); } });
+  fixGroups().forEach(g=>{ if(!g.bank || isPhr(g.id)) return; const b=blockOf(g.id); if(!b) return; const c=fixCard(g.id);
+    (by[b]=by[b]||[]).push({ ...g, state:!c?'new':c.stage>=FIX_STEPS.length?'speech':'review', card:c }); });
+  return FB.blocks.map((b,i)=>{ const rules=(by[b.id]||[]).sort((x,y)=>(x.state==='new'?0:1)-(y.state==='new'?0:1) || y.sev-x.sev || y.score-x.score), total=ever[b.id]?.size||0;
+      return { ...b, sev:fixMeta().blockSev?.[b.id]||b.sev, i, rules, fresh:rules.filter(r=>r.state==='new'), total, fixed:total-rules.length, n:rules.reduce((t,r)=>t+r.n,0), chk:srs['fixb:'+b.id]?.chk||0 }; })
+    .filter(b=>b.total).sort((a,b)=>b.sev-a.sev || a.i-b.i);
+}
+// A started block is finished before the next one opens. Two or more untrained rules in an unopened block: check first, teach only what fails.
+function nextStep(){
+  const bs=fixBlocks().filter(b=>b.fresh.length); if(!bs.length) return null;
+  const b=bs.find(x=>x.chk)||bs[0];
+  return !b.chk && b.fresh.length>1 ? { kind:'check', block:b } : { kind:'rule', block:b, rule:b.fresh[0] };
+}
+
+// ---- 22b. Phrase cards: one card per phrase, however many times the mistake was made
+const phrAll = () => { const m=new Map((FB.phrases||[]).map(p=>[p.id,p])); (fixExtra().phrases||[]).forEach(p=>{ if(p?.id && p.en && p.ru && (!p.gap || p.gap.split('___').length===2)) m.set(p.id,p); }); return [...m.values()]; };
+function phrCards(){
+  const rows=errAll().filter(r=>r.status!=='note'), by=new Map(rows.map(r=>[r.key,r])), used=new Set(), out=[];
+  phrAll().forEach(p=>{ const rr=(p.keys||[]).map(k=>by.get(k)).filter(Boolean); if(rr.length){ rr.forEach(r=>used.add(r.key)); out.push({ ...p, alts:p.alts||[], rows:rr }); } });
+  // a new phrase mistake the scheduled run has not turned into a card yet: the plain "you said, how should it sound" version
+  rows.filter(r=>isPhr(topicOf(r)) && !used.has(r.key) && r.status!=='fixed' && r.wrong && r.fix && String(r.fix).length<90)
+    .forEach(r=>out.push({ id:'e-'+r.key, auto:true, topic:topicOf(r), ru:'', en:String(r.fix), alts:[], gap:'', wrong:unstutter(r.wrong), why_ru:r.why_ru||'', rows:[r] }));
+  const day=x=>new Date(x||0).getTime();
+  return out.map(p=>{ const c=srs['fixp:'+p.id], done=p.rows.every(r=>r.status==='fixed'), again=!!c && p.rows.some(r=>r.status==='open' && day(r.date)>c.last);
+    return { ...p, c, done, again, sev:topicSev(p.topic, p.topic.split('.')[0]), last:p.rows.reduce((m,r)=>r.date>m?r.date:m,''), due:done||!c ? null : again ? 0 : c.due, fresh:!c && !done }; });
+}
+function phrToday(more){
+  const all=phrCards(), now=Date.now(), t=today(), due=all.filter(p=>p.due!==null && p.due<=now).sort((a,b)=>a.due-b.due), intro=all.filter(p=>p.c?.intro===t).length;
+  const fresh=all.filter(p=>p.fresh).sort((a,b)=>b.sev-a.sev || b.rows.length-a.rows.length || String(b.last).localeCompare(String(a.last)));
+  const list=due.slice(0,PHR_MAX), room=PHR_MAX-list.length; return [...list, ...fresh.slice(0, more?room:Math.min(room, Math.max(0,PHR_NEW-intro)))];
+}
+const phrFill = (p, a) => p.gap ? fillGap(p.gap, a) : a;
+function phrOk(ans, p){ const z=norm(ans); return !!z && [p.en,...p.alts].some(a=>check(ans,a)!=='wrong' || (p.gap && check(ans,phrFill(p,a))!=='wrong') || (norm(a).split(' ').length>1 && !z.includes(norm(p.wrong)) && phraseIn(a,ans))); }
+function phrSave(p, pts){
+  const now=Date.now(), c=p.c||{ stage:0, intro:today() }, st0=p.again?0:c.stage||0, stage=pts===1?st0+1:pts?st0:0, done=stage>=PHR_STEPS.length;
+  srs['fixp:'+p.id]={ stage, intro:c.intro||today(), last:now, u:now, due:startOfDay(now+(done?3650:pts===1?PHR_STEPS[stage]:pts?PHR_STEPS[Math.max(0,stage-1)]:1)*DAY) };
+  LS.set(K.srs,srs); queueSync();
+  errSetStatus(p.rows.filter(r=>r.status!=='fixed' || !done).filter(r=>r.status!==(done?'fixed':stage?'drilled':'open')).map(r=>r.key), done?'fixed':stage?'drilled':'open');
+  return { stage, done, days:done?0:pts===1?PHR_STEPS[stage]:pts?PHR_STEPS[Math.max(0,stage-1)]:1 };
+}
+function phrStart(more){ const items=phrToday(more); if(!items.length) return false; st.F={ phase:'phr', items:items.map(p=>({ p, tries:0, help:0, res:null })), i:0, n:items.length, at:Date.now(), draft:'' }; go('fix'); return true; }
+function phrView(){
+  const F=st.F, x=F.items[F.i], p=x.p, r=x.res, last=F.i===F.items.length-1, hard=(p.c?.stage||0)>=2 && !p.again;   // from the third review on the sentence is gone: the Russian cue only
+  const gap=p.gap && !hard ? esc(p.gap).replace('___',`<span class="f-gap ${r?'ok':''}">${r?esc(p.en):'?'}</span>`) : '';
+  return `<div class="stack">
+    <div class="spk-dots">${F.items.map((y,i)=>`<span class="${y.res?(y.res.pts===1?'done':'warnd'):i===F.i?'on':''}"></span>`).join('')}<em>${F.i+1} / ${F.items.length}</em></div>
+    <div class="card c-card">
+      <div class="spk-kind">${x.again?'Again · ':''}${p.fresh&&!x.again?'New phrase':'Phrase'} · ${esc(BANK?.[p.topic]?.lesson?.title_ru?.split(':')[0]||'Фразы')}</div>
+      ${p.ru?`<div class="f-q ru">${esc(p.ru)}</div>`:`<p class="hint" style="margin:0">Вы сказали так. Как правильно?</p><div class="f-q f-mine">${esc(p.wrong)}</div>`}
+      ${gap?`<div class="f-q">${gap}</div>`:''}
+      ${!r&&(x.help||x.note)?`<div class="f-hints">${x.note?`<div><b>${esc(x.note)}</b></div>`:''}${x.help?`<div class="sk">Первые буквы: ${esc(firstLetters(p.en))}</div>`:''}</div>`:''}
+      ${r?(x.ans&&!r.exact?`<div class="c-fix ${r.ok?'':'f-miss'}"><span>Your answer</span>${esc(x.ans)}</div>`:''):`<div class="c-in"><textarea id="pAns" rows="1" spellcheck="false" autocomplete="off" placeholder="${aloud()?'Tap the mic and say it':'Type the phrase'}">${esc(F.draft||'')}</textarea></div>
+        <div class="actions" style="flex-wrap:wrap"><button class="btn" data-act="phrCheck" style="flex:1 0 100%">Check</button>${x.help?'':'<button class="btn ghost" data-act="phrHint" style="flex:1 1 auto">Hint · −½</button>'}<button class="btn ghost" data-act="phrShow" style="flex:1 1 auto">Show answer</button></div>`}
+    </div>
+    ${r?`<div class="card c-fb ${r.ok?'ok':'bad'}">
+      <div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center"><div class="c-grade ${r.ok?'ok':'bad'}">${r.ok?'✓':'×'}</div><div><b>${r.ok?(r.pts===1?'Right':'Right with help'):'Not yet'}</b><div class="muted" style="font-size:.92rem">${x.again?'Уже засчитано, это повтор':r.done?'Фраза закрыта':'Вернётся через '+r.days+' '+plural(r.days,'день','дня','дней')}</div></div></div>
+      <div class="spk-native"><span>Correct</span>${esc(phrFill(p,p.en))} ${audioBtn(phrFill(p,p.en))}</div>
+      ${p.alts.length?`<div class="f-rl">Тоже верно: ${esc(p.alts.slice(0,3).join(', '))}</div>`:''}
+      ${p.wrong&&p.ru?`<div class="f-pair" style="padding:0"><div class="muted" style="font-size:.85rem">Раньше вы говорили</div><div class="w">${esc(p.wrong)}</div></div>`:''}
+      ${p.why_ru?`<div class="note"><b>Почему</b>${esc(p.why_ru)}</div>`:''}
+      <div class="actions">${!r.ok&&x.ans&&!x.again?'<button class="btn ghost" data-act="phrMine" style="flex:0 0 auto">My answer is also right</button>':''}<button class="btn" data-act="phrNext">${last&&!(!r.ok&&!x.again)?'Done':'Next'}</button></div>
+    </div>`:''}
+  </div>`;
+}
+function phrDone(x, ok, pts, ans){ x.ans=ans; const s=x.again?{ days:1 }:phrSave(x.p, pts); x.res={ ok, pts, days:s.days, done:s.done, exact:ok&&[x.p.en,...x.p.alts].some(a=>norm(a)===norm(ans||'')) }; st.F.draft=''; buzz(ok?15:[30,40,30]); render(); }
+actions.phrCheck = () => { const F=st.F, x=F.items[F.i], a=($('#pAns')?.value||'').trim(); if(!a) return toast('Say or type the phrase first.');
+  if(phrOk(a,x.p)) return phrDone(x, true, x.tries||x.help?.5:1, a);
+  if(!x.tries){ x.tries=1; x.help=1; x.note='Пока не так. Попробуйте ещё раз.'; F.draft=''; buzz([30,40,30]); return render(); }
+  phrDone(x, false, 0, a); };
+actions.phrHint = () => { const F=st.F, x=F.items[F.i]; F.draft=$('#pAns')?.value||''; x.help=1; render(); };
+actions.phrShow = () => { const x=st.F.items[st.F.i]; phrDone(x, false, 0, ''); };
+actions.phrMine = () => { const x=st.F.items[st.F.i], s=phrSave(x.p,1); Object.assign(x.res,{ ok:true, pts:1, days:s.days, done:s.done }); render(); };
+actions.phrNext = () => { const F=st.F, x=F.items[F.i]; if(!x.res.ok && !x.again) F.items.push({ p:x.p, tries:0, help:0, res:null, again:true });
+  if(F.i<F.items.length-1){ F.i++; F.draft=''; return go('fix'); }
+  F.phase='phrsum'; dayLog('fix'); markActive(); fsMark('phr'); go('fix'); };
+function phrSum(){ const F=st.F, base=F.items.filter(x=>!x.again), ok=base.filter(x=>x.res.pts===1).length;
+  return `<div class="stack spk-res"><div class="summary-hero spk-sum"><div class="eyebrow">Phrases</div><div class="n">${ok}<small>/${base.length}</small></div><div class="muted">right at the first try</div></div>
+    ${fsBar()}
+    <section><h3 class="spk-h">Phrase by phrase</h3>${base.map(x=>`<div class="spk-t ${x.res.pts===1?'ok':x.res.ok?'warn':'bad'}"><div class="spk-ti">${x.res.pts===1?'✓':x.res.ok?'½':'×'}</div><div class="meta"><span class="serif">${esc(x.p.en)}</span><div class="muted" style="font-size:.85rem">${esc(x.p.ru||x.p.wrong)} · ${x.res.done?'closed':'in '+x.res.days+' d'}</div></div></div>`).join('')}</section>
+    ${st.FS?'':'<button class="btn" data-act="fixHome">Back to Fix</button>'}</div>`; }
+actions.phrGo = () => { st.FS=null; if(!phrStart(true)) toast('No phrases left for today.'); };
+
+// ---- 22c. Block check: two production tasks per rule, no rule on screen. Both right at once = no lesson, straight to review in 3 days.
+actions.blockCheck = async d => {
+  await bankLoad(); const b=fixBlocks().find(x=>x.id===d.b); if(!b || !b.fresh.length) return;
+  const tasks=[]; b.fresh.slice(0,6).forEach(g=>(bankPick(g.id,{ fix:1, translate:1 })||[]).forEach(t=>tasks.push({ ...bankTask(t), topic:g.id, requeued:true })));
+  if(!tasks.length) return actions.fixGo({ c:b.fresh[0].id });
+  st.F={ phase:'task', mix:true, chk:b.id, code:'CHECK', cat:'Block check', rows:[], lesson:{}, tasks:shuffle(tasks), i:0, draft:'', showRule:false, at:Date.now() }; go('fix');
+};
+function chkFinish(){
+  const F=st.F, S=fixScore(F.tasks), live=errAll(), res={}; F.chkRes=[];
+  [...new Set(F.tasks.map(t=>t.topic))].forEach(id=>{ const R=fixScore(F.tasks.filter(t=>t.topic===id)), known=R.pct===1; res[id]=known?1:0;
+    if(known){ errSetStatus(live.filter(r=>topicOf(r)===id && r.status==='open').map(r=>r.key),'drilled'); fixCardSet(id,1); }
+    F.chkRes.push({ id, title:BANK?.[id]?.lesson?.title_ru||id, known, pts:R.pts, n:R.n }); });
+  const now=Date.now(); srs['fixb:'+F.chk]={ stage:0, chk:now, res, last:now, u:now }; LS.set(K.srs,srs); queueSync();
+  Object.assign(F,{ phase:'chksum', pct:S.pct, ok:S.pts, n:S.n }); dayLog('fix'); markActive();
+  if(st.FS && F.chkRes.length>3){ const s=fsGet(); s.big=1; LS.set(FS_KEY,s); } fsMark('chk'); go('fix');
+}
+function chkSum(){ const F=st.F, b=FB.blocks.find(x=>x.id===F.chk)||{}, L=F.chkRes, k=L.filter(x=>x.known).length;
+  return `<div class="stack spk-res"><div class="summary-hero spk-sum"><div class="eyebrow">Block check · ${esc(b.title_en||'')}</div><div class="n">${k}<small>/${L.length}</small></div><div class="muted">rules you already know</div></div>
+    <div class="note"><b>${k===L.length?'Весь блок сразу в повторение':k?'Уроки нужны не для всех правил':'Идём по порядку'}</b>${k?`${k} ${plural(k,'правило','правила','правил')} пропускаем: проверим через 3 дня в смешанном повторении. `:''}${k<L.length?'Остальные разберём по одному, начиная с самого важного.':''}</div>
+    ${fsBar()}
+    <section><h3 class="spk-h">By rule</h3>${L.map(x=>`<div class="spk-t ${x.known?'ok':'warn'}"><div class="spk-ti">${x.known?'✓':'→'}</div><div class="meta"><span>${esc(x.title)}</span><div class="muted" style="font-size:.85rem">${ptsStr(x.pts)} of ${x.n} · ${x.known?'review in 3 days':'lesson next'}</div></div></div>`).join('')}</section>
+    ${blockMap(b)}
+    ${st.FS?'':'<button class="btn" data-act="fixHome">Back to Fix</button>'}</div>`; }
+const blockMap = b => b?.map_ru?.length ? `<div class="card c-card"><div class="eyebrow">Как выбрать правило</div><ol class="f-steps">${b.map_ru.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${b.cost_ru?`<div class="muted" style="font-size:.92rem;line-height:1.5"><b>Что слышит собеседник.</b> ${esc(b.cost_ru)}</div>`:''}</div>` : '';
+{ const _f=fixFinish; fixFinish=function(){ const F=st.F; if(F.chk) return chkFinish(); const mix=!!F.mix; _f(); if(!mix && F.fromBank && !F.pass && !(F.weak?.length)) lapseUp(F.code); fsMark(mix?'mix':'new', mix?'':F.code); if(st.FS) render(); }; }
+
+// ---- 22d. Practice of a new rule: tasks on rules already learned are mixed in (they do not count for the pass)
+{ const _t=actions.fixTasks; actions.fixTasks=async()=>{ await _t(); const F=st.F; if(F.phase!=='task' || F.mix || !F.fromBank || F.tasks.some(t=>t.mixin)) return;
+    const b=blockOf(F.code), pool=fixGroups().filter(g=>g.bank && !isPhr(g.id) && g.id!==F.code && fixCard(g.id)).sort((x,y)=>(blockOf(y.id)===b)-(blockOf(x.id)===b));
+    shuffle(pool.slice(0,4)).slice(0,2).forEach((g,k)=>{ const t=bankPick(g.id,k?{ translate:1 }:{ fix:1 })?.[0]; if(t) F.tasks.splice(Math.min(F.tasks.length,[3,6][k]),0,{ ...bankTask(t), topic:g.id, mixin:true, requeued:true }); });
+    render(); }; }
+{ const _ft=fixTask; fixTask=function(){ let h=_ft(); const F=st.F, t=F.tasks[F.i]; if(t.mixin) h=h.replace('<div class="spk-kind" style="margin:0">','<div class="spk-kind" style="margin:0">Mixed in · ').replace(/<button class="btn ghost small" data-act="fixRule">[^<]*<\/button>/,'');
+    if((t.mixin||F.chk) && t.res) h=h.replace('<div class="spk-native"><span>Answer</span>',`<div class="f-rl"><b>Правило:</b> ${esc(lsOf(t).title_ru||'')}</div><div class="spk-native"><span>Answer</span>`);
+    return h; }; }
+
+// ---- 22e. Use it: a short answer of your own that needs the rule at least three times. Practice only, the proof is a clean take in Speak or Dialogue.
+function outStart(id){ const p=shuffle(extra(id).out||[])[0], ls=BANK?.[id]?.lesson; if(!p || !ls) return false; st.F={ phase:'out', code:id, lesson:ls, p, at:Date.now(), draft:'', wait:false, res:null }; go('fix'); return true; }
+function outView(){ const F=st.F, r=F.res, rec=VX.id==='ls-out'?VX.st:'', voice=aloud()&&vxOn();
+  return `<div class="stack"><div class="card c-card">
+      <div class="spk-kind">Use it · ${voice?'40 to 60 seconds aloud':'4 or 5 sentences'}</div>
+      <h2 class="serif" style="margin:0">${esc(F.lesson.title_ru||'')}</h2>
+      <div class="f-q ru">${esc(F.p.ru)}</div>
+      <div class="f-cue">Используйте правило не меньше трёх раз. Помогут: <b>${esc(F.p.use)}</b></div>
+      ${r||F.busy?'':voice?`<button class="btn spk-go" data-act="outRec">${ICON_MIC} ${rec==='rec'?'Stop and check':rec==='wait'?'Writing it down…':'Record'}</button><button class="linkish" data-act="outQuiet">Write instead</button>`
+        :`<div class="c-in"><textarea id="oAns" rows="5" spellcheck="false" autocomplete="off" placeholder="Write it the way you would say it">${esc(F.draft||'')}</textarea></div><button class="btn" data-act="outCheck">Check</button>`}
+      ${F.busy?`<div class="muted" style="text-align:center">Checking the rule…</div>${STOP_BTN}`:''}
+      ${r||F.busy||rec?'':'<button class="linkish" data-act="outSkip">Skip</button>'}
+    </div>
+    ${r?`<div class="card c-fb ${r.bad?'bad':'ok'}"><div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center"><div class="c-grade ${r.bad?'bad':'ok'}">${r.bad?r.bad:'✓'}</div><div><b>${r.self?'Checked by you':`Right ${r.ok} · slips ${r.bad}`}</b>${r.note?`<div class="muted" style="font-size:.92rem">${esc(r.note)}</div>`:''}</div></div>
+      ${F.text?`<div class="f-ctx"><span>${F.voice?'What you said':'Your text'}</span>${esc(F.text)}</div>`:''}
+      ${r.fixes.map(x=>`<div class="f-pair"><div class="w">${esc(x.wrong)}</div><div class="r">${esc(x.right)} ${audioBtn(x.right)}</div>${x.why_ru?`<div class="muted" style="font-size:.88rem">${esc(x.why_ru)}</div>`:''}</div>`).join('')}
+      <div class="f-rl">Это тренировка. Правило закроется после чистого употребления в Speak или Dialogue.</div></div>`:''}
+    ${r?(fsBar()||'<button class="btn" data-act="fixHome">Back to Fix</button>'):''}</div>`; }
+async function outJudge(text, voice){ const F=st.F, ls=F.lesson; text=String(text||'').trim(); if(text.split(/\s+/).length<8) return toast('Too short to judge. Aim for four or five sentences.');
+  F.text=text; F.voice=voice; F.busy=true; const stop=F.stop=aiStop(); render();
+  try{ const r=await aiJSON({ sys:'You check how one grammar rule is used in a short free answer by a Russian-speaking learner of English (B2+). Return ONLY JSON.',
+      user:`Rule: "${ls.title_en}" (${ls.formula}). Coach note: ${ls.hint_en||''}\nTask: ${F.p.ru}\nAnswer${voice?' (transcript of speech, ignore punctuation and fillers)':''}: "${text}"\nCount only clear cases of THIS rule: ok = needed and right, bad = needed and broken. fixes = up to 3 broken places, exact words from the answer. Do not report other mistakes and do not improve the style.\nReturn {"ok":0,"bad":0,"fixes":[{"wrong":"...","right":"...","why_ru":"one short sentence in Russian"}],"note_ru":"one short sentence in Russian"}` },
+      { temp:0, max:1200, kind:'eval', stop });
+    if(st.F!==F || stop.off) return; const n=v=>Math.max(0,Math.min(30,Math.round(+v)||0));
+    F.res={ ok:n(r.ok), bad:n(r.bad), fixes:(Array.isArray(r.fixes)?r.fixes:[]).filter(x=>x?.wrong&&x?.right).slice(0,3), note:String(r.note_ru||'') }; }
+  catch(e){ if(st.F!==F) return; F.res={ ok:0, bad:0, self:true, fixes:[], note:'Автоматическая проверка недоступна. Сверьте свой ответ с правилом: '+(ls.tip_ru||ls.hook_ru||'') }; }
+  F.busy=false; dayLog('fix'); fsMark('out'); render(); }
+actions.outRec = () => { const F=st.F, show=()=>{ if(st.view==='fix' && st.F===F) render(); }; let h=''; vxGo('ls-out', 75, async(blob,run)=>{ h=await vxHear(blob,{ max:75 },run); }, ()=>{ show(); if(h){ const t=h; h=''; outJudge(t,true); } }); };
+actions.outQuiet = () => { LS.set(FIX_MODE,'quiet'); vxDrop(); render(); };
+actions.outCheck = () => { st.F.draft=$('#oAns')?.value||''; outJudge(st.F.draft,false); };
+actions.outSkip = () => { fsMark('out'); st.FS ? actions.fsNext() : actions.fixHome(); };
+
+// ---- 22f. The session: phrases, due reviews, one new step, use it. Resumes the same day where it stopped.
+const fsGet = () => { const s=LS.get(FS_KEY,null); return s?.day===today() ? s : { day:today(), done:{}, rule:'' }; };
+function fsMark(k, rule){ if(!st.FS) return; const s=fsGet(); s.done[k]=1; if(rule) s.rule=rule; LS.set(FS_KEY,s); if(!fsPlan().some(x=>!x.done) && !s.end){ s.end=1; LS.set(FS_KEY,s); dayLog('fs'); } }
+function fsPlan(){
+  const s=fsGet(), ph=phrToday(), mx=mixTopics(), nx=nextStep(), out=[], add=(k,on,h,d,min)=>{ if(s.done[k]||on) out.push({ k, done:!!s.done[k], h, d, min }); };
+  add('phr', ph.length>0, 'Phrases', !s.done.phr?`${ph.length} ${ph.length===1?'card':'cards'}`:'done', Math.max(1,Math.round(ph.length/3)));
+  add('mix', mx.length>0, 'Mixed review', !s.done.mix?`${Math.min(3,mx.length)} of your rules, no label`:'done', Math.min(3,mx.length)+1);
+  const busy=(s.busy ?? mx.length>3) && !s.done.new;   // four or more rules due: today is for keeping them, not for a new one
+  const chk=nx?.kind==='check' && !s.done.chk, few=chk && nx.block.fresh.length<=3;   // a small block: check and the first lesson on the same day
+  add('chk', chk && !busy, 'Block check', s.done.chk?'done':chk?nx.block.title_ru:'', chk?Math.max(2,nx.block.fresh.length):1);
+  const fresh=!busy && !s.big && (nx?.kind==='rule' || few);
+  add('new', fresh, 'New rule', s.done.new?'done':few?'the first one the check shows':nx?.rule?.title||'', 7);
+  add('out', !!(s.rule || (fresh && !s.done.new)), 'Use it', s.done.out?'done':aloud()?'one minute aloud':'a few sentences', 2);
+  return out;
+}
+function fsBar(){ if(!st.FS) return ''; const n=fsPlan().find(x=>!x.done); return n ? `<button class="btn" data-act="fsNext">Continue · ${n.h}</button>` : `<div class="note"><b>Done for today</b>${tomorrowRu()}</div><button class="btn" data-act="fsEnd">Finish</button>`; }
+function tomorrowRu(){ const end=startOfDay(Date.now()+DAY)+DAY-1, r=Object.entries(srs).filter(([k,c])=>k.startsWith('fix:')&&c.stage>=0&&c.due<=end).length, p=phrCards().filter(x=>x.due!==null&&x.due<=end).length, nx=nextStep();
+  return `Завтра: ${[p?`${p} ${plural(p,'фраза','фразы','фраз')}`:'', r?`${r} ${plural(r,'правило','правила','правил')} на повторение`:'', nx?(nx.kind==='check'?`проверка блока «${esc(nx.block.title_ru)}»`:`урок «${esc(nx.rule.title)}»`):''].filter(Boolean).join(', ')||'только новые ошибки, если появятся'}.`; }
+actions.fixSession = async () => { st.FS={}; st.F={ phase:'start' }; go('fix'); await bankLoad(); if(st.view!=='fix') return;
+  const s=fsGet(); if(s.busy===undefined){ s.busy=mixTopics().length>3; LS.set(FS_KEY,s); } actions.fsNext(); };
+actions.fsNext = async () => {
+  st.FS=st.FS||{}; const x=fsPlan().find(y=>!y.done); if(!x) return actions.fsEnd();
+  if(x.k==='phr'){ if(phrStart()) return; fsMark('phr'); return actions.fsNext(); }
+  if(x.k==='mix'){ await actions.fixMix(); if(st.F?.phase==='task') return; fsMark('mix'); return actions.fsNext(); }
+  if(x.k==='out'){ const id=fsGet().rule||nextStep()?.rule?.id; if(id && outStart(id)) return; fsMark('out'); return actions.fsNext(); }
+  const nx=nextStep(); if(x.k==='chk' && nx?.kind==='check') return actions.blockCheck({ b:nx.block.id });
+  if(x.k==='new' && nx?.kind==='rule') return actions.fixGo({ c:nx.rule.id });
+  fsMark(x.k); return actions.fsNext();
+};
+actions.fsEnd = () => { st.FS=null; actions.fixHome(); };
+actions.fixModeSet = d => { LS.set(FIX_MODE,d.v); render(); };
+{ const _g=actions.fixGo; actions.fixGo=async d=>{ await _g(d); const F=st.F; if(F?.fromBank && F.lesson){ F.core=!d.full; F.alt=lapseOf(F.code)>=2; F.L=null; F.cat=FB.blocks.find(b=>b.id===blockOf(F.code))?.title_en||F.cat; if(st.view==='fix' && F.phase==='lesson') render(); } }; }
+actions.fixGoFree = d => { st.FS=null; actions.fixGo(d); };
+actions.lsFull = () => { const F=st.F; F.core=false; F.L=null; render(); };
+
+// ---- 22g. Screens
+{ const _v=vFix; vFix=function(){ const f={ phr:phrView, phrsum:phrSum, chksum:chkSum, out:outView }[st.F?.phase]; return f ? f() : _v(); }; }
+{ const _s=fixSum; fixSum=function(){ let h=_s(); const F=st.F, bar=fsBar(); if(bar){ const i=h.indexOf('<section><h3 class="spk-h">Task by task'); if(i>0) h=h.slice(0,i)+bar+h.slice(i); }
+    if(!F.mix && F.fromBank && !F.pass && lapseOf(F.code)>=1) h=h.replace('Go through the rule once more, then take a new set.', lapseOf(F.code)>=2?'Правило вернётся с другим объяснением.':'Правило вернётся завтра, начнём с короткого разбора.');
+    return h; }; }
+{ const _b=fixBack; fixBack=function(){ const F=st.F, p=F?.phase; if(p==='phr'||p==='out'){ aiHalt(F.stop); vxDrop(); st.F={phase:'start'}; return go('fix'); } if(p==='phrsum'||p==='chksum'){ st.F={phase:'start'}; return go('fix'); } _b(); }; }
+VX_SPECS.push(['#pAns', () => ({ max:20 })], ['#oAns', () => ({ max:75, append:true })]);
+{ const _ar=afterRender; afterRender=function(){ _ar(); document.body.classList.toggle('f-aloud', st.view==='fix' && aloud()); if(st.view!=='fix') return; const F=st.F;
+    if(F?.phase==='phr') bar((F.i+(F.items[F.i]?.res?1:0))/F.items.length*100);
+    const a=$('#pAns'), o=$('#oAns'); if(a){ a.oninput=()=>{ F.draft=a.value; }; a.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); actions.phrCheck(); } }; if(!('ontouchstart' in window)) a.focus(); }
+    if(o) o.oninput=()=>{ F.draft=o.value; }; }; }
+fixStart = function(){
+  const bs=fixBlocks(), plan=fsPlan(), left=plan.filter(x=>!x.done), mins=left.reduce((t,x)=>t+x.min,0), all=errAll(), cnt=s=>all.filter(r=>r.status===s).length;
+  const ph=phrCards(), pd=ph.filter(p=>p.done).length, pl=ph.filter(p=>p.c&&!p.done).length, notes=all.filter(r=>r.status==='note'), rest=fixGroups().filter(g=>!g.bank), h=LS.get(ERR.hist,[]), cur=nextStep()?.block?.id;
+  const stR=g=>g.state==='new'?(lapseOf(g.id)?'ещё раз':'урок'):g.state==='speech'?'ждёт чистой речи':g.card.due<=Date.now()?'<b style="color:var(--warn)">повторить</b>':`повторение ${g.card.stage+1} из ${FIX_STEPS.length}, через ${dueIn(g.card)} ${plural(dueIn(g.card),'день','дня','дней')}`;
+  return `<div class="stack">
+    <div class="hero spk-hero fs-hero"><div class="lbl">Mode 5 · Fix My Errors</div>
+      <div class="q">${left.length?`Today · about ${mins} minutes`:plan.length?'Done for today':'Nothing to fix yet'}</div>
+      ${plan.length?`<ol class="fs-steps">${plan.map(x=>`<li class="${x.done?'done':''}"><b>${x.h}</b><span>${esc(x.d)}</span></li>`).join('')}</ol>`:`<p style="margin:0">Mistakes from Speak, Dialogue and Drills are collected here automatically.</p>`}</div>
+    ${left.length?`<div class="seg fs-mode">${[['aloud','I can speak'],['quiet','Quiet place']].map(([v,l])=>`<button class="${(aloud()?'aloud':'quiet')===v?'on':''}" data-act="fixModeSet" data-v="${v}">${l}</button>`).join('')}</div>
+      <button class="btn spk-go" data-act="fixSession">${ICON_FIX} ${left.length<plan.length?'Continue':'Start'}</button>`:plan.length?`<p class="hint" style="margin:0">${tomorrowRu()}</p>`:''}
+    ${bs.length?`<section><h3 class="spk-h">Your path <small class="muted">сначала то, что меняет смысл</small></h3>
+      ${bs.map(b=>`<details class="fs-block" ${b.id===cur?'open':''}><summary><span class="t">${esc(b.title_ru)}<small class="muted">${SEV_RU[b.sev]} · ${b.n} ${plural(b.n,'ошибка','ошибки','ошибок')}</small></span><span class="c">${b.total-b.fresh.length}/${b.total}</span><i><u style="width:${Math.round((b.total-b.fresh.length)/b.total*100)}%"></u></i></summary>
+        <p class="fs-cost">${esc(b.cost_ru)}</p>
+        ${b.rules.map(g=>`<button class="fs-rule ${g.state}" data-act="fixGoFree" data-c="${esc(g.id)}"><span>${esc(g.title)}</span><small class="muted">${g.n} · ${stR(g)}</small></button>`).join('')}
+        ${b.fixed?`<p class="hint" style="margin:6px 0 0">${b.fixed} ${plural(b.fixed,'правило закрыто','правила закрыты','правил закрыто')}</p>`:''}</details>`).join('')}</section>`:''}
+    ${ph.length?`<section><h3 class="spk-h">Phrases <small class="muted">кальки, ложные друзья, термины</small></h3>
+      <div class="c-keys" style="grid-template-columns:repeat(3,1fr)"><div><span>New</span><b>${ph.length-pd-pl}</b></div><div><span>Learning</span><b>${pl}</b></div><div><span>Closed</span><b class="ok">${pd}</b></div></div>
+      <button class="btn ghost" data-act="phrGo" style="margin-top:10px">Practise phrases</button></section>`:''}
+    ${rest.length?`<details class="f-more"><summary>New errors, not sorted yet · ${rest.reduce((t,g)=>t+g.n,0)}</summary><p class="hint" style="margin:8px 0 0">Их разложит по правилам регулярный запуск, раз в 3 дня.</p></details>`:''}
+    ${notes.length?`<details class="f-more"><summary>Not errors · ${notes.length}</summary><p class="hint" style="margin:8px 0">Стилистика и сбои распознавания. На приоритет не влияют.</p>${notes.slice(-40).reverse().map(r=>`<div class="f-pair"><div>${esc(r.wrong)} <span class="muted">→ ${esc(r.fix)}</span></div><button class="linkish" data-act="noteBack" data-k="${esc(r.key)}" style="justify-self:start;padding:0">This is a real error</button></div>`).join('')}</details>`:''}
+    <div class="c-keys" style="grid-template-columns:repeat(3,1fr)"><div><span>Open</span><b>${cnt('open')}</b></div><div><span>In review</span><b>${cnt('drilled')}</b></div><div><span>Fixed</span><b class="ok">${cnt('fixed')}</b></div></div>
+    ${(()=>{ const q=LS.get(ERR.q,[]).length, x=LS.get('bet3.errstat',null); if(!syncOn()) return '<div class="note warn-note"><b>Sync is off</b>Errors stay on this device until you connect sync in Settings.</div>';
+      return q||(x&&!x.ok) ? `<div class="note ${x&&!x.ok?'warn-note':''}"><b>${q} errors waiting to be sent</b>${x?esc(x.msg):'Not tried yet.'}</div>` : ''; })()}
+    ${h.length?`<details class="f-more"><summary>Recent results</summary>${h.slice(0,6).map(x=>`<div class="row r-hist" style="justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0"><span>${esc(x.title||x.code)}</span><span class="pill ${(x.pass??x.score>=Math.ceil((x.of||8)*.8))?'ok':x.score>=(x.of||8)*.5?'new':'due'}">${x.score}/${x.of||8}</span></div>`).join('')}</details>`:''}
+    ${syncOn()?'<button class="btn ghost small" data-act="fixPull" style="align-self:flex-start">Update from sheet</button>':''}
+  </div>`;
+};
+actions.noteBack = d => { errSetStatus([d.k],'open'); toast('Back among your errors.'); render(); };
+
+// ---- 22h. Speech proves several rules in one take: besides the rule in focus the coach also counts up to four rules that wait for a clean use
+const alsoList = () => { const f=st.K?.focus?.id; return BANK ? fixGroups().filter(g=>g.bank && g.id!==f && fixCard(g.id)?.stage>=FIX_STEPS.length).slice(0,4).map(g=>({ id:g.id, l:BANK[g.id].lesson })) : []; };
+{ const _p=spkPrompt; spkPrompt=function(items, audio){ const P=_p(items, audio), A=alsoList(); if(!A.length || !P.sys.includes('"native_version":"...",')) return P;
+    P.sys=P.sys.replace('"native_version":"...",','"also":[{"id":"...","ok":0,"bad":0}],\n"native_version":"...",')+`\n\nAlso count these rules in the learner's own words, one entry per rule, clear cases only, ok = needed and right, bad = needed and broken:\n${A.map(x=>`${x.id}: ${x.l.hint_en||x.l.title_en}`).join('\n')}`;
+    return P; }; }
+{ const _c=spkClean; spkClean=function(r, items){ r=_c(r, items); const ok=new Set(alsoList().map(x=>x.id)), n=v=>Math.max(0,Math.min(99,Math.round(+v)||0)); r.also=(Array.isArray(r.also)?r.also:[]).filter(x=>ok.has(x?.id)).slice(0,4).map(x=>({ id:x.id, title:BANK[x.id].lesson.title_ru, ok:n(x.ok), bad:n(x.bad) })); return r; }; }
+{ const _h=focusHtml; focusHtml=function(r){ const A=(r.also||[]).filter(x=>x.ok+x.bad); return _h(r)+(A.length?`<section><h3 class="spk-h">Other rules in this take</h3>${A.map(x=>`<div class="spk-t ${focusClean(x)?'ok':x.bad?'bad':'warn'}"><div class="spk-ti">${focusClean(x)?'✓':x.bad?'×':'–'}</div><div class="meta"><span>${esc(x.title)}</span><div class="muted" style="font-size:.85rem">right ${x.ok} · broken ${x.bad}</div></div></div>`).join('')}</section>`:''); }; }
 
 tagChunks(); metaLoad();
 setTimeout(decksAuto, 2500);
