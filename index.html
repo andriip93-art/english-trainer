@@ -5948,7 +5948,7 @@ const aloud = () => LS.get(FIX_MODE,'aloud')==='aloud';
 const SEV_RU = { 3:'меняет смысл', 2:'заметно', 1:'мелочь' };
 const CODE_BLOCK = { ART:'art', PREP:'prep', NEG:'clause', GRAM:'clause', COND:'hypo', PERF:'time', QUES:'questions', UNC:'agreement', COMP:'verbform', WO:'order' };
 const blockOf = id => fixMeta().block?.[id] || FB.blocks.find(b=>b.topics.includes(id))?.id || CODE_BLOCK[String(id).split('.')[0]] || '';
-const extra = id => FB.topics?.[id] || {};
+const extra = id => ({ ...(FB.topics?.[id]||{}), ...(BANK?.[id]?.lesson?.extra||{}) });   // a lesson from the sheet can bring its own checks and prompts
 const lapseOf = id => srs['fix:'+id]?.lapse || 0;
 const plural = (n, a, b, c) => n%10===1&&n%100!==11 ? a : n%10>=2&&n%10<=4&&(n%100<10||n%100>=20) ? b : c;
 
@@ -5973,7 +5973,8 @@ function nextStep(){
 const phrAll = () => { const m=new Map((FB.phrases||[]).map(p=>[p.id,p])); (fixExtra().phrases||[]).forEach(p=>{ if(p?.id && p.en && p.ru && (!p.gap || p.gap.split('___').length===2)) m.set(p.id,p); }); return [...m.values()]; };
 function phrCards(){
   const rows=errAll().filter(r=>r.status!=='note'), by=new Map(rows.map(r=>[r.key,r])), used=new Set(), out=[];
-  phrAll().forEach(p=>{ const rr=(p.keys||[]).map(k=>by.get(k)).filter(Boolean); if(rr.length){ rr.forEach(r=>used.add(r.key)); out.push({ ...p, alts:p.alts||[], rows:rr }); } });
+  const link={}; Object.entries(fixMeta().link||{}).forEach(([k,id])=>(link[id]=link[id]||[]).push(k));   // the same phrase missed again: the run links the new row to the old card
+  phrAll().forEach(p=>{ const rr=[...new Set([...(p.keys||[]), ...(link[p.id]||[])])].map(k=>by.get(k)).filter(Boolean); if(rr.length){ rr.forEach(r=>used.add(r.key)); out.push({ ...p, alts:p.alts||[], rows:rr }); } });
   // a new phrase mistake the scheduled run has not turned into a card yet: the plain "you said, how should it sound" version
   rows.filter(r=>isPhr(topicOf(r)) && !used.has(r.key) && r.status!=='fixed' && r.wrong && r.fix && String(r.fix).length<90)
     .forEach(r=>out.push({ id:'e-'+r.key, auto:true, topic:topicOf(r), ru:'', en:String(r.fix), alts:[], gap:'', wrong:unstutter(r.wrong), why_ru:r.why_ru||'', rows:[r] }));

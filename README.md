@@ -300,7 +300,9 @@ three new a day, eight at most. From the third review on only the Russian cue is
 
 **Rows of the FixBank tab written by the scheduled run** (older app versions ignore them; JSON in the `lesson` column):
 - `_phrases`: `[{id, topic, ru, en, alts, gap, wrong, why_ru, keys}]`, added to the cards of `fixblocks.json`, same id replaces.
-- `_meta`: `{judged, sev:{topic:1..3}, blockSev:{block:1..3}, block:{topic:block}, merge:{from:to}}`. `merge` joins two topics: errors and tasks move to `to`.
+- `_index`: short list of the cards shipped in `fixblocks.json`, so that the run links a repeated phrase to its card instead of writing a second one. Refresh it when cards are added to the repo.
+- `_meta`: `{judged, link:{errorKey:phraseId}, sev:{topic:1..3}, blockSev:{block:1..3}, block:{topic:block}, merge:{from:to}, rewritten:{topic:lapse}, why:[...]}`. `merge` joins two topics: errors and tasks move to `to`.
+- A lesson in the sheet may carry `extra` (`hear_ru`, `ccq`, `alt_ru`, `out`), the same fields as in `fixblocks.json`.
 
 **Files.** `tools/fix_blocks_src.py` (blocks, concept checks, prompts) and `tools/fix_phrases.txt` are the source; `python3 tools/build_fixblocks.py` checks them and builds
 `fixblocks.json`. No names, places or real figures: the repo is public. Fifteen tasks and lesson lines were corrected where a right answer was marked wrong
