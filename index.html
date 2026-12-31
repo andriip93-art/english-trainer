@@ -794,6 +794,12 @@ h2,h3,.q,.f-q,.serif,.note,.hint,.f-pair,.f-con .ab span,.t-msg>div{overflow-wra
 .lv-bar{display:flex;gap:2px;height:12px;border-radius:4px;overflow:hidden;background:var(--surface)}
 .lv-bar i{flex:1 1 0;min-width:3px;background:var(--line)}
 .lv0{background:var(--line)}.lv-bar .lv1,.lv-t .lv1{background:var(--lv1)}.lv-bar .lv2,.lv-t .lv2{background:var(--lv2)}.lv-bar .lv3,.lv-t .lv3{background:var(--lv3)}.lv-bar .lv4,.lv-t .lv4{background:var(--lv4)}
+.lv-fold summary{list-style:none;cursor:pointer;display:grid;gap:14px;margin:-20px;padding:20px;border-radius:var(--r-lg)}
+.lv-fold summary::-webkit-details-marker{display:none}
+.lv-fold summary:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
+.lv-chev{width:22px;height:22px;color:var(--muted);transition:transform .2s var(--ease)}.lv-fold[open] .lv-chev{transform:rotate(180deg)}
+.lv-body{margin-top:18px}
+@media (prefers-reduced-motion: reduce){.lv-chev{transition:none}}
 .lv-t{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
 .lv-t th{font-weight:600;text-align:left;padding:0}.lv-t thead th{font-size:.78rem;color:var(--muted);padding-bottom:4px}
 .lv-t thead th{vertical-align:bottom}.lv-t thead th+th{text-align:right;padding-right:8px}
@@ -853,11 +859,13 @@ const K = { srs:'bet3.srs', data:'bet3.data', cfg:'bet3.cfg', log:'bet3.log' };
   LS.set('bet3.seeded', true);
 })();
 
-let cfg = Object.assign({ ygAccent:'us', sheet:LIB_URL, dir:'en-ru', scope:'active', hideCaution:true, lessonSize:7, autoSpeak:true, theme:'system' }, LS.get(K.cfg, {}));
+let cfg = Object.assign({ ygAccent:'us', sheet:LIB_URL, dir:'en-ru', scope:'all', hideCaution:true, lessonSize:7, autoSpeak:true, theme:'system' }, LS.get(K.cfg, {}));
 // Retire the old per-deck sources: only the single sheet link is used from now on.
 if (cfg.sources || cfg.driveKey || !cfg.sheet || /\/d\/e\//.test(cfg.sheet)){ delete cfg.sources; delete cfg.driveKey; if(!cfg.sheet || /\/d\/e\//.test(cfg.sheet)) cfg.sheet=LIB_URL; LS.set(K.cfg, cfg); }
 // Default first-answer intervals changed to 3 / 10 / 20 / 40 days: apply them once, then keep whatever the user sets.
 if (cfg.ivlVer!==2){ cfg.ivl={again:3,hard:10,good:20,easy:40}; cfg.ivlVer=2; LS.set(K.cfg, cfg); }
+// Since v3.8 cards cover the full list (Core + Passive, no Alternatives): the old default "active" is switched once, a later choice stays.
+if (cfg.scopeVer!==2){ if(cfg.scope==='active') cfg.scope='all'; cfg.scopeVer=2; LS.set(K.cfg, cfg); }
 let srs = LS.get(K.srs, {});
 let log = LS.get(K.log, {});        // { 'YYYY-MM-DD': {rev:n, ok:n} }
 let data = LS.get(K.data, { phr:null, voc:null }); // { items:[], at:ts }
@@ -1408,12 +1416,12 @@ function filterBar(items){
   const alts=all.filter(i=>i.status==='Alt').length, sc=cfg.scope;
   if(st.deck==='phr' && (pas||alts)){
     const n=k=>all.filter(i=>k==='active'?(i.status!=='Passive'&&i.status!=='Alt'):k==='all'?i.status!=='Alt':true).length;
-    parts.push(`<label class="fs ${sc!=='active'?'on':''}"><select data-filter="scope" aria-label="level">${[['active','Core'],['all','Main'],['alts','Main + Alternatives']].filter(([k])=>k!=='alts'||alts).map(([k,l])=>`<option value="${k}" ${sc===k?'selected':''}>${l} · ${n(k)}</option>`).join('')}</select></label>`);
-  } else if(pas) parts.push(`<label class="fs ${sc!=='active'?'on':''}"><select data-filter="scope" aria-label="scope"><option value="active" ${sc==='active'?'selected':''}>Active</option><option value="all" ${sc!=='active'?'selected':''}>+ Passive</option></select></label>`);
+    parts.push(`<label class="fs ${sc!=='all'?'on':''}"><select data-filter="scope" aria-label="level">${[['active','Core'],['all','Main'],['alts','Main + Alternatives']].filter(([k])=>k!=='alts'||alts).map(([k,l])=>`<option value="${k}" ${sc===k?'selected':''}>${l} · ${n(k)}</option>`).join('')}</select></label>`);
+  } else if(pas) parts.push(`<label class="fs ${sc==='active'?'on':''}"><select data-filter="scope" aria-label="scope"><option value="active" ${sc==='active'?'selected':''}>Active</option><option value="all" ${sc!=='active'?'selected':''}>+ Passive</option></select></label>`);
   return parts.length?`<div class="fbar" style="grid-template-columns:repeat(${parts.length},minmax(0,1fr))">${parts.join('')}</div>`:'';
 }
 document.addEventListener('change', e => { const f=e.target.closest('select[data-filter]'); if(!f) return;
-  if(f.dataset.filter==='cat') st.cat=f.value; else if(f.dataset.filter==='type') st.type=f.value; else if(f.dataset.filter==='dom') st.dom=f.value; else if(f.dataset.filter==='lv') st.lv=f.value===''?null:+f.value; else { cfg.scope=f.value; LS.set(K.cfg,cfg); }
+  if(f.dataset.filter==='cat') st.cat=f.value; else if(f.dataset.filter==='type') st.type=f.value; else if(f.dataset.filter==='dom') st.dom=f.value; else if(f.dataset.filter==='lv') st.lv=f.value===''?null:+f.value; else { cfg.scope=f.value; touchCfg(); }
   render(); });
 function typeChips(items){
   const types=[...new Set(items.map(i=>i.type).filter(Boolean))].sort((a,b)=>(TYPE_RANK[a]??2)-(TYPE_RANK[b]??2));
@@ -1758,7 +1766,7 @@ function copy(text, msg){ (navigator.clipboard?.writeText(text)||Promise.reject(
 // Offline-first: the browser copy stays the working copy. Changes are pushed a few seconds after each answer,
 // and everything newer from other devices is pulled on open, on return to the tab and on reconnect.
 // ---- SYNC START
-const SYNC_CFG_KEYS = ['ivl','ivlVer','dir','scope','hideCaution','lessonSize','autoSpeak','ygAccent'];
+const SYNC_CFG_KEYS = ['ivl','ivlVer','dir','scope','scopeVer','hideCaution','lessonSize','autoSpeak','ygAccent'];
 // Extra progress (Modes 7 and 8) rides on the same sync: each mode registers { out(items, prev), pull(key, value) }.
 const SYNC_EXT = [];
 const SK = 'bet3.sync';                                   // { at, sv, ok, when, cards, msg }
@@ -1793,7 +1801,7 @@ async function syncNow({silent=false, full=false}={}){
       if(r.k.startsWith('c|')){ const k=r.k.slice(2); if(!srs[k] || r.u>cardU(srs[k])){ srs[k]=v; n++; } }
       else if(r.k.startsWith('l|')){ const d=r.k.slice(2), l=log[d]||{}, m={...l}; for(const f of Object.keys(v)) m[f]=Math.max(m[f]||0, v[f]||0);
         if(JSON.stringify(m)!==JSON.stringify(l)){ log[d]=m; n++; } }
-      else if(r.k==='g' && r.u>(cfg.u||0)){ SYNC_CFG_KEYS.forEach(x=>{ if(v[x]!==undefined) cfg[x]=v[x]; }); cfg.u=r.u; n++; }
+      else if(r.k==='g' && r.u>(cfg.u||0)){ if(v.scopeVer!==2) delete v.scope;   /* settings saved before v3.8 */ SYNC_CFG_KEYS.forEach(x=>{ if(v[x]!==undefined) cfg[x]=v[x]; }); cfg.u=r.u; n++; }
       else if(SYNC_EXT.some(x=>x.pull(r.k,v))) n++;
     }
     LS.set(K.srs,srs); LS.set(K.log,log); LS.set(K.cfg,cfg);
@@ -4348,7 +4356,7 @@ function fixBack(){
 //   contrast pairs, fine points, a text in context, lines to say aloud), your own errors as tasks, missed tasks come
 //   back at the end of the set (mastery), and a spaced schedule per rule: reviews after 1, 3 and 7 days, then fixed.
 // · Stutter filter for the error journal, offline app shell (service worker).
-const V3 = '3.7';
+const V3 = '3.8';
 const FIX_STEPS = [1, 3, 7];            // days until the review after: the lesson, review 1, review 2. Passing the last review marks the errors fixed.
 FTYPE.mine = 'Your own words';
 // The same scale in every exercise with typed answers: 1 point at once, half after a hint or on the second try, 0 when the answer is shown.
@@ -5895,14 +5903,18 @@ function c4Memory(){ let n=0, r=0; const now=Date.now(); ['phr','voc'].forEach(d
 function c4Ladder(from){
   const ds=['phr','voc'].filter(d=>data[d]); if(!ds.length) return '<div class="card stack"><div class="eyebrow">Your cards</div><p class="hint" style="margin:0">Open a deck once to load it. Then you see here how many cards are new, in review and known.</p></div>';
   const L=Object.fromEntries(ds.map(d=>[d,c4Levels(d)])), tot=d=>L[d].reduce((a,b)=>a+b,0), w=c4Week(), a=c4Ahead(), n7=a.slice(1).reduce((x,y)=>x+y,0);
-  return `<div class="card stack lv-card"><div class="eyebrow">Your cards</div>
-    ${ds.map(d=>`<div style="display:grid;gap:6px"><div class="s-line"><b>${DECKS[d].short}</b><span class="muted">${tot(d)-L[d][0]} of ${tot(d)} started</span></div>
-      <div class="lv-bar" role="img" aria-label="${DECKS[d].short}: ${C4_LV.map((x,i)=>`${x.h} ${L[d][i]}`).join(', ')}">${[4,3,2,1,0].filter(i=>L[d][i]).map(i=>`<i class="lv${i}" style="flex-grow:${L[d][i]}" title="${C4_LV[i].h}: ${L[d][i]}"></i>`).join('')}</div></div>`).join('')}
-    <table class="lv-t"><thead><tr><th scope="col">Level</th>${ds.map(d=>`<th scope="col">${DECKS[d].short}</th>`).join('')}</tr></thead>
+  const head=ds.map(d=>`<div style="display:grid;gap:6px"><div class="s-line"><b>${DECKS[d].short}</b><span class="muted">${tot(d)-L[d][0]} of ${tot(d)} started</span></div>
+      <div class="lv-bar" role="img" aria-label="${DECKS[d].short}: ${C4_LV.map((x,i)=>`${x.h} ${L[d][i]}`).join(', ')}">${[4,3,2,1,0].filter(i=>L[d][i]).map(i=>`<i class="lv${i}" style="flex-grow:${L[d][i]}" title="${C4_LV[i].h}: ${L[d][i]}"></i>`).join('')}</div></div>`).join('');
+  const body=`<table class="lv-t"><thead><tr><th scope="col">Level</th>${ds.map(d=>`<th scope="col">${DECKS[d].short}</th>`).join('')}</tr></thead>
       <tbody>${C4_LV.map((x,i)=>`<tr><th scope="row"><i class="lv${i}"></i>${x.h}<small>${x.s}</small></th>${ds.map(d=>`<td><button data-act="c4lv" data-d="${d}" data-l="${i}" data-from="${from}" ${L[d][i]?'':'disabled'} aria-label="${DECKS[d].short}, ${x.h}: ${L[d][i]} cards">${L[d][i]}</button></td>`).join('')}</tr>`).join('')}</tbody></table>
     <div class="lv-foot"><span>Last 7 days: <b>${w.started}</b> started${w.up||w.dn?` · <b>${w.up}</b> moved up · <b>${w.dn}</b> slipped back`:''}</span>
-      <span>Reviews ahead: <b>${a[1]}</b> tomorrow · <b>${n7}</b> in 7 days</span></div></div>`;
+      <span>Reviews ahead: <b>${a[1]}</b> tomorrow · <b>${n7}</b> in 7 days</span></div>`;
+  if(from!=='home') return `<div class="card stack lv-card"><div class="eyebrow">Your cards</div>${head}${body}</div>`;
+  // Home: the two bars are the summary, a tap opens the table. Closed again on the next launch.
+  const cur=$('.lv-fold'); if(cur) st.lvOpen=cur.open;   // the toggle event comes late, a redraw right after the tap must not undo it
+  return `<details class="card lv-card lv-fold" ${st.lvOpen?'open':''}><summary><span class="row" style="justify-content:space-between"><span class="eyebrow">Your cards</span><svg class="lv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>${head}</summary><div class="stack lv-body">${body}</div></details>`;
 }
+document.addEventListener('toggle', e => { if(e.target.matches?.('.lv-fold')) st.lvOpen=e.target.open; }, true);
 actions.c4lv = d => { st.deck=d.d; st.cat='all'; st.type='all'; st.dom='all'; st.q=''; st.lv=+d.l; st.lvFrom=d.from; go('dict'); };
 { const _b=actions.back; actions.back=()=>{ if(st.view==='dict' && st.lvFrom){ const v=st.lvFrom; st.lvFrom=''; st.lv=null; return go(v); } _b(); }; }
 { const _home=vHome; vHome=function(){ const a='<div class="eyebrow" style="margin-top:6px">All modes</div>'; return _home().replace(a, ()=>c4Ladder('home')+a); }; }
