@@ -650,15 +650,9 @@ input.spk-in.spk-topic{font-family:inherit;font-size:.95rem}
 .s-up{color:var(--ok);font-weight:600}.s-down{color:var(--bad);font-weight:600}
 .s-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;font-size:.9rem;padding:7px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
 .s-row>span:first-child{min-width:0;overflow-wrap:anywhere}
-.s-deck{display:grid;gap:8px;padding:12px 0 4px;border-top:1px solid var(--line)}
 .s-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:.92rem;font-variant-numeric:tabular-nums}
 .s-line>*{min-width:0}.s-line b{font-weight:600}
 .s-sub{font-size:.78rem;font-weight:600;color:var(--muted);margin-bottom:8px}
-.s-leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.s-leg span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
-.s-leg i{width:8px;height:8px;border-radius:2px;background:var(--line)}.s-leg i.m{background:var(--primary)}.s-leg i.s{background:color-mix(in srgb,var(--primary) 30%,var(--line))}
-.s-track{position:relative;display:block;width:100%;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
-.s-track i{position:absolute;inset:0 auto 0 0;background:var(--primary)}
 .s-heat{display:grid;grid-template-columns:repeat(14,1fr);gap:4px}
 .s-heat i{aspect-ratio:1;border-radius:3px;background:var(--surface-2)}
 .s-heat .h1{background:color-mix(in srgb,var(--primary) 30%,var(--surface-2))}.s-heat .h2{background:color-mix(in srgb,var(--primary) 62%,var(--surface-2))}.s-heat .h3{background:var(--primary)}
@@ -793,6 +787,24 @@ h2,h3,.q,.f-q,.serif,.note,.hint,.f-pair,.f-con .ab span,.t-msg>div{overflow-wra
 .c4-pick button b{font-size:1.6rem;font-family:var(--serif,inherit)}.c4-pick button small{font-size:.72rem;color:var(--muted);text-align:center}
 .c4-pick button.on{border-color:var(--fg);box-shadow:inset 0 0 0 1px var(--fg)}
 .c4-pick button:active{transform:scale(.96)}.c4-pick button[disabled]{opacity:.4}
+/* Card levels: an ordered scale, so one hue from light to strong (checked for step contrast in both themes). Not started = the empty track. */
+:root{ --lv1:#87BDB2; --lv2:#4B9B8B; --lv3:#0F7A64; --lv4:#0E4E41; }
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --lv1:#32695A; --lv2:#3E947D; --lv3:#4CC7A6; --lv4:#9CDAC9; }}
+:root[data-theme="dark"]{ --lv1:#32695A; --lv2:#3E947D; --lv3:#4CC7A6; --lv4:#9CDAC9; }
+.lv-bar{display:flex;gap:2px;height:12px;border-radius:4px;overflow:hidden;background:var(--surface)}
+.lv-bar i{flex:1 1 0;min-width:3px;background:var(--line)}
+.lv0{background:var(--line)}.lv-bar .lv1,.lv-t .lv1{background:var(--lv1)}.lv-bar .lv2,.lv-t .lv2{background:var(--lv2)}.lv-bar .lv3,.lv-t .lv3{background:var(--lv3)}.lv-bar .lv4,.lv-t .lv4{background:var(--lv4)}
+.lv-t{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
+.lv-t th{font-weight:600;text-align:left;padding:0}.lv-t thead th{font-size:.78rem;color:var(--muted);padding-bottom:4px}
+.lv-t thead th{vertical-align:bottom}.lv-t thead th+th{text-align:right;padding-right:8px}
+.lv-t tbody tr{border-top:1px solid var(--line)}
+.lv-t tbody th{padding:7px 8px 7px 0}.lv-t tbody th small{display:block;font-weight:400;color:var(--muted);font-size:.78rem;padding-left:18px}
+.lv-t tbody th i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px}
+.lv-t td{padding:0;text-align:right;width:5.2em}
+.lv-t button{width:100%;min-height:44px;padding:0 8px;border:0;background:none;color:var(--fg);font:inherit;font-weight:600;text-align:right;border-radius:6px}
+.lv-t button:hover{background:var(--surface-2)}.lv-t button[disabled]{color:var(--muted);font-weight:400;background:none}
+.lv-ahead .s-bars>div:last-child span{background:var(--fg)}.lv-ahead .s-bars>div:first-child span{background:var(--warn)}
+.lv-foot{display:grid;gap:4px;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}.lv-foot b{color:var(--fg)}
 </style>
 </head>
 <body>
@@ -1231,7 +1243,7 @@ function streak(){ let s=0, d=new Date(); if(!log[today(d)]) d.setDate(d.getDate
 function status(it){
   const c=card(it); if(!c) return '<span class="pill new">New</span>';
   if(c.due<=Date.now()) return '<span class="pill due">Due</span>';
-  const d=Math.ceil((c.due-Date.now())/DAY); return `<span class="pill ${c.ivl>=21?'ok':''}">${c.ivl>=21?'Mature · ':''}in ${d}d</span>`;
+  const d=Math.ceil((c.due-Date.now())/DAY), l=isV4(it)?c4Lvl(it):c.ivl>=21?3:0; return `<span class="pill ${l>=3?'ok':''}">${isV4(it)?C4_LV[l].h+' · ':l?'Mature · ':''}in ${d}d</span>`;
 }
 
 // ---------- 5. State & router ----------
@@ -1367,7 +1379,7 @@ actions.scope = d => { cfg.scope=d.s; LS.set(K.cfg,cfg); render(); };
 function coverage(p){
   const types=[...new Set(p.map(i=>i.type).filter(Boolean))].sort((a,b)=>(TYPE_RANK[a]??2)-(TYPE_RANK[b]??2));
   if(!types.length) return '';
-  const row=t=>{ const g=p.filter(i=>i.type===t), seen=g.filter(i=>!isNew(i)).length, mat=g.filter(i=>(card(i)?.ivl||0)>=21).length, n=g.length;
+  const row=t=>{ const g=p.filter(i=>i.type===t), seen=g.filter(i=>!isNew(i)).length, mat=g.filter(i=>c4Lvl(i)>=3).length, n=g.length;
     return `<div style="display:grid;grid-template-columns:minmax(0,9.5em) 1fr auto;gap:10px;align-items:center;font-size:.85rem">
       <span>${esc(t)}</span>
       <span style="position:relative;height:8px;border-radius:4px;background:var(--line);overflow:hidden">
@@ -1401,7 +1413,7 @@ function filterBar(items){
   return parts.length?`<div class="fbar" style="grid-template-columns:repeat(${parts.length},minmax(0,1fr))">${parts.join('')}</div>`:'';
 }
 document.addEventListener('change', e => { const f=e.target.closest('select[data-filter]'); if(!f) return;
-  if(f.dataset.filter==='cat') st.cat=f.value; else if(f.dataset.filter==='type') st.type=f.value; else if(f.dataset.filter==='dom') st.dom=f.value; else { cfg.scope=f.value; LS.set(K.cfg,cfg); }
+  if(f.dataset.filter==='cat') st.cat=f.value; else if(f.dataset.filter==='type') st.type=f.value; else if(f.dataset.filter==='dom') st.dom=f.value; else if(f.dataset.filter==='lv') st.lv=f.value===''?null:+f.value; else { cfg.scope=f.value; LS.set(K.cfg,cfg); }
   render(); });
 function typeChips(items){
   const types=[...new Set(items.map(i=>i.type).filter(Boolean))].sort((a,b)=>(TYPE_RANK[a]??2)-(TYPE_RANK[b]??2));
@@ -1413,7 +1425,7 @@ function scopeChips(){
   if(!pas) return '';
   return `<div class="chips">${[['active','Active only',all.length-pas],['all','Active + passive',all.length]].map(([k,l,n])=>`<button class="chip ${cfg.scope===k?'on':''}" data-act="scope" data-s="${k}">${l} <span class="muted">${n}</span></button>`).join('')}</div>`;
 }
-actions.dict = () => { st.q=''; go('dict'); };
+actions.dict = () => { st.q=''; st.lv=null; st.lvFrom=''; go('dict'); };
 actions.refresh = async () => { toast('Refreshing…'); try{ await loadDeck(st.deck,{force:true}); toast('Updated: '+data[st.deck].items.length+' items'); render(); }catch(e){ toast('Refresh failed: '+e.message); } };
 
 // ---------- 8. Sessions ----------
@@ -1728,16 +1740,18 @@ function vSummary(){
 actions.retry = () => { const m=shuffle([...new Set([...st.S.misses,...st.S.skipped])]); newSession({kind:'drill', items:m, steps:['spell','summary']}); };
 
 // ---------- 9. Dictionary ----------
+const dictPool = () => { const q=norm(st.q); return pool().filter(w=>(st.lv==null || (w.status!=='Alt' && c4Lvl(w)===st.lv)) && (!q||norm([w.en,w.ru,w.note,w.type,w.domain].join(' ')).includes(q))); };
 function vDict(){
-  const q=norm(st.q), p=pool().filter(w=>!q||norm([w.en,w.ru,w.note,w.type,w.domain].join(' ')).includes(q));
+  const p=dictPool();
   return `<div class="stack"><input type="search" id="search" placeholder="Search EN, RU or notes" value="${esc(st.q)}">
+  <label class="fs ${st.lv!=null?'on':''}" style="display:block"><select data-filter="lv" aria-label="level of the card"><option value="">All levels</option>${C4_LV.map((x,i)=>`<option value="${i}" ${st.lv===i?'selected':''}>${x.h} · ${x.s}</option>`).join('')}</select></label>
   <div class="row" style="justify-content:space-between"><span class="muted" style="font-size:.85rem">${p.length} items</span><button class="btn ghost small" data-act="copyDict">Copy list</button></div>
   <div class="card" style="padding-block:4px">${p.length?p.map(w=>`<div class="dict-row"><div class="meta"><b>${esc(w.en)}</b><div class="muted">${esc(w.ru)}</div>
     <div class="row" style="gap:6px;margin-top:6px">${status(w)}<span class="pill">${esc(w.cat)}</span>${w.type?`<span class="pill">${esc(w.type)}</span>`:''}${w.domain?`<span class="pill">${esc(w.domain)}</span>`:''}${regPill(w)}${w.status==='Passive'?'<span class="pill">Passive</span>':''}</div>
     ${w.note||w.example||w.dialogue?`<details><summary>Details</summary><div class="stack" style="gap:8px;margin-top:8px">${notes(w)}${w.dialogue?`<div class="note dlg">${fmtDialogue(blankByPhrase(w),'show')}</div>`:''}</div></details>`:''}
     </div><div class="media-row" style="flex-direction:column;align-self:flex-start">${audioBtn(w.en)}${clipBtn(w.en,1)}</div></div>`).join(''):'<p class="muted" style="text-align:center">No matches.</p>'}</div></div>`;
 }
-actions.copyDict = () => { const q=norm(st.q); copy(pool().filter(w=>!q||norm(w.en+' '+w.ru+' '+w.note).includes(q)).map(w=>`${w.en} - ${w.ru}${w.note?` [${w.note}]`:''}`).join('\n'), 'List copied'); };
+actions.copyDict = () => { copy(dictPool().map(w=>`${w.en} - ${w.ru}${w.note?` [${w.note}]`:''}`).join('\n'), 'List copied'); };
 function copy(text, msg){ (navigator.clipboard?.writeText(text)||Promise.reject()).then(()=>toast(msg)).catch(()=>{ const t=document.createElement('textarea'); t.value=text; document.body.appendChild(t); t.select(); try{document.execCommand('copy');toast(msg);}catch(e){toast('Copy blocked. Select the text manually.');} t.remove(); }); }
 
 // ---------- Sync: progress shared across devices (Google Apps Script web app, tab "Progress" in vocabulary_v2) ----------
@@ -4334,7 +4348,7 @@ function fixBack(){
 //   contrast pairs, fine points, a text in context, lines to say aloud), your own errors as tasks, missed tasks come
 //   back at the end of the set (mastery), and a spaced schedule per rule: reviews after 1, 3 and 7 days, then fixed.
 // · Stutter filter for the error journal, offline app shell (service worker).
-const V3 = '3.6.1';
+const V3 = '3.7';
 const FIX_STEPS = [1, 3, 7];            // days until the review after: the lesson, review 1, review 2. Passing the last review marks the errors fixed.
 FTYPE.mine = 'Your own words';
 // The same scale in every exercise with typed answers: 1 point at once, half after a hint or on the second try, 0 when the answer is shown.
@@ -4774,11 +4788,10 @@ function vStats(){
   // 4. rules pipeline
   const cnt=s=>errs.filter(r=>r.status===s).length, cards=Object.entries(srs).filter(([k,c])=>k.startsWith('fix:')&&c.stage>=0), stg=n=>cards.filter(([k,c])=>c.stage===n).length;
   // 5. cards + activity
-  const deck=k=>{ const it=(data[k]?.items||[]).filter(inScope); return { n:it.length, seen:it.filter(i=>!isNew(i)).length, mat:it.filter(i=>(card(i)?.ivl||0)>=21).length }; };
+  const rc=c4Recall(), tg=Math.round(fsrsTarget()*100), mem=c4Memory(), ah=c4Ahead(), ahL=ah.map((_,i)=>i?new Date(now+i*DAY).toLocaleDateString('en-GB',{weekday:'short'}):'Due');
   const d30=[...Array(30)].map((_,i)=>log[today(new Date(now-i*DAY))]).filter(Boolean), rev=d30.reduce((t,x)=>t+(x.rev||0),0), ok=d30.reduce((t,x)=>t+(x.ok||0),0);
   const full=d30.filter(x=>(x.rev||0)>0&&(x.fix||0)>0&&(x.out||0)>0).length;
   const heat=[...Array(42)].map((_,i)=>{ const x=log[today(new Date(now-(41-i)*DAY))]; return !x?0:((x.rev||0)>0)+((x.fix||0)>0)+((x.out||0)>0)||1; });
-  const dk=k=>{ const x=deck(k); return x.n?`<div class="s-deck"><div class="s-line"><b>${DECKS[k].short}</b><span class="muted">${x.n} cards</span></div><span class="s-track"><i style="width:${x.seen/x.n*100}%;opacity:.3"></i><i style="width:${x.mat/x.n*100}%"></i></span><div class="s-leg"><span><i class="m"></i>${x.mat} mature</span><span><i class="s"></i>${x.seen} seen</span><span><i></i>${x.n-x.seen} new</span></div></div>`:`<div class="s-line" style="border-top:1px solid var(--line);padding-top:10px"><b>${DECKS[k].short}</b><span class="muted">open the deck once to load it</span></div>`; };
   return `<div class="stack s-page">
     <div class="card stack"><div class="eyebrow">Accuracy in speech · errors per 100 words</div>
       ${acc.length>=2?`<div class="s-big"><b>${a1.toFixed(1)}</b><span class="${dl<0?'s-up':dl>0?'s-down':''}">${dl<0?'▼ '+(-dl)+'% fewer than before':dl>0?'▲ '+dl+'% more than before':'no change'}</span></div>${bars(acc.map(x=>+x.r.toFixed(1)),acc.map(x=>{ const d=new Date(x.at); return d.getDate()+'.'+String(d.getMonth()+1).padStart(2,'0'); }))}
@@ -4792,8 +4805,13 @@ function vStats(){
     <div class="card stack"><div class="eyebrow">Errors by stage</div>
       <div class="c-keys" style="grid-template-columns:repeat(3,1fr)"><div><span>Open</span><b>${cnt('open')}</b></div><div><span>Drilled</span><b>${cnt('drilled')}</b></div><div><span>Fixed</span><b class="ok">${cnt('fixed')}</b></div></div>
       <div><div class="s-sub">Rules waiting for a review</div><div class="c-keys" style="grid-template-columns:repeat(3,1fr)">${FIX_STEPS.map((d,i)=>`<div><span>in ${d} day${d===1?'':'s'}</span><b>${stg(i)}</b></div>`).join('')}</div>${stg(3)?`<p class="hint" style="margin:8px 0 0">${stg(3)} rule${stg(3)===1?'':'s'} passed all reviews and wait${stg(3)===1?'s':''} for a take in Speak with 80% right.</p>`:''}</div></div>
-    <div class="card stack"><div class="eyebrow">Cards</div>${dk('phr')}${dk('voc')}
-      <div class="s-line" style="border-top:1px solid var(--line);padding-top:10px"><span>Recall, last 30 days</span><b>${rev?Math.round(ok/rev*100)+'%':'–'}</b></div>${rev?`<p class="hint" style="margin:0">${rev} reviews in 30 days.</p>`:''}</div>
+    ${c4Ladder('stats')}
+    <div class="card stack"><div class="eyebrow">Memory of your cards</div>
+      <div class="c-keys" style="grid-template-columns:repeat(2,1fr)"><div><span>Recall on reviews</span><b>${rc.n>=20?rc.pct+'%':'–'}</b></div><div><span>Would recall today</span><b>${mem.n?`${mem.r} of ${mem.n}`:'–'}</b></div></div>
+      <p class="hint" style="margin:0">${rc.n>=20?`${rc.n} scheduled reviews in 30 days, target ${tg}%. ${rc.pct<tg-5?'Below the target: take fewer new cards for a week or two.':rc.pct>tg+5?'Above the target: there is room for more new cards.':'On target.'}`:`Recall needs 20 scheduled reviews (${rc.n} so far). Target ${tg}%.`} “Would recall today” is the estimate of the memory model for all started cards.</p>
+      <div class="s-line" style="border-top:1px solid var(--line);padding-top:10px"><span>All answers, last 30 days</span><b>${rev?Math.round(ok/rev*100)+'% of '+rev:'–'}</b></div></div>
+    <div class="card stack lv-ahead"><div class="eyebrow">Reviews ahead · next 7 days</div>${bars(ah,ahL)}
+      <p class="hint" style="margin:0">Only reviews already on the calendar. New cards add to it.</p></div>
     <div class="card stack"><div class="eyebrow">Activity · last 6 weeks</div>
       <div class="s-heat">${heat.map(v=>`<i class="h${v}"></i>`).join('')}</div>
       <div class="c-keys" style="grid-template-columns:repeat(2,1fr)"><div><span>Streak</span><b>${streak()} day${streak()===1?'':'s'}</b></div><div><span>Full plan, 30 days</span><b>${full} day${full===1?'':'s'}</b></div></div>
@@ -5454,8 +5472,12 @@ grade = function(it, g){
     if(g==='again') return null;
     c0={ st:'learn', step:1, s:FW[g==='hard'?1:2], d:fD0(g==='hard'?2:3), reps:0, lapses:0, intro:today(), ext:1 };
   }
-  const c=c4Next(c0, g); srs[k]=c; LS.set(K.srs, srs);
-  bump(g!=='again'); queueSync(); return c;
+  const l0=c4Lvl(it), first=!srs[k]||srs[k].del, c=c4Next(c0, g); srs[k]=c; LS.set(K.srs, srs);
+  // Daily log: up / dn = the card changed its level, rv / rvok = a review on schedule and whether it was known (relearning steps left out)
+  const l1=c4Lvl(it), f=C4.logged=[];
+  if(!first && l0>0 && l1!==l0 && !k.startsWith('phr4a:')) f.push(l1>l0?'up':'dn');
+  if(!ext && c0 && c0.st==='review'){ f.push('rv'); if(g!=='again') f.push('rvok'); }
+  bump(g!=='again'); f.forEach(dayLog); queueSync(); return c;
 };
 const _softLapseV3 = softLapse;
 softLapse = it => isV4(it) ? undefined : _softLapseV3(it);   // practice drills do not move the schedule
@@ -5691,7 +5713,7 @@ actions.c4g = d => {
   S.busy=true; setTimeout(()=>{ S.busy=false; },250);
   const k0=stageKey(e.it,e.s), prevCard=srs[k0]?{...srs[k0]}:null, qLen=S.q.length;
   const g=d.g, c=grade({ ...e.it, _st:e.s }, g);
-  (S.hist=S.hist||[]).push({ i:S.i, k:k0, prevCard, qLen, g, misKey:k0, kind:'c4' }); if(S.hist.length>30) S.hist.shift();
+  (S.hist=S.hist||[]).push({ i:S.i, k:k0, prevCard, qLen, g, misKey:k0, kind:'c4', logged:C4.logged }); if(S.hist.length>30) S.hist.shift();
   const before=c4Count(); S.done++; dayLog('c4'); const hitGoal = before<c4Goal() && c4Count()>=c4Goal(); if(hitGoal){ toast(`Goal for today done ✓ ${c4Goal()} cards`); buzz([20,60,20]); }
   if(g==='again') S.misses.set(stageKey(e.it,e.s), e.it); else { S.ok++; dayLog('c4ok'); }
   if(c && (c.st==='learn'||c.st==='relearn')){ const gap=c.step===0?4:10, rest=S.q.length-S.i-1;
@@ -5707,7 +5729,7 @@ actions.c4undo = () => {
   const S=st.S, h=S?.hist?.pop(); if(!h || S.rec) return;
   const t=today(), L=log[t]||{}, dec=f=>{ if(L[f]) L[f]--; };
   dec('c4'); if(h.g!=='again' && h.g!=='0') dec('c4ok');
-  if(h.kind==='c4'){ dec('rev'); if(h.g!=='again') dec('ok');
+  if(h.kind==='c4'){ dec('rev'); if(h.g!=='again') dec('ok'); (h.logged||[]).forEach(dec);
     srs[h.k] = h.prevCard ? { ...h.prevCard, u:Date.now() } : { del:1, u:Date.now() };   // newer stamp, so sync keeps the undo
     if(S.q.length>h.qLen){ const j=S.q.findIndex((x,j)=>j>h.i && x===S.q[h.i]); if(j>-1) S.q.splice(j,1); }   // drop the in-session repeat
     LS.set(K.srs,srs); }
@@ -5844,6 +5866,46 @@ actions.c4goal = d => { cfg.c4goal=+d.v; touchCfg(); render(); };
       <p class="hint" style="margin:6px 0 0">New and missed cards come back in the same session (1 min, then 10 min). After that FSRS sets each interval so you still remember the card with this probability. Higher = more reviews. Chunks start with recognition (EN → RU); typing or saying them (RU → EN) opens once recognition holds for ${C4.prodUnlock}+ days. Voice answers are checked by Gemini Flash-Lite (a fraction of a cent each).</p></div>`;
     return _set().replace(/<div><div class="eyebrow" style="margin-bottom:6px">Days until next review<\/div>[\s\S]*?Default 3 · 10 · 20 · 40<\/button><\/div>/, block)
       .replace('<h3>Scheduler</h3>','<h3>Scheduler · Everyday English</h3>'); }; }
+
+// ---- 19g. Levels: where every card stands. Read from the interval FSRS has already set, so nothing new is stored and old progress counts.
+// Borders follow the usual path of a card answered Know each time at 90% target recall: 4 > 15 > 49 > 146 days = one level per review.
+// 21 days is Anki's border between young and mature. A miss sends the card back to Short by itself (its interval shrinks).
+// A chunk that is only recognised (EN -> RU) stops at Medium: Long and Known mean that you can say it.
+const C4_LV = [
+  { h:'New', s:'not started' }, { h:'Short', s:'gap under a week' }, { h:'Medium', s:'gap 1 to 3 weeks' },
+  { h:'Long', s:'gap up to 3 months' }, { h:'Known', s:'gap over 3 months' } ];
+function c4Lvl(it){
+  const p=live(srs[stageKey(it,'p')]), c=p || (it.deck==='voc' ? live(srs[stageKey(it,'r')]) : undefined); if(!c) return 0;
+  if(c.st==='learn'||c.st==='relearn') return 1;
+  const v=c.ivl||0, l=v>=90?4:v>=21?3:v>=7?2:1; return p ? l : Math.min(l,2);
+}
+const c4Items = d => (data[d]?.items||[]).filter(inScope).filter(i=>i.status!=='Alt');
+function c4Levels(d){ const n=[0,0,0,0,0]; c4Items(d).forEach(it=>n[c4Lvl(it)]++); return n; }
+const c4Keys = it => c4Stages(it).filter(s=>s!=='a' || cfg.scope==='alts').map(s=>live(srs[stageKey(it,s)])).filter(Boolean);
+// Reviews already on the calendar: [due now, tomorrow, ... day 7]
+function c4Ahead(){ const out=Array(8).fill(0), t0=startOfDay(Date.now()), now=Date.now();
+  ['phr','voc'].forEach(d=>c4Items(d).forEach(it=>c4Keys(it).forEach(c=>{ const i=c.due<=now||c.st!=='review'?0:Math.max(0,Math.round((startOfDay(c.due)-t0)/DAY)); if(i<8) out[i]++; }))); return out; }
+function c4Week(){ const days=[...Array(7)].map((_,i)=>today(new Date(Date.now()-i*DAY))), sum=f=>days.reduce((a,d)=>a+((log[d]||{})[f]||0),0);
+  let started=0; ['phr','voc'].forEach(d=>c4Items(d).forEach(it=>{ const c=c4Keys(it).map(x=>x.intro||'').sort()[0]; if(c && c>=days[6]) started++; }));
+  return { started, up:sum('up'), dn:sum('dn') }; }
+// Recall on scheduled reviews, last 30 days (the figure to hold against the target)
+function c4Recall(){ let n=0, ok=0; for(let i=0;i<30;i++){ const x=log[today(new Date(Date.now()-i*DAY))]; if(x){ n+=x.rv||0; ok+=x.rvok||0; } } return { n, ok, pct:n?Math.min(100,Math.round(ok/n*100)):0 }; }
+// How many started cards would be recalled right now, by the memory model
+function c4Memory(){ let n=0, r=0; const now=Date.now(); ['phr','voc'].forEach(d=>c4Items(d).forEach(it=>{ const c=card(it); if(c){ n++; r+=fR(Math.max(0,(now-(c.last||now))/DAY), Math.max(.1,c.s||1)); } })); return { n, r:Math.round(r) }; }
+function c4Ladder(from){
+  const ds=['phr','voc'].filter(d=>data[d]); if(!ds.length) return '<div class="card stack"><div class="eyebrow">Your cards</div><p class="hint" style="margin:0">Open a deck once to load it. Then you see here how many cards are new, in review and known.</p></div>';
+  const L=Object.fromEntries(ds.map(d=>[d,c4Levels(d)])), tot=d=>L[d].reduce((a,b)=>a+b,0), w=c4Week(), a=c4Ahead(), n7=a.slice(1).reduce((x,y)=>x+y,0);
+  return `<div class="card stack lv-card"><div class="eyebrow">Your cards</div>
+    ${ds.map(d=>`<div style="display:grid;gap:6px"><div class="s-line"><b>${DECKS[d].short}</b><span class="muted">${tot(d)-L[d][0]} of ${tot(d)} started</span></div>
+      <div class="lv-bar" role="img" aria-label="${DECKS[d].short}: ${C4_LV.map((x,i)=>`${x.h} ${L[d][i]}`).join(', ')}">${[4,3,2,1,0].filter(i=>L[d][i]).map(i=>`<i class="lv${i}" style="flex-grow:${L[d][i]}" title="${C4_LV[i].h}: ${L[d][i]}"></i>`).join('')}</div></div>`).join('')}
+    <table class="lv-t"><thead><tr><th scope="col">Level</th>${ds.map(d=>`<th scope="col">${DECKS[d].short}</th>`).join('')}</tr></thead>
+      <tbody>${C4_LV.map((x,i)=>`<tr><th scope="row"><i class="lv${i}"></i>${x.h}<small>${x.s}</small></th>${ds.map(d=>`<td><button data-act="c4lv" data-d="${d}" data-l="${i}" data-from="${from}" ${L[d][i]?'':'disabled'} aria-label="${DECKS[d].short}, ${x.h}: ${L[d][i]} cards">${L[d][i]}</button></td>`).join('')}</tr>`).join('')}</tbody></table>
+    <div class="lv-foot"><span>Last 7 days: <b>${w.started}</b> started${w.up||w.dn?` · <b>${w.up}</b> moved up · <b>${w.dn}</b> slipped back`:''}</span>
+      <span>Reviews ahead: <b>${a[1]}</b> tomorrow · <b>${n7}</b> in 7 days</span></div></div>`;
+}
+actions.c4lv = d => { st.deck=d.d; st.cat='all'; st.type='all'; st.dom='all'; st.q=''; st.lv=+d.l; st.lvFrom=d.from; go('dict'); };
+{ const _b=actions.back; actions.back=()=>{ if(st.view==='dict' && st.lvFrom){ const v=st.lvFrom; st.lvFrom=''; st.lv=null; return go(v); } _b(); }; }
+{ const _home=vHome; vHome=function(){ const a='<div class="eyebrow" style="margin-top:6px">All modes</div>'; return _home().replace(a, ()=>c4Ladder('home')+a); }; }
 
 // ---------- 21. Voice answers: one microphone for every typed exercise ----------
 // Tap, say it, tap again: Gemini Flash-Lite writes down what was said and the text lands in the field. Nothing is checked or sent on:

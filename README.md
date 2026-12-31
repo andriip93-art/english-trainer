@@ -310,3 +310,24 @@ three new a day, eight at most. From the third review on only the Russian cue is
 
 **Basis.** CEFR: at B2 errors should not cause misunderstanding, at C1 they are rare. Research on interleaved and hybrid practice in L2 grammar, and on spacing. Studies of
 error gravity do not agree that "global" errors always hurt more, so the level is a starting point that the scheduled run may correct, and frequency still counts.
+
+## v3.7: where the cards stand (home and Progress)
+
+**Your cards** on the home screen shows Modes 1 and 2 by level. The level is read from the interval FSRS has set, so nothing new is stored and
+earlier progress counts at once. Tap a number to see those cards in the dictionary (which also got a level filter).
+
+| Level | Gap between reviews | Usual path (Know each time, 90% target) |
+|---|---|---|
+| New | not started | |
+| Short | under 7 days, or still in the learning steps | 1st answer, 4 days |
+| Medium | 7 to 20 days | 2nd, about 15 days |
+| Long | 21 to 89 days (21 = Anki's border of a mature card) | 3rd, about 49 days |
+| Known | 90 days or more | 4th, about 146 days |
+
+- A miss sends a card back to Short by itself. A chunk counts by its production stage (RU -> EN); one that is only recognised stops at Medium.
+  "Mature" on the deck page now means Long or Known by the same rule.
+- Last 7 days: started, moved up, slipped back. Reviews ahead: tomorrow and the next 7 days.
+- Progress: the same card, recall on scheduled reviews against the target, how many started cards the memory model expects you to recall today,
+  and a 7-day review forecast.
+- New daily log fields, counted from this version on: `up`, `dn` (level changes), `rv`, `rvok` (scheduled reviews and the ones known, without
+  relearning steps). They sync like the rest of the log; Back takes them away again. No change to the Apps Script is needed.
