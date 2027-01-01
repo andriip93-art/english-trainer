@@ -797,7 +797,9 @@ h2,h3,.q,.f-q,.serif,.note,.hint,.f-pair,.f-con .ab span,.t-msg>div{overflow-wra
 .lv-fold summary{list-style:none;cursor:pointer;display:grid;gap:14px;margin:-20px;padding:20px;border-radius:var(--r-lg)}
 .lv-fold summary::-webkit-details-marker{display:none}
 .lv-fold summary:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}
-.lv-chev{width:22px;height:22px;color:var(--muted);transition:transform .2s var(--ease)}.lv-fold[open] .lv-chev{transform:rotate(180deg)}
+.lv-chev{width:22px;height:22px;flex-shrink:0;color:var(--muted);transition:transform .2s var(--ease)}.lv-fold[open] .lv-chev,.more-fold[open] .lv-chev{transform:rotate(180deg)}
+.more-fold summary{list-style:none;cursor:pointer;padding:14px 18px}.more-fold summary::-webkit-details-marker{display:none}
+.more-fold summary:focus-visible{outline:2px solid var(--fg);outline-offset:-2px}.more-in{display:grid;gap:14px;margin-top:14px}
 .lv-body{margin-top:18px}
 @media (prefers-reduced-motion: reduce){.lv-chev{transition:none}}
 .lv-t{width:100%;border-collapse:collapse;font-size:.92rem;font-variant-numeric:tabular-nums}
@@ -1892,7 +1894,7 @@ function mergeProgress(text){ try{ const p=JSON.parse(text); let n=0;
   Object.entries(p.log||{}).forEach(([d,v])=>{ const m=log[d]; if(!m||v.rev>m.rev) log[d]=v; });
   LS.set(K.srs,srs); LS.set(K.log,log); toast(`Merged: ${n} cards updated`); render(); }catch(e){ toast('That code is not valid progress data.'); } }
 actions.importP = () => mergeProgress($('#imp').value.trim());
-actions.wipe = () => { if(!st.wipeArm){ st.wipeArm=true; return render(); } srs={}; log={}; LS.set(K.srs,srs); LS.set(K.log,log); st.wipeArm=false; toast('Progress erased'); render(); syncWipe(); };
+actions.wipe = () => { if(!st.wipeArm){ st.wipeArm=true; return render(); } srs={}; log={}; LS.set(K.srs,srs); LS.set(K.log,log); hxClear(); st.wipeArm=false; toast('Progress erased'); render(); syncWipe(); };
 
 // ---------- 11. Wiring after each render ----------
 function afterRender(){
@@ -4356,7 +4358,7 @@ function fixBack(){
 //   contrast pairs, fine points, a text in context, lines to say aloud), your own errors as tasks, missed tasks come
 //   back at the end of the set (mastery), and a spaced schedule per rule: reviews after 1, 3 and 7 days, then fixed.
 // · Stutter filter for the error journal, offline app shell (service worker).
-const V3 = '3.8';
+const V3 = '3.9';
 const FIX_STEPS = [1, 3, 7];            // days until the review after: the lesson, review 1, review 2. Passing the last review marks the errors fixed.
 FTYPE.mine = 'Your own words';
 // The same scale in every exercise with typed answers: 1 point at once, half after a hint or on the second try, 0 when the answer is shown.
@@ -4796,6 +4798,7 @@ function vStats(){
   // 4. rules pipeline
   const cnt=s=>errs.filter(r=>r.status===s).length, cards=Object.entries(srs).filter(([k,c])=>k.startsWith('fix:')&&c.stage>=0), stg=n=>cards.filter(([k,c])=>c.stage===n).length;
   // 5. cards + activity
+  const hxN=hxDays().reduce((a,d)=>a+hxGet(d).e.length,0);
   const rc=c4Recall(), tg=Math.round(fsrsTarget()*100), mem=c4Memory(), ah=c4Ahead(), ahL=ah.map((_,i)=>i?new Date(now+i*DAY).toLocaleDateString('en-GB',{weekday:'short'}):'Due');
   const d30=[...Array(30)].map((_,i)=>log[today(new Date(now-i*DAY))]).filter(Boolean), rev=d30.reduce((t,x)=>t+(x.rev||0),0), ok=d30.reduce((t,x)=>t+(x.ok||0),0);
   const full=d30.filter(x=>(x.rev||0)>0&&(x.fix||0)>0&&(x.out||0)>0).length;
@@ -4817,7 +4820,8 @@ function vStats(){
     <div class="card stack"><div class="eyebrow">Memory of your cards</div>
       <div class="c-keys" style="grid-template-columns:repeat(2,1fr)"><div><span>Recall on reviews</span><b>${rc.n>=20?rc.pct+'%':'–'}</b></div><div><span>Would recall today</span><b>${mem.n?`${mem.r} of ${mem.n}`:'–'}</b></div></div>
       <p class="hint" style="margin:0">${rc.n>=20?`${rc.n} scheduled reviews in 30 days, target ${tg}%. ${rc.pct<tg-5?'Below the target: take fewer new cards for a week or two.':rc.pct>tg+5?'Above the target: there is room for more new cards.':'On target.'}`:`Recall needs 20 scheduled reviews (${rc.n} so far). Target ${tg}%.`} “Would recall today” is the estimate of the memory model for all started cards.</p>
-      <div class="s-line" style="border-top:1px solid var(--line);padding-top:10px"><span>All answers, last 30 days</span><b>${rev?Math.round(ok/rev*100)+'% of '+rev:'–'}</b></div></div>
+      <div class="s-line" style="border-top:1px solid var(--line);padding-top:10px"><span>All answers, last 30 days</span><b>${rev?Math.round(ok/rev*100)+'% of '+rev:'–'}</b></div>
+      <div class="s-line"><span>Answer history on this phone</span><b>${hxN} answer${hxN===1?'':'s'}</b></div></div>
     <div class="card stack lv-ahead"><div class="eyebrow">Reviews ahead · next 7 days</div>${bars(ah,ahL)}
       <p class="hint" style="margin:0">Only reviews already on the calendar. New cards add to it.</p></div>
     <div class="card stack"><div class="eyebrow">Activity · last 6 weeks</div>
@@ -5213,12 +5217,13 @@ X_VIEWS.everyday = { title:'Everyday English', v:()=>vEveryday() };
 { const _b=actions.back; actions.back=()=>{ if(st.view!=='everyday') return _b(); const E=st.E||{ phase:'home' }; speechSynthesis?.cancel();
     if(E.phase==='home') return go('home');
     st.E = (E.topic && E.phase!=='topic') ? { phase:'topic', topic:E.topic, role:E.role||'Y' } : { phase:'home' }; render(); edTop(); }; }
-{ const _home=vHome; vHome=function(){ const Q=engQueue(), n=engTopics().length||1,
+// Home tiles of the modes used less often: collected here, shown under More (19h)
+const HOME_MORE=[];
+HOME_MORE.push(()=>{ const Q=engQueue(), n=engTopics().length||1,
     tile=`<button class="deck" data-act="openEveryday"><div class="ico" style="background:var(--navy-soft);color:var(--navy)">${ICON.book}</div>
       <div class="meta"><h3>Everyday English</h3><div class="muted" style="font-size:.85rem">Mode 7 · general English, collocations in dialogues</div>
-      <div class="row" style="margin-top:8px;gap:6px">${Q.due.length?`<span class="pill due">${Q.due.length} due</span>`:''}<span class="pill">${n} topic${n===1?'':'s'}</span></div></div></button>`,
-    h=_home(), m='<button class="deck" data-act="openStats"';
-    return h.includes(m) ? h.replace(m, tile+m) : h.replace('<p class="hint">', tile+'<p class="hint">'); }; }
+      <div class="row" style="margin-top:8px;gap:6px">${Q.due.length?`<span class="pill due">${Q.due.length} due</span>`:''}<span class="pill">${n} topic${n===1?'':'s'}</span></div></div></button>`;
+    return { name:'Everyday English', due:Q.due.length, tile }; });
 
 // ---- 20. Mode 8 · Business Grammar (prototype)
 // One unit of the adapted textbook at a time: read the rules (tap an example to hear it), then work through typed exercises.
@@ -5399,12 +5404,11 @@ X_VIEWS.grammar = { title:'Business Grammar', v:()=>vGrammar() };
     if(G.phase==='home') return go('home');
     if(G.phase==='run' && G.res.length && G.res.length<G.items.length && !confirm('Leave this run? Your answers will not be saved.')) return;
     st.G = (G.phase==='run'||G.phase==='result')&&G.n ? { phase:'unit', n:G.n } : { phase:'home' }; render(); edTop(); }; }
-{ const _home=vHome; vHome=function(){ const P=grProg(), closed=GRD?GRD.index.filter(x=>P.u[x.n]?.passed).length:0, due=grDue(P).length,
+HOME_MORE.push(()=>{ const P=grProg(), closed=GRD?GRD.index.filter(x=>P.u[x.n]?.passed).length:0, due=grDue(P).length,
     tile=`<button class="deck" data-act="openGrammar"><div class="ico" style="background:var(--mint);color:var(--ok)">${ICON.book}</div>
       <div class="meta"><h3>Business Grammar</h3><div class="muted" style="font-size:.85rem">Mode 8 · rules and exercises, ${GR_PASS}% closes a unit</div>
-      <div class="row" style="margin-top:8px;gap:6px"><span class="pill ${closed?'ok':''}">${closed} of ${GRD?GRD.index.length:50} closed</span>${due?`<span class="pill due">${due} to review</span>`:''}</div></div></button>`,
-    h=_home(), m='<button class="deck" data-act="openStats"';
-    return h.includes(m) ? h.replace(m, tile+m) : h.replace('<p class="hint">', tile+'<p class="hint">'); }; }
+      <div class="row" style="margin-top:8px;gap:6px"><span class="pill ${closed?'ok':''}">${closed} of ${GRD?GRD.index.length:50} closed</span>${due?`<span class="pill due">${due} to review</span>`:''}</div></div></button>`;
+    return { name:'Business Grammar', due, tile }; });
 
 // ---------- 19. Cards v4 (Modes 1 and 2): FSRS with learning steps, two stages, daily goal ----------
 // Why it changed: the old scheduler sent a new card 20 days out after one "Good" and never showed a miss again in the
@@ -5412,7 +5416,7 @@ X_VIEWS.grammar = { title:'Business Grammar', v:()=>vGrammar() };
 // · a new or missed card comes back in the same session (after 1 min, then 10 min) until it is answered right;
 // · after that FSRS sets each interval so that recall at review time stays at the target (90% by default);
 // · two stages per chunk (Mode 2): recognition EN -> RU first, production RU -> EN (typed or spoken) once recognition
-//   holds for 3+ days. Mode 1 phrases exist to be said, so they are trained as production from the start, after a
+//   has held for 3+ days and not on the day it was last reviewed. Mode 1 phrases exist to be said, so they are trained as production from the start, after a
 //   short intro. Alternatives are a later stage ("say it another way"), opened when the main phrase is mature (21+ days)
 //   and the level is Main + Alternatives;
 // · Know / Don't know only: the answer side must be seen before grading, so a card cannot be passed blind;
@@ -5475,7 +5479,7 @@ const c4When = c => c.st==='learn'||c.st==='relearn' ? (c.step===0?'1 min':'10 m
 const _gradeV3 = grade;
 grade = function(it, g){
   if(!isV4(it)) return _gradeV3(it, g);
-  const ext=!it._st, k=keyOf(it); let c0=live(srs[k]);
+  const ext=!it._st, k=keyOf(it), was=live(srs[k]); let c0=was;
   if(ext && !c0){   // used in Speak, Drills or Roleplay before it was trained as a card: no intro needed
     if(g==='again') return null;
     c0={ st:'learn', step:1, s:FW[g==='hard'?1:2], d:fD0(g==='hard'?2:3), reps:0, lapses:0, intro:today(), ext:1 };
@@ -5485,12 +5489,35 @@ grade = function(it, g){
   const l1=c4Lvl(it), f=C4.logged=[];
   if(!first && l0>0 && l1!==l0 && !k.startsWith('phr4a:')) f.push(l1>l0?'up':'dn');
   if(!ext && c0 && c0.st==='review'){ f.push('rv'); if(g!=='again') f.push('rvok'); }
+  C4.hx=hxAdd(k, g, was, ext?'x':C4.how, ext?0:C4.sec);
   bump(g!=='again'); f.forEach(dayLog); queueSync(); return c;
 };
 const _softLapseV3 = softLapse;
 softLapse = it => isV4(it) ? undefined : _softLapseV3(it);   // practice drills do not move the schedule
 const _markActiveV3 = markActive;
 markActive = function(){ _markActiveV3(); const S=st.S; if(st.view==='session' && S && (S.kind==='drill'||S.kind==='bullet')) dayLog('d4'); };
+
+// ---- 19a2. Answer history: one line per answer, so the FSRS weights can later be fitted to this memory and self-grading can be checked.
+// Kept per day on this device (bet3.h.<day>) and synced as h|<day>|<device>; the sheet is the archive, days already sent leave the phone after 90 days.
+// Line: [time in s, card key, grade 1-4, state before (n new, l learning, r relearning, v review), stability, difficulty, days since the last answer,
+//        how, seconds on the card]. how: s = self-graded, t / v = typed / voice + r right, c close, w wrong; i = first look at a new phrase;
+//        x = used in Speak, Drills or Roleplay; a final h = with a hint.
+const HX = { pre:'bet3.h.', max:700, keep:90 };   // max keeps a day well under the 50,000 characters of a sheet cell
+const hxDays = () => Object.keys(localStorage).filter(k=>k.startsWith(HX.pre)).map(k=>k.slice(HX.pre.length)).sort();
+const hxGet = d => LS.get(HX.pre+d, { u:0, e:[] });
+function hxAdd(key, g, c0, how='x', sec=0, now=Date.now()){
+  const d=today(new Date(now)), H=hxGet(d); if(H.e.length>=HX.max) return null;
+  const r=(x,n)=>+(Number(x)||0).toFixed(n), at=Math.round(now/1000);
+  H.e.push([at, key, {again:1,hard:2,good:3,easy:4}[g]||3, !c0?'n':{learn:'l',relearn:'r'}[c0.st]||'v', r(c0?.s,2), r(c0?.d,2), c0?.last?r((now-c0.last)/DAY,2):0, how, sec]);
+  H.u=now; LS.set(HX.pre+d, H); return { d, at, key };
+}
+function hxDrop(h){ if(!h) return; const H=hxGet(h.d); let i=H.e.length-1; while(i>=0 && !(H.e[i][0]===h.at && H.e[i][1]===h.key)) i--; if(i<0) return;
+  H.e.splice(i,1); H.u=Date.now(); LS.set(HX.pre+h.d, H); }
+const hxClear = () => hxDays().forEach(d=>localStorage.removeItem(HX.pre+d));
+SYNC_EXT.push({
+  out(items, prev){ const old=today(new Date(Date.now()-HX.keep*DAY));
+    hxDays().forEach(d=>{ const H=hxGet(d); if(H.u>prev) items.push({ k:'h|'+d+'|'+devId(), j:JSON.stringify(H.e), u:H.u }); else if(d<old) localStorage.removeItem(HX.pre+d); }); },
+  pull(){ return false; } });   // other devices' lines stay in the sheet, this phone does not need them
 
 // ---- 19b. Daily quota and goal
 function c4IntroToday(deck, stage){
@@ -5502,6 +5529,12 @@ const c4Extra = d => (log[today()]||{})['x4'+d]||0;
 function c4NewLeft(d){ return Math.max(0, c4NewToday(d)+c4Extra(d)-c4IntroToday(d, d==='voc'?'r':'p')); }
 const c4Count = () => { const t=log[today()]||{}; return (t.c4||0)+(t.d4||0); };
 const c4DoneToday = () => c4Count()>=c4Goal();
+
+// RU -> EN opens when recognition has held for prodUnlock days by the calendar, not when the next review is that far away: one "Know" already
+// sets a 4-day interval, so the second side used to open minutes after the first. Never on the day the meaning was just seen (Anki buries siblings too).
+const c4DaysSince = (day, now) => day ? Math.round((Date.parse(today(new Date(now)))-Date.parse(day))/DAY) : Infinity;
+const c4ProdOpen = (r, now=Date.now()) => !!r && r.st==='review' && (r.ivl||0)>=C4.prodUnlock
+  && c4DaysSince(r.intro, now)>=C4.prodUnlock && c4DaysSince(r.last?today(new Date(r.last)):'', now)>=1;
 
 // ---- 19c. Queue: learning steps due now (or within 20 min), then reviews (lowest recall first) woven with new cards
 function c4Queue(decks, { usePool=false }={}){
@@ -5519,7 +5552,7 @@ function c4Queue(decks, { usePool=false }={}){
                else if(c.due<=now) rev.push([fR(Math.max(0,(now-(c.last||now))/DAY), c.s||1), e]);
                return; }
         if(s===firstStage(it)){ if(!(s==='r' && live(srs[stageKey(it,'p')]))) nw.push(e); }
-        else if(s==='p'){ const r=live(srs[stageKey(it,'r')]); if(r && r.st==='review' && (r.ivl||0)>=C4.prodUnlock) pr.push(e); }
+        else if(s==='p'){ const r=live(srs[stageKey(it,'r')]); if(c4ProdOpen(r, now)) pr.push(e); }
         else if(s==='a'){ const p=live(srs[stageKey(it,'p')]); if(p && p.st==='review' && (p.ivl||0)>=C4.altUnlock) al.push(e); }
       });
     });
@@ -5537,7 +5570,7 @@ function c4Queue(decks, { usePool=false }={}){
 function c4Start(decks, opt={}){
   const q=c4Queue(decks, opt);
   if(!q.length){ toast(c4DoneToday()?'Nothing due. Goal for today is done.':'Nothing due and no new cards left today. Add 10 new or Browse.'); return false; }
-  st.S={ kind:'c4', steps:['c4','summary'], step:'c4', q, i:0, done:0, ok:0, misses:new Map(), decks, opt, items:[], skipped:new Set(), practised:0, ph:'q' };
+  st.S={ kind:'c4', steps:['c4','summary'], step:'c4', q, i:0, at:Date.now(), done:0, ok:0, misses:new Map(), decks, opt, items:[], skipped:new Set(), practised:0, ph:'q' };
   go('session'); return true;
 }
 function c4Browse(decks){
@@ -5720,13 +5753,16 @@ actions.c4g = d => {
   if(!d.swiped){ S.busy=true; return c4Exit(d.g!=='again', ()=>{ S.busy=false; actions.c4g({ ...d, swiped:1 }); }); }
   S.busy=true; setTimeout(()=>{ S.busy=false; },250);
   const k0=stageKey(e.it,e.s), prevCard=srs[k0]?{...srs[k0]}:null, qLen=S.q.length;
-  const g=d.g, c=grade({ ...e.it, _st:e.s }, g);
-  (S.hist=S.hist||[]).push({ i:S.i, k:k0, prevCard, qLen, g, misKey:k0, kind:'c4', logged:C4.logged }); if(S.hist.length>30) S.hist.shift();
+  const g=d.g, R=S.res;
+  C4.how=(!live(srs[k0]) && e.s==='p' && e.it.deck==='phr' ? 'i' : R ? (R.how==='voice'?'v':'t')+({right:'r',close:'c'}[R.verdict]||'w') : 's')+(S.hint?'h':'');
+  C4.sec=S.at?Math.min(300, Math.round((Date.now()-S.at)/1000)):0;
+  const c=grade({ ...e.it, _st:e.s }, g);
+  (S.hist=S.hist||[]).push({ i:S.i, k:k0, prevCard, qLen, g, misKey:k0, kind:'c4', logged:C4.logged, hx:C4.hx }); if(S.hist.length>30) S.hist.shift();
   const before=c4Count(); S.done++; dayLog('c4'); const hitGoal = before<c4Goal() && c4Count()>=c4Goal(); if(hitGoal){ toast(`Goal for today done ✓ ${c4Goal()} cards`); buzz([20,60,20]); }
   if(g==='again') S.misses.set(stageKey(e.it,e.s), e.it); else { S.ok++; dayLog('c4ok'); }
   if(c && (c.st==='learn'||c.st==='relearn')){ const gap=c.step===0?4:10, rest=S.q.length-S.i-1;
     if(c.step===0 || rest>=6) S.q.splice(Math.min(S.q.length, S.i+1+gap), 0, e); }
-  S.i++; S.ph='q'; S.res=null; S.typed=''; S.hint=false; S.syn=''; S.seen=false; S.peek=false;
+  S.i++; S.at=Date.now(); S.ph='q'; S.res=null; S.typed=''; S.hint=false; S.syn=''; S.seen=false; S.peek=false;
   if(S.i>=S.q.length || hitGoal) S.step='summary';
   render(); window.scrollTo(0,0);
 };
@@ -5737,13 +5773,13 @@ actions.c4undo = () => {
   const S=st.S, h=S?.hist?.pop(); if(!h || S.rec) return;
   const t=today(), L=log[t]||{}, dec=f=>{ if(L[f]) L[f]--; };
   dec('c4'); if(h.g!=='again' && h.g!=='0') dec('c4ok');
-  if(h.kind==='c4'){ dec('rev'); if(h.g!=='again') dec('ok'); (h.logged||[]).forEach(dec);
+  if(h.kind==='c4'){ dec('rev'); if(h.g!=='again') dec('ok'); (h.logged||[]).forEach(dec); hxDrop(h.hx);
     srs[h.k] = h.prevCard ? { ...h.prevCard, u:Date.now() } : { del:1, u:Date.now() };   // newer stamp, so sync keeps the undo
     if(S.q.length>h.qLen){ const j=S.q.findIndex((x,j)=>j>h.i && x===S.q[h.i]); if(j>-1) S.q.splice(j,1); }   // drop the in-session repeat
     LS.set(K.srs,srs); }
   log[t]=L; LS.set(K.log,log); queueSync();
   S.done=Math.max(0,S.done-1); if(h.g!=='again' && h.g!=='0') S.ok=Math.max(0,S.ok-1); else S.misses.delete(h.misKey);
-  S.i=h.i; S.step=S.kind; S.ph='q'; S.res=null; S.typed=''; S.hint=false; S.syn=''; S.seen=false; S.peek=false;
+  S.i=h.i; S.at=Date.now(); S.step=S.kind; S.ph='q'; S.res=null; S.typed=''; S.hint=false; S.syn=''; S.seen=false; S.peek=false;
   render(); window.scrollTo(0,0);
 };
 function vC4Sum(){
@@ -5871,7 +5907,7 @@ actions.c4goal = d => { cfg.c4goal=+d.v; touchCfg(); render(); };
       <div class="seg">${[10,20,30,50].map(v=>`<button class="${g===v?'on':''}" data-act="c4goal" data-v="${v}">${v}</button>`).join('')}</div>
       <div class="eyebrow" style="margin:12px 0 6px">Target recall at review time</div>
       <div class="seg">${[0.85,0.9,0.93].map(v=>`<button class="${r===v?'on':''}" data-act="fsrsR" data-v="${v}">${Math.round(v*100)}%</button>`).join('')}</div>
-      <p class="hint" style="margin:6px 0 0">New and missed cards come back in the same session (1 min, then 10 min). After that FSRS sets each interval so you still remember the card with this probability. Higher = more reviews. Chunks start with recognition (EN → RU); typing or saying them (RU → EN) opens once recognition holds for ${C4.prodUnlock}+ days. Voice answers are checked by Gemini Flash-Lite (a fraction of a cent each).</p></div>`;
+      <p class="hint" style="margin:6px 0 0">New and missed cards come back in the same session (1 min, then 10 min). After that FSRS sets each interval so you still remember the card with this probability. Higher = more reviews. Chunks start with recognition (EN → RU); typing or saying them (RU → EN) opens once recognition has held for ${C4.prodUnlock}+ days, never on the day you last reviewed it. Voice answers are checked by Gemini Flash-Lite (a fraction of a cent each).</p></div>`;
     return _set().replace(/<div><div class="eyebrow" style="margin-bottom:6px">Days until next review<\/div>[\s\S]*?Default 3 · 10 · 20 · 40<\/button><\/div>/, block)
       .replace('<h3>Scheduler</h3>','<h3>Scheduler · Everyday English</h3>'); }; }
 
@@ -5914,10 +5950,17 @@ function c4Ladder(from){
   const cur=$('.lv-fold'); if(cur) st.lvOpen=cur.open;   // the toggle event comes late, a redraw right after the tap must not undo it
   return `<details class="card lv-card lv-fold" ${st.lvOpen?'open':''}><summary><span class="row" style="justify-content:space-between"><span class="eyebrow">Your cards</span><svg class="lv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span>${head}</summary><div class="stack lv-body">${body}</div></details>`;
 }
-document.addEventListener('toggle', e => { if(e.target.matches?.('.lv-fold')) st.lvOpen=e.target.open; }, true);
+document.addEventListener('toggle', e => { if(e.target.matches?.('.lv-fold')) st.lvOpen=e.target.open; if(e.target.matches?.('.more-fold')) st.moreOpen=e.target.open; }, true);
 actions.c4lv = d => { st.deck=d.d; st.cat='all'; st.type='all'; st.dom='all'; st.q=''; st.lv=+d.l; st.lvFrom=d.from; go('dict'); };
 { const _b=actions.back; actions.back=()=>{ if(st.view==='dict' && st.lvFrom){ const v=st.lvFrom; st.lvFrom=''; st.lv=null; return go(v); } _b(); }; }
 { const _home=vHome; vHome=function(){ const a='<div class="eyebrow" style="margin-top:6px">All modes</div>'; return _home().replace(a, ()=>c4Ladder('home')+a); }; }
+
+// ---- 19h. More: Modes 7 and 8 folded at the end of the home screen
+function homeMore(){
+  const M=HOME_MORE.map(f=>f()), due=M.reduce((a,x)=>a+x.due,0), cur=$('.more-fold'); if(cur) st.moreOpen=cur.open;
+  return `<details class="more-fold" ${st.moreOpen?'open':''}><summary class="deck"><span class="meta"><h3>More</h3><small class="muted">${M.map(x=>x.name).join(' · ')}</small></span>${due?`<span class="pill due">${due} due</span>`:''}<svg class="lv-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><div class="more-in">${M.map(x=>x.tile).join('')}</div></details>`;
+}
+{ const _home=vHome; vHome=function(){ return _home().replace(/<button class="deck" data-act="openStats"[\s\S]*?<\/button>/, m=>m+homeMore()); }; }
 
 // ---------- 21. Voice answers: one microphone for every typed exercise ----------
 // Tap, say it, tap again: Gemini Flash-Lite writes down what was said and the text lands in the field. Nothing is checked or sent on:

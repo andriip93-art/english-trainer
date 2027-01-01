@@ -23,7 +23,7 @@ the old `phr:` / `voc:` rows in Progress are kept untouched for the `/v2/` rollb
 - **Scheduler**: FSRS-4.5 with learning steps. A new or missed card comes back in the same session (1 min, then 10 min) until it is
   answered right; then FSRS sets the interval for the target recall (90% by default, Settings).
 - **Know / Don't know**: the answer side must be seen before grading. "Too easy" graduates a card straight away.
-- **Stages**: Mode 2 chunks start with recognition (EN -> RU); production (RU -> EN) opens once recognition holds for 3+ days.
+- **Stages**: Mode 2 chunks start with recognition (EN -> RU); production (RU -> EN) opens once recognition has held for 3+ days (by the calendar since v3.9).
   Mode 1 phrases get a short intro, then production. Alternatives become a "say it another way" stage once the main phrase
   reaches 21+ days (level Main + Alternatives).
 - **Answering production cards**: type (checked locally, typo tolerant, alternatives accepted; a wrong preposition is not a typo, see v3.5) or tap the mic and say it
@@ -340,3 +340,14 @@ earlier progress counts at once. Tap a number to see those cards in the dictiona
 - The list also feeds free practice, Context Drills and the counts (due, new, total). Limits of new cards per day did not change.
 - Passive phrases marked Caution stay hidden until Settings > Rude or risky phrases > Show.
 - Your cards on the home screen is folded: two bars, a tap opens the table. Progress shows it in full.
+
+## v3.9: a real pause before "Say it in English", answer history, More
+
+- **Production opens after a real pause.** The check used to read the planned interval, and one Know sets 4 days at once, so the RU -> EN card
+  could come minutes after the EN -> RU one. Now 3 calendar days must pass since the chunk was started, and never on the day its meaning was last
+  reviewed. Cards already started keep their schedule. The mix of new cards and overdue reviews did not change.
+- **Answer history.** Every card answer is kept as one line: time, card, grade, state, stability, difficulty, days since the last answer, how it was
+  answered (self-graded, typed, voice, used in Speak or Drills, with a hint) and seconds on the card. It is there to fit the FSRS weights later and
+  to compare self-grading with checked answers. Local keys `bet3.h.<day>`, synced as `h|<day>|<device>`; the sheet is the archive, and days already
+  sent leave the phone after 90 days. Back removes the line, Erase all progress clears it. No change to the Apps Script is needed.
+- **More.** Modes 7 and 8 are folded at the end of the home screen, with a count when something is due.
