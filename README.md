@@ -331,3 +331,12 @@ earlier progress counts at once. Tap a number to see those cards in the dictiona
   and a 7-day review forecast.
 - New daily log fields, counted from this version on: `up`, `dn` (level changes), `rv`, `rvok` (scheduled reviews and the ones known, without
   relearning steps). They sync like the rest of the log; Back takes them away again. No change to the Apps Script is needed.
+
+## v3.8: full card list by default, foldable Your cards
+
+- Cards now cover the full list: Mode 1 Core + Passive (**Main**), Mode 2 Active + **Passive**. Alternatives stay off unless you pick
+  Main + Alternatives on the deck page. Devices still on the old default (Core / Active) are switched once (`scopeVer`), and settings synced from
+  an older version cannot switch them back. The choice on the deck page now syncs.
+- The list also feeds free practice, Context Drills and the counts (due, new, total). Limits of new cards per day did not change.
+- Passive phrases marked Caution stay hidden until Settings > Rude or risky phrases > Show.
+- Your cards on the home screen is folded: two bars, a tap opens the table. Progress shows it in full.
