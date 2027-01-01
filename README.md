@@ -124,7 +124,7 @@ Model profiles (Settings > AI coach), cheapest model that does each job well:
 | Profile | Writes drill tasks | Checks answers | Listens to speech (Mode 3) |
 |---|---|---|---|
 | Economy | 2.5 Flash-Lite | 2.5 Flash-Lite | 3.1 Flash-Lite |
-| Balanced (default) | 2.5 Flash-Lite | 2.5 Flash | 2.5 Flash |
+| Balanced (default) | 2.5 Flash-Lite | 2.5 Flash, served by Google as 3.5 Flash-Lite since Dec 2026 | the same |
 | Best | 2.5 Flash-Lite | newest Flash | newest Flash |
 
 Thinking is capped (512 tokens for drills, 2048 for speech) because thinking is billed as output. The app estimates spend per
@@ -351,3 +351,10 @@ earlier progress counts at once. Tap a number to see those cards in the dictiona
   to compare self-grading with checked answers. Local keys `bet3.h.<day>`, synced as `h|<day>|<device>`; the sheet is the archive, and days already
   sent leave the phone after 90 days. Back removes the line, Erase all progress clears it. No change to the Apps Script is needed.
 - **More.** Modes 7 and 8 are folded at the end of the home screen, with a count when something is due.
+
+## v3.9.1: AI spend counter
+
+- Prices checked on 1 Jan 2027: 3.6 and 3.8 Flash doubled to $1.50 in and $7.50 out per 1M tokens; names Google has retired are billed as the model
+  they are routed to. An unknown model counts as the newest Flash or Flash-Lite. Spend already counted is not recalculated.
+- Finished months are kept (12 of them, key `bet3.months`) and sent in the same `x9|<device>` row as field `p`. Settings > AI coach shows
+  earlier months for all devices. No change to the Apps Script is needed.
